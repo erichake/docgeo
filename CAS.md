@@ -2143,3 +2143,65 @@ définie de leurs solutions et dessinée, qui suit A, B et C) :
   équations et listes dans « Écrire une ligne », arrondi des points
   glissés, définitions qui lisent des `$n` avec l'exemple de la parabole
   par trois points ; contrôle `npm run manual -- check` sans écart.
+
+### Hors chantier : exact et numérique (2026-11-23)
+
+Décidé avec l'auteur : les coordonnées d'un point libre ne sont pas des
+rationnels. Écrire `-11.43` en `1143/100` donne à un calcul sur une donnée
+approchée l'apparence d'un résultat exact, qui ne vaut que pour une
+position particulière. Le comportement de GeoGebra, repris jusqu'ici, est
+donc abandonné.
+
+- **Deux modes** : une vue CAS est exacte (par défaut) ou numérique
+  (`n`). Chaque ligne peut être dans l'autre mode que la vue (`fp`, voir
+  `DGO.md`). La flèche devant la réponse dit le mode : → exact, ≈
+  numérique (comme une ligne `Numeric(…)`).
+- **Exact** : un objet lu par une ligne est écrit par sa construction,
+  jusqu'aux objets libres, qui sont des symboles affichés `x_A`, `y_A`,
+  `k_M` (`src/import/cas_exact.ts`) ; un curseur est son nom. Le point
+  sur objet M est `A + k_M·AB` sur une droite (ou un segment, une
+  demi-droite) et `O + r(cos k_M, sin k_M)` sur un cercle. Sont écrits
+  ainsi : les points libres, fixes et de formule, le milieu, la symétrie
+  centrale, le centre d'un cercle, l'intersection de deux droites, d'une
+  droite et d'un cercle ou de deux cercles (la racine la plus proche du
+  point de la figure), la réflexion, le centre de gravité, les centres
+  des cercles circonscrit et d'Euler, l'orthocentre ; les droites (deux
+  points, parallèle, perpendiculaire, médiatrice) et les cercles (centre
+  et point, centre et rayon, rayon AB, trois points) qui les portent ;
+  les expressions par leur formule.
+- **Vérification** : chaque point écrit est calculé aussi en nombres et
+  comparé à celui de la figure. S'il diffère, ou si la construction n'est
+  pas connue (lieu, point sur polygone ou sur courbe, figure 3D, segment
+  lu comme objet…), l'objet est écrit par sa valeur approchée et la
+  flèche de la ligne est orange.
+- **Requêtes stables** : une ligne exacte ne dépend pas de la position
+  des objets libres. Glisser un point ne redemande rien à Giac (sauf
+  quand le choix entre les deux points d'une intersection change), et la
+  réponse gardée dans le `.dgo` sert au lecteur sans Giac.
+- **Numérique** : les objets libres sont écrits par leurs valeurs, en
+  flottants (`-11.43`, `2.0`), le reste par sa construction : un point
+  fixe `(1, √2)` reste exact. Les nombres approchés de la réponse sont
+  montrés à 6 chiffres significatifs, suivis de « … » s'ils sont arrondis.
+- **Inconnues** : un nom lié par une commande (inconnue de `Solve`,
+  indice de `Sum`…) reste une inconnue, même si c'est le nom d'un objet.
+- **Affichage** : un point tapé seul est montré entre parenthèses,
+  `(x_A, y_A)`, ses coordonnées séparées par une virgule comme dans la
+  liste de construction.
+- **Éditeur** : en tête de la vue, un sélecteur segmenté « → Exact |
+  ≈ Numérique » (toute la vue, les lignes basculées oubliées), qui apprend
+  le sens des deux symboles ; la flèche de chaque ligne est une pastille
+  encadrée, qui s'éclaire au survol, et la bascule d'un clic. La réponse
+  défile seule entre la pastille et le bouton de copie.
+- **Copie** (éditeur) : au bout de chaque réponse, une icône (visible au
+  survol de la ligne, toujours sur écran tactile) ou un clic droit sur la
+  réponse ouvre un menu « Copier au format LaTeX / Maxima / Mathematica ».
+  LaTeX : le TeX affiché. Maxima et Mathematica : la réponse affichée
+  (équations de `Solve` comprises) récrite dans leur syntaxe
+  (`src/editor/cas_copy.ts`), `x_A` ou `Subscript[x, A]`, une définition
+  en `a : …`, `f(x) := …` ou `a = …`, `f[x_] := …`. La vue garde pour
+  l'éditeur la réponse de chaque ligne (`answers` de `cas_view.ts`). Supprimer une ligne décale les numéros de `fp`.
+- **Poids** : moteur +0,16 Ko (lecture de `n` et `fp`), module de la vue
+  CAS chargé à la demande +5,2 Ko (7,9 → 13,1 Ko), éditeur +5,8 Ko
+  (bascules, copie).
+- **Manuel** : à mettre à jour (page de la vue CAS : les deux modes, la
+  flèche, `x_A` et `k_M`, la copie), quand l'auteur le demandera.

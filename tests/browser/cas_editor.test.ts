@@ -150,7 +150,7 @@ describe("Computer algebra view in the editor", () => {
         expect(values(page)[9]).toBe(
             "Simplifier((Factoriser(x^2 - a^2)) / (x - a))",
         );
-        await until(() => answers(page)[9] === "x + 1");
+        await until(() => answers(page)[9] === "a + x");
 
         // Undone, the line is back.
         (page.activeElement as HTMLElement).blur();
@@ -230,8 +230,71 @@ describe("Computer algebra view in the editor", () => {
         await until(
             () =>
                 answers(page)[13] ===
-                "S := \\left\\{\\left\\{2, 0\\right\\}\\right\\}",
+                "S := \\left\\{\\left\\{\\frac{y_{A} + 2}{x_{A} + 1}, \\frac{-2 x_{A} + y_{A}}{x_{A} + 1}\\right\\}\\right\\}",
         );
+    });
+
+    it("switches the view, and a line by its arrow, between exact and numeric", async () => {
+        const page = await editor();
+        const modes = () => [
+            ...page.querySelectorAll<HTMLElement>(".dge-cas-mode button"),
+        ];
+        const numeric = () =>
+            [...page.querySelectorAll(".docgeo-cas > div")].map(
+                ({ classList }) => classList.contains("n"),
+            );
+        expect(
+            modes().map(({ classList }) => classList.contains("dge-on")),
+        ).toEqual([true, false]);
+        await until(() => answers(page)[6] === "x_{A} + \\frac{1}{3} y_{A}");
+        modes()[1].click();
+        await until(() => numeric().filter(Boolean).length === 11);
+        await until(() => !answers(page)[6].includes("x_{A}"));
+        expect(modes()[1].classList.contains("dge-on")).toBe(true);
+        page.querySelectorAll(
+            ".docgeo-cas > div > div:last-child > i",
+        )[6].dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+        await until(() => answers(page)[6] === "x_{A} + \\frac{1}{3} y_{A}");
+        expect(numeric().slice(5, 8)).toEqual([true, false, true]);
+        // Back to exact, the line no longer flipped.
+        modes()[0].click();
+        await until(() => numeric().every((on) => !on));
+    }, 40000);
+
+    it("copies a line's answer in TeX, for Maxima or Mathematica", async () => {
+        const page = await editor();
+        const copied: string[] = [];
+        Object.defineProperty(page.defaultView!.navigator, "clipboard", {
+            value: {
+                writeText: async (text: string) => void copied.push(text),
+            },
+        });
+        await until(() => answers(page)[6] === "x_{A} + \\frac{1}{3} y_{A}");
+        const items = () => [
+            ...page.querySelectorAll<HTMLElement>(".dge-context-menu button"),
+        ];
+        for (const [k, format] of [
+            "LaTeX",
+            "Maxima",
+            "Mathematica",
+        ].entries()) {
+            page.querySelectorAll<HTMLElement>(".dge-cas-copy")[6].click();
+            await until(() => items().length === 3);
+            expect(items().map(({ textContent }) => textContent)).toEqual([
+                "Copier au format LaTeX",
+                "Copier au format Maxima",
+                "Copier au format Mathematica",
+            ]);
+            items()
+                .find(({ textContent }) => textContent!.endsWith(format))!
+                .click();
+            await until(() => copied.length === k + 1);
+        }
+        expect(copied.splice(0)).toEqual([
+            "x_{A} + \\frac{1}{3} y_{A}",
+            "x_A + 1/3*y_A",
+            "Subscript[x, A] + 1/3*Subscript[y, A]",
+        ]);
     });
 
     it("renames an object in the lines that read it", () => {

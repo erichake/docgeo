@@ -8,31 +8,32 @@ import {
     casBound,
     casRequest,
     casTree,
-    rational,
     SYMBOL,
     type CasFunction,
 } from "./import/cas_formula";
+import { exactWriter, type ExactSymbol } from "./import/cas_exact";
 import {
-    evaluateValue,
     parseCasLine,
     withObjects,
     type FormulaNode,
-    type ScriptValue,
 } from "./import/dgp_formula";
 import type { construction_object } from "./objects/construction_object";
 import { functionOf } from "./objects/expression_object";
+import { point_object } from "./objects/point_object";
 
 // A computer algebra view (see CAS.md), loaded when a figure shown first has
 // one: its lines, each computed by Giac, as in GeoGebra's CAS view. The
-// objects of the figure a line reads are written by their values (exact),
-// its other letters are free variables; `$2` reads line 2, `a := …` and
+// objects of the figure a line reads are written by their construction,
+// down to its free objects, symbols in an exact line (x_A), approximate
+// values in a numeric one, the view's mode or the other for the lines it
+// flips (see cas_exact.ts); its other letters are free variables; `$2` reads line 2, `a := …` and
 // `f(x) := …` define what the next lines read. Radians, as GeoGebra's.
 // `Numeric(e)` computes e numerically, `KeepInput(e)` shows e as typed; a
 // text (`"…"`) is shown as such. The commands are named in the language of
 // the page, written in English (see cas_names.ts).
 
 $("head").append(
-    `<style>.docgeo-cas{position:absolute;overflow:auto;background:linear-gradient(90deg,#f7f8fa 44px,#e5e7eb 0,#e5e7eb 45px,#fff 0) local;color:#1f2937;font:14px system-ui,-apple-system,"Segoe UI",sans-serif}.docgeo-cas>div{display:grid;grid-template-columns:45px 1fr;column-gap:14px;padding-right:14px;border-bottom:1px solid #eceef1}.docgeo-cas>div:hover{background:#fbfcfd}.docgeo-cas>div>span{grid-row:span 2;padding:8px 8px 0 0;background:#f7f8fa;border-right:1px solid #e5e7eb;color:#9ca3af;font:12px/19.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-align:end}.docgeo-cas>div>:nth-child(2){padding:8px 0 2px;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#374151}.docgeo-cas>div>:nth-child(2):last-child{padding-bottom:8px}.docgeo-cas>div>div{overflow-x:auto;overflow-y:hidden}.docgeo-cas>div>div:last-child,.docgeo-cas .katex{white-space:nowrap}.docgeo-cas>div>div:last-child{padding:2px 0 9px;min-height:1.2em;color:#111827}.docgeo-cas>div>div:last-child::before{content:"→";margin-right:.6em;color:#b6bcc6;font-size:13px}.docgeo-cas>.t>span{grid-row:auto}.docgeo-cas>.t>div:nth-child(2){padding-bottom:8px;font:italic 14px system-ui,-apple-system,"Segoe UI",sans-serif;color:#6b7280}.docgeo-cas>.t>div:last-child{display:none}</style>`,
+    `<style>.docgeo-cas{position:absolute;overflow:auto;background:linear-gradient(90deg,#f7f8fa 44px,#e5e7eb 0,#e5e7eb 45px,#fff 0) local;color:#1f2937;font:14px system-ui,-apple-system,"Segoe UI",sans-serif}.docgeo-cas>div{display:grid;grid-template-columns:45px 1fr;column-gap:14px;padding-right:14px;border-bottom:1px solid #eceef1}.docgeo-cas>div:hover{background:#fbfcfd}.docgeo-cas>div>span{grid-row:span 2;padding:8px 8px 0 0;background:#f7f8fa;border-right:1px solid #e5e7eb;color:#9ca3af;font:12px/19.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-align:end}.docgeo-cas>div>:nth-child(2){padding:8px 0 2px;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#374151}.docgeo-cas>div>:nth-child(2):last-child{padding-bottom:8px}.docgeo-cas>div>div{overflow-x:auto;overflow-y:hidden}.docgeo-cas>div>div:last-child,.docgeo-cas .katex{white-space:nowrap}.docgeo-cas>div>div:last-child{display:flex;align-items:center;padding:2px 0 9px;min-height:1.2em;color:#111827}.docgeo-cas>div>div:last-child>span{flex:1;min-width:0;overflow-x:auto;overflow-y:hidden}.docgeo-cas>div>div:last-child>i{flex:none;margin-right:.6em;color:#b6bcc6;font:13px/1 system-ui,-apple-system,"Segoe UI",sans-serif}.docgeo-cas>div>div:last-child>i::before{content:"→"}.docgeo-cas>.n>div:last-child>i::before{content:"≈"}.docgeo-cas>.f>div:last-child>i{color:#d97706}.docgeo-cas>.t>span{grid-row:auto}.docgeo-cas>.t>div:nth-child(2){padding-bottom:8px;font:italic 14px system-ui,-apple-system,"Segoe UI",sans-serif;color:#6b7280}.docgeo-cas>.t>div:last-child{display:none}</style>`,
 );
 
 interface Line {
@@ -41,7 +42,10 @@ interface Line {
     variables?: string[];
     // Its formula, null if it doesn't read as one.
     node: FormulaNode | null;
+    row: DOMElement;
+    // Its answer, after its mode (→ exact, ≈ numeric).
     output: DOMElement;
+    mode: DOMElement;
     shown?: string;
 }
 
@@ -121,13 +125,14 @@ function pane(c: construction, view: FigureView): Pane {
             } catch {
                 node = null;
             }
-            const output = $.create("div");
+            const output = $.create("span");
+            const mode = $.create("i");
             const row = $.create("div").add(
                 $.create("span").text(String(k + 1)),
                 $.create("div").text(
                     node?.kind === "string" ? node.value : localized(text),
                 ),
-                output,
+                $.create("div").add(mode, output),
             );
             if (node?.kind === "string") row.cls("t");
             box.add(row);
@@ -137,7 +142,9 @@ function pane(c: construction, view: FigureView): Pane {
                     ?.split(",")
                     .map((variable) => variable.trim()),
                 node,
+                row,
                 output,
+                mode,
             };
         }),
     };
@@ -158,18 +165,8 @@ function compute(c: construction): void {
         get: (name: string) => c.getObj(name),
     } as Map<string, construction_object>;
     const figureFunction = functionOf(objects, () => c.formulaView());
-    const env = {
-        resolveIdentifier: (name: string) =>
-            c.getObj(name)?.scriptValue(c.space) ?? null,
-        view: () => c.formulaView(),
-    };
-    const valueOf = (part: FormulaNode): string | null | undefined => {
-        if (part.kind !== "identifier")
-            return written(evaluateValue(part, env));
-        const object = c.getObj(part.name);
-        return object ? written(object.scriptValue(c.space)) : undefined;
-    };
     panes.get(c)?.forEach((pane) => {
+        const { numeric = false, flipped = [] } = pane.view.cas!;
         const values = new Map<string, FormulaNode>();
         const functions = new Map<string, CasFunction>();
         const casFunction = (name: string) =>
@@ -200,10 +197,19 @@ function compute(c: construction): void {
                         functionOf: casFunction,
                     });
                 else values.set(line.name, node);
+            const lineNumeric = numeric !== flipped.includes(k);
+            const writer = exactWriter(c, lineNumeric);
+            // The unknowns of Solve, the index of Sum…, even an object's
+            // name.
+            const unknowns = new Set(node ? bound(node) : []);
             const built =
                 kept || !node
                     ? null
-                    : casRequest(node, false, casFunction, valueOf);
+                    : casRequest(node, false, casFunction, (part) =>
+                          part.kind === "identifier" && unknowns.has(part.name)
+                              ? undefined
+                              : writer.value(part),
+                      );
             // As GeoGebra evaluates it, the shorter of its normal and
             // gathered forms: √3 for √12 - √3, (x + 1)^2 kept.
             if (built && node!.kind !== "cas")
@@ -233,39 +239,67 @@ function compute(c: construction): void {
                     new Set([
                         ...built!.read,
                         ...names.map((_, k) => `dg${k}`),
+                        ...writer.symbols.map((_, k) => `dgs${k}`),
                     ]),
                     false,
                 );
-            let tex = "";
-            if (kept) tex = texOf(command.args[0], []);
-            else if (tree) {
-                // Solve's solutions shown as equations, as GeoGebra's.
-                const unknowns =
-                    node!.kind === "cas" &&
-                    node!.fn.endsWith("Solve") &&
-                    built!.unknowns.map((unknown) =>
-                        texOf({ kind: "identifier", name: unknown }, names),
-                    );
-                const equation = (unknown: string, value: FormulaNode) =>
-                    `${unknown} = ${texOf(value, names)}`;
-                tex =
-                    unknowns && tree.kind === "vector"
-                        ? braces(
-                              tree.items.map((item) =>
-                                  item.kind === "vector" &&
-                                  item.items.length === unknowns.length
-                                      ? braces(
-                                            item.items.map((value, k) =>
-                                                equation(unknowns[k], value),
-                                            ),
-                                        )
-                                      : equation(unknowns[0], item),
-                              ),
-                          )
-                        : texOf(tree, names);
-            } else if (answer !== undefined) tex = "?";
-            if (line.name && (kept || tree))
+            // Solve's solutions shown as equations, as GeoGebra's.
+            const solved =
+                !kept &&
+                node?.kind === "cas" &&
+                node.fn.endsWith("Solve") &&
+                built?.unknowns;
+            const equation = (k: number, value: FormulaNode): FormulaNode => ({
+                kind: "binary",
+                op: "==",
+                left: { kind: "identifier", name: (solved as string[])[k] },
+                right: value,
+            });
+            const shown: Shown = kept
+                ? { names: [], symbols: [], numeric: false }
+                : { names, symbols: writer.symbols, numeric: lineNumeric && !command };
+            let display = kept ? command.args[0] : tree || null;
+            if (solved && display?.kind === "vector")
+                display = {
+                    kind: "vector",
+                    items: display.items.map((item) =>
+                        item.kind === "vector" &&
+                        item.items.length === solved.length
+                            ? {
+                                  kind: "vector",
+                                  items: item.items.map((value, k) =>
+                                      equation(k, value),
+                                  ),
+                              }
+                            : equation(0, item),
+                    ),
+                };
+            let tex = !display
+                ? answer === undefined
+                    ? ""
+                    : "?"
+                : display.kind === "vector" &&
+                    node?.kind === "identifier" &&
+                    c.getObj(node.name) instanceof point_object
+                  ? `\\left(${display.items.map((item) => texOf(item, shown)).join(", ")}\\right)`
+                  : texOf(display, shown);
+            if (line.name && display)
                 tex = `${name(line.name)}${line.variables ? `(${line.variables.map(name).join(", ")})` : ""} := ${tex}`;
+            if (display)
+                answers.set(line.row.dom(), {
+                    node: display,
+                    shown,
+                    tex,
+                    name: line.name,
+                    variables: line.variables,
+                });
+            else answers.delete(line.row.dom());
+            line.row
+                .toggleClass("n", lineNumeric || !!command)
+                .toggleClass(
+                    "f",
+                    !lineNumeric && !command && writer.approximate(),
+                );
             if (renderTeX && tex !== line.shown) {
                 line.shown = tex;
                 line.output.inner(tex && renderTeX(`\\displaystyle ${tex}`)[0]);
@@ -353,16 +387,15 @@ function compute(c: construction): void {
 const isNode = (value: unknown): value is FormulaNode =>
     typeof (value as FormulaNode | null)?.kind === "string";
 
-// A value Giac reads: an exact number, a list of them (a point…).
-function written(value: ScriptValue | null): string | null {
-    if (typeof value === "number")
-        return Number.isFinite(value)
-            ? rational(Number(value.toPrecision(15)))
-            : null;
-    if (!Array.isArray(value) || !value.length) return null;
-    const items = value.map(written);
-    return items.includes(null) ? null : `[${items.join(",")}]`;
-}
+// What the commands of a formula bind (see casBound).
+const bound = (node: FormulaNode): string[] => [
+    ...((node.kind === "cas" && casBound(node)) || []),
+    ...Object.values(node).flatMap((value) =>
+        (Array.isArray(value) ? value : [value]).filter(isNode).flatMap(bound),
+    ),
+];
+
+export const EXACT = /^dgs(\d+)$/;
 
 const braces = (items: string[]): string =>
     `\\left\\{${items.join(", ")}\\right\\}`;
@@ -399,9 +432,29 @@ function fraction(node: FormulaNode): [FormulaNode, FormulaNode | null] {
         : [denominator ? product(numerator, node.right) : node, denominator];
 }
 
+// The names of the symbols an answer reads (`dg<n>`, `dgs<n>`), and
+// whether its numbers are approximate, shown to 6 digits.
+export interface Shown {
+    names: string[];
+    symbols: ExactSymbol[];
+    numeric: boolean;
+}
+
+// Each line's answer as shown, its row's, which the editor copies.
+export const answers = new WeakMap<
+    Element,
+    {
+        node: FormulaNode;
+        shown: Shown;
+        tex: string;
+        name?: string;
+        variables?: string[];
+    }
+>();
+
 // As GeoGebra shows it: 2x, fractions, roots, lists in braces.
-function texOf(node: FormulaNode, names: string[]): string {
-    const tex = (part: FormulaNode) => texOf(part, names);
+function texOf(node: FormulaNode, shown: Shown): string {
+    const tex = (part: FormulaNode) => texOf(part, shown);
     // In parentheses where an operator binds tighter.
     const operand = (part: FormulaNode, sums: boolean, products = false) =>
         (part.kind === "binary" &&
@@ -411,11 +464,17 @@ function texOf(node: FormulaNode, names: string[]): string {
             ? `\\left(${tex(part)}\\right)`
             : tex(part);
     switch (node.kind) {
-        case "number":
-            return String(node.value).replace(
+        case "number": {
+            const { value } = node;
+            const rounded =
+                shown.numeric && !Number.isInteger(value)
+                    ? +value.toPrecision(6)
+                    : value;
+            return `${String(rounded).replace(
                 /e\+?(-?\d+)$/,
                 " \\cdot 10^{$1}",
-            );
+            )}${rounded === value ? "" : "\\ldots"}`;
+        }
         case "constant":
             return node.name === "PI"
                 ? "\\pi"
@@ -429,7 +488,11 @@ function texOf(node: FormulaNode, names: string[]): string {
         case "identifier": {
             if (node.name === "pi") return "\\pi";
             const symbol = SYMBOL.exec(node.name);
-            return name(symbol ? names[+symbol[1]] : node.name);
+            if (symbol) return name(shown.names[+symbol[1]]);
+            const exact = EXACT.exec(node.name);
+            if (!exact) return name(node.name);
+            const [letter, object] = shown.symbols[+exact[1]];
+            return letter ? `${letter}_{${name(object)}}` : name(object);
         }
         case "unary":
             return `-${operand(node.operand, true)}`;

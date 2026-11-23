@@ -273,10 +273,14 @@ colonne qui montre des lignes de calcul formel, `l`, tableau de textes
 (requis), tels que tapés : une formule de DocGeo (`Factor(x^2 - a)`), une
 définition `nom := …` ou `f(x, y) := …`, `$n` désignant la ligne n
 (à partir de 1) quand elle la précède. Chaque ligne est calculée par
-Giac, les objets de la figure qu'elle lit écrits par leur valeur exacte
-(comme la vue CAS de GeoGebra), ses autres lettres étant des variables
-libres, en radians ; leurs réponses vont dans `cas`. Comme une vue
-tableur, une vue CAS n'a que `t`, `l` et `cw`, plus `w` et `h` si c'est
+Giac, les objets de la figure qu'elle lit écrits par leur construction
+jusqu'aux objets libres, symboles (`x_A`) dans une ligne exacte, valeurs
+approchées dans une ligne numérique (depuis le 2026-11-23, `CAS.md`,
+« Exact et numérique » ; avant, par leur valeur rationnelle), ses autres
+lettres étant des variables libres, en radians ; leurs réponses vont dans
+`cas`. `n` : 1 si la vue est numérique (absent : exacte) ; `fp` : numéros
+(à partir de 0) des lignes dans l'autre mode que la vue (absent : aucune).
+Comme une vue tableur, une vue CAS n'a que `t`, `l`, `n`, `fp` et `cw`, plus `w` et `h` si c'est
 `v`, et aucun objet n'y est dessiné (`vw` ou `vws` qui la nomme : fichier
 invalide). Une page dont `v` est une vue CAS et qui n'a pas de `vs` est un
 onglet CAS.

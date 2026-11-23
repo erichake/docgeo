@@ -82,7 +82,13 @@ export interface FigureView {
     sheet?: boolean;
     // A computer algebra view, which shows its lines (see cas_view.ts), and
     // the requests they last read, whose answers its figure keeps.
-    cas?: { lines: string[]; requests: string[] };
+    // Numeric if its lines are, but those it flips (see cas_view.ts).
+    cas?: {
+        lines: string[];
+        requests: string[];
+        numeric?: boolean;
+        flipped?: number[];
+    };
 }
 
 // Where objects are drawn: neither a sheet nor a computer algebra view.

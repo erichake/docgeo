@@ -70,4 +70,7 @@ export const ACTION_ICONS = {
     pause_steps: '<path d="M9 6v12M15 6v12" stroke-width="2.6"/>',
     // A pushpin, its needle towards the bottom left.
     pin: '<g transform="rotate(45 12 12)"><path d="M8 2.5h8M9.5 2.5v6L6 12.5h12l-3.5-4v-6M12 12.5v9"/></g>',
+    // Two sheets, one over the other.
+    cas_copy:
+        '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
 };

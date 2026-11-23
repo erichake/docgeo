@@ -24,6 +24,7 @@ const VIEW = { o: [400, 300], u: 40, w: 800, h: 600 };
 async function figure(
     objects: string[],
     lines: string[],
+    mode: { n?: 1; fp?: number[] } = {},
 ): Promise<construction> {
     const typed = createConstruction([800, 600]);
     readDgo(typed, { dgo: 1, v: VIEW, o: [] });
@@ -42,7 +43,7 @@ async function figure(
     const described = await describeDgo(typed);
     typed.dispose();
     const c = createConstruction([800, 600]);
-    readDgo(c, { ...described, vs: [{ t: "c", l: lines }] });
+    readDgo(c, { ...described, vs: [{ t: "c", l: lines, ...mode }] });
     c.reveal();
     c.flush();
     return c;
@@ -93,7 +94,7 @@ describe("Computer algebra views", () => {
         ).toThrow("Invalid DGO file");
     });
 
-    it("show Giac's answers, objects by their values, and follow the figure", async () => {
+    it("show Giac's answers, free objects as symbols, numeric lines following the figure", async () => {
         const c = await figure(
             [
                 "a = Slider(-5, 5, 2)",
@@ -117,50 +118,58 @@ describe("Computer algebra views", () => {
                 "x^2 = (",
                 "Solve(h(x) = 0)",
                 "Derivative(ln(x)) + cos(pi)",
+                "a^2",
             ],
+            { fp: [15] },
         );
         const answers = [
-            "x^{2} - 2",
-            "4",
-            "\\left\\{x = -\\sqrt{2}, x = \\sqrt{2}\\right\\}",
+            "x^{2} - a",
+            "a^{2}",
+            "\\left\\{x = -\\sqrt{a}, x = \\sqrt{a}\\right\\}",
             "b^{2} + 2 b",
             "g(x) := x^{3} - x",
             "3 x^{2} - 1",
             "2 x",
             "k := 5",
-            "8",
-            "x^{4} - 2 x^{2} + 1",
+            "a + x_{A} + 5",
+            "x^{4} - 2 a x^{2} + 2 x^{2} + \\left(-a\\right)^{2} - 2 a + 1",
             "\\left\\{u = -3, u = 3\\right\\}",
             "?",
             "?",
             "\\left\\{x = 0\\right\\}",
             "-1 + \\frac{1}{x}",
+            "4",
         ];
         await vi.waitFor(() => expect(shown()).toEqual(answers), {
             timeout: 20000,
             interval: 50,
         });
-        // A slider dragged: the lines that read it computed again.
+        // Numeric, the last line, and it alone, flipped.
+        expect(
+            [...document.querySelectorAll(".docgeo-cas > div")].map(
+                ({ className }) => className,
+            ),
+        ).toEqual([...Array(15).fill(""), "n"]);
+        // A slider dragged: the exact lines' requests unchanged, the
+        // numeric one computed again.
+        const requests = c.views[1].cas!.requests.slice(0, -1);
         const a = c.getObj("a") as expression_object;
         a.value = 3;
         c.invalidateGeometry(a);
         c.flush();
-        await vi.waitFor(
-            () =>
-                expect(shown().slice(0, 3)).toEqual([
-                    "x^{2} - 3",
-                    "9",
-                    "\\left\\{x = -\\sqrt{3}, x = \\sqrt{3}\\right\\}",
-                ]),
-            { timeout: 20000, interval: 50 },
-        );
+        await vi.waitFor(() => expect(shown()[15]).toBe("9"), {
+            timeout: 20000,
+            interval: 50,
+        });
+        expect(c.views[1].cas!.requests.slice(0, -1)).toEqual(requests);
         // Its answers kept with the figure, which shows them without Giac.
         const saved = await describeDgo(c);
+        expect(saved.vs![0]).toMatchObject({ fp: [15] });
         expect(
             Object.entries(saved.cas!).find(([request]) =>
-                request.endsWith("regroup(3^2))"),
+                request.endsWith("regroup(3.0^2))"),
             )?.[1],
-        ).toBe("9");
+        ).toBe("9.0");
         c.dispose();
         await vi.waitFor(() =>
             expect(document.querySelector(".docgeo-cas")).toBeNull(),
@@ -188,20 +197,21 @@ describe("Computer algebra views", () => {
                 "Solve({p + q = 1, p - q = 3}, {p, q})",
                 "-2^60 / 3",
             ],
+            { n: 1 },
         );
-        const [a, b, k] = ["14900}{60697", "22147}{60697", "35049}{33350"];
+        const [a, b, k] = ["0.245482\\ldots", "0.364878\\ldots", "1.05094\\ldots"];
         await vi.waitFor(
             () =>
                 expect(shown()).toEqual([
-                    "\\frac{3136}{625} a - \\frac{56}{25} b + c = \\frac{31}{10}",
-                    "\\frac{8281}{2500} a + \\frac{91}{50} b + c = \\frac{6}{5}",
-                    "\\frac{34969}{2500} a + \\frac{187}{50} b + c = \\frac{78}{25}",
-                    `S := \\left\\{\\left\\{\\frac{${a}}, -\\frac{${b}}, \\frac{${k}}\\right\\}\\right\\}`,
-                    `g(x) := \\frac{${a}} x^{2} - \\frac{${b}} x + \\frac{${k}}`,
-                    `\\left\\{\\left\\{a = \\frac{${a}}, b = -\\frac{${b}}, c = \\frac{${k}}\\right\\}\\right\\}`,
-                    `-\\frac{${b}}`,
+                    "5.0176 a - 2.24 b + c = 3.1",
+                    "3.3124 a + 1.82 b + c = 1.2",
+                    "13.9876 a + 3.74 b + c = 3.12",
+                    `S := \\left\\{\\left\\{${a}, -${b}, ${k}\\right\\}\\right\\}`,
+                    `g(x) := ${a} x^{2} - ${b} x + ${k}`,
+                    `\\left\\{\\left\\{a = ${a}, b = -${b}, c = ${k}\\right\\}\\right\\}`,
+                    `-${b}`,
                     "\\left\\{\\left\\{p = 2, q = -1\\right\\}\\right\\}",
-                    // Exact, too long for a number.
+                    // Exact, too long for a number, reading no object.
                     "-\\frac{1152921504606846976}{3}",
                 ]),
             { timeout: 20000, interval: 50 },

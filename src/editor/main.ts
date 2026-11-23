@@ -170,6 +170,7 @@ import { toolsMenu as applicationToolsMenu } from "./about";
 import { hideGhosts, showGhosts, toggleGhost, withHidden } from "./eraser";
 import { message, type MessageKey } from "./messages";
 import { ACTION_ICONS } from "./icons";
+import { casText as casSyntax } from "./cas_copy";
 import { turtleLayer } from "./turtle";
 import { blocksTake, onEnlarge, shrinkBlocks } from "./blocks/view";
 import {
@@ -441,6 +442,23 @@ $("head").append(`<style>
     .docgeo-cas > div:focus-within { background: #f5f8ff; }
     .docgeo-cas > div:focus-within > span { color: #2563eb; font-weight: 600; box-shadow: inset 3px 0 #2563eb; }
     .dge-cas-line.dge-error { color: #dc2626; }
+    .dge-cas-mode { position: sticky; top: 0; z-index: 1; display: flex; justify-content: flex-end; padding: 6px 14px; background: #f7f8fa; border-bottom: 1px solid #e5e7eb; }
+    .dge-cas-mode > div { display: flex; padding: 2px; border-radius: 8px; background: #e8ebf0; }
+    .dge-cas-mode button { display: flex; align-items: center; gap: 6px; padding: 3px 10px; border: 0; border-radius: 6px; background: none; color: #6b7280; font: 12px system-ui, -apple-system, "Segoe UI", sans-serif; cursor: pointer; }
+    .dge-cas-mode button::before { content: "→"; color: #9ca3af; }
+    .dge-cas-mode button + button::before { content: "≈"; }
+    .dge-cas-mode button:not(.dge-on):hover { color: #111827; }
+    .dge-cas-mode button.dge-on { background: #fff; color: #111827; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.15); cursor: default; }
+    .dge-cas-mode button.dge-on::before { color: #2563eb; }
+    body .docgeo-cas > div > div:last-child > i { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 24px; height: 22px; margin-right: 8px; border: 1px solid #d5d9e0; border-radius: 6px; background: #fff; box-shadow: 0 1px 1px rgba(15, 23, 42, 0.05); color: #6b7280; vertical-align: middle; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+    body .docgeo-cas > div > div:last-child > i:hover { border-color: #93c5fd; background: #eff6ff; color: #2563eb; }
+    body .docgeo-cas > .f > div:last-child > i { color: #d97706; }
+    .dge-cas-copy { flex: none; display: flex; align-items: center; justify-content: center; width: 26px; height: 24px; margin-left: 8px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: none; color: #9ca3af; cursor: pointer; opacity: 0; transition: opacity 0.15s; }
+    .dge-cas-copy svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .docgeo-cas > div:hover .dge-cas-copy, .dge-cas-copy:focus-visible { opacity: 1; }
+    .dge-cas-copy:hover { border-color: #d5d9e0; background: #fff; color: #2563eb; }
+    .docgeo-cas > div > div:last-child > span:empty + .dge-cas-copy { display: none; }
+    @media (hover: none) { .dge-cas-copy { opacity: 1; } }
     .dge-later > .dge-dot, .dge-later > .dge-text { opacity: 0.3; }
     .dge-properties-open .dge-text, .dge-properties-open .dge-row { cursor: pointer; }
     .dge-rows:not(.dge-taking) .dge-item.dge-shown { background: #eff6ff; box-shadow: inset 3px 0 #2563eb; }
@@ -7993,8 +8011,76 @@ function pickCells(cells: DocCells): void {
 // The field to focus once the lines are shown again, after a line entered.
 let casFocus: number | null = null;
 function editCas(box: HTMLElement, view: FigureView): void {
-    const { lines } = view.cas!;
+    const cas = view.cas!;
+    const { lines } = cas;
     const rows = [...box.children];
+    // The view's mode, its lines all in it; a line's mode, pressing its
+    // arrow.
+    const modes = $.create("div");
+    const header = $.create("header").cls("dge-cas-mode").add(modes);
+    [false, true].forEach((numeric) => {
+        const button = $.create("button")
+            .text(message(numeric ? "cas_numeric" : "cas_exact"))
+            .toggleClass("dge-on", !!cas.numeric === numeric);
+        button.on(
+            "click",
+            () =>
+                void casMode(() => {
+                    cas.numeric = numeric;
+                    cas.flipped = [];
+                }),
+            false,
+        );
+        modes.add(button);
+    });
+    box.prepend(header.dom());
+    rows.forEach((row, k) => {
+        const output = $(row.lastElementChild!);
+        $(row.lastElementChild!.firstElementChild!)
+            .att("title", message("cas_line_mode"))
+            .on(
+                "pointerdown",
+                (event: PointerEvent) => {
+                    event.stopPropagation();
+                    event.preventDefault();
+                    const flipped = cas.flipped ?? [];
+                    void casMode(() => {
+                        cas.flipped = flipped.includes(k)
+                            ? flipped.filter((j) => j !== k)
+                            : [...flipped, k].sort((a, b) => a - b);
+                    });
+                },
+                false,
+            );
+        // Its answer copied, from its button or its context menu.
+        const copy = $.create("button")
+            .cls("dge-cas-copy")
+            .att("type", "button")
+            .att("title", message("cas_copy"))
+            .att("aria-label", message("cas_copy"))
+            .append(
+                `<svg viewBox="0 0 24 24" aria-hidden="true">${ACTION_ICONS.cas_copy}</svg>`,
+            );
+        copy.on(
+            "click",
+            () => {
+                const { left, bottom } = copy.dom().getBoundingClientRect();
+                void copyCas(row, left, bottom);
+            },
+            false,
+        );
+        // Not `$n` in the line being typed.
+        copy.on("pointerdown", (event) => event.stopPropagation(), false);
+        output.add(copy);
+        output.on(
+            "contextmenu",
+            (event: MouseEvent) => {
+                event.preventDefault();
+                void copyCas(row, event.clientX, event.clientY);
+            },
+            false,
+        );
+    });
     const added = $.create("div").add(
         $.create("span").text(String(lines.length + 1)),
     );
@@ -8249,6 +8335,9 @@ async function enterCas(
     } else {
         if (k === lines.length) return;
         const [deleted] = lines.splice(k, 1);
+        view.cas!.flipped = view.cas!.flipped?.flatMap((j) =>
+            j === k ? [] : [j > k ? j - 1 : j],
+        );
         const formula = `(${(CAS_DEFINITION.exec(deleted)?.[3] ?? deleted).trim()})`;
         for (let n = k; n < lines.length; n++)
             lines[n] = lines[n].replace(/\$(\d+)/g, (reference, m: string) =>
@@ -8268,6 +8357,37 @@ async function enterCas(
     }
     await recording;
     casFocus = null;
+}
+
+// A line's answer, in TeX or for Maxima or Mathematica.
+async function copyCas(row: Element, x: number, y: number): Promise<void> {
+    const answer = (await import("../cas_view")).answers.get(row);
+    if (!answer) return;
+    contextMenu(
+        (["LaTeX", "Maxima", "Mathematica"] as const).map((format) => ({
+            label: message("cas_copy_as", format),
+            run: () =>
+                void navigator.clipboard
+                    .writeText(
+                        format === "LaTeX" ? answer.tex : casSyntax(answer, format),
+                    )
+                    .then(
+                        () => showHint(message("cas_copied", format)),
+                        (error: Error) => showHint(error.message, true),
+                    ),
+        })),
+        x,
+        y,
+    );
+}
+
+async function casMode(change: () => void): Promise<void> {
+    await recording;
+    change();
+    const c = scene();
+    hideCas(c);
+    showCas(c);
+    changed();
 }
 
 // Pressed or typed in, the Construction panel leaves the sheet view for the
