@@ -10,7 +10,7 @@ import { hideCas, showCas } from "../cas";
 import { CAS_DEFINITION } from "../import/cas_formula";
 import {
     formulaIdentifiers,
-    parseFormula,
+    parseCasLine,
     withObjects,
 } from "../import/dgp_formula";
 import type { Animation } from "../animation";
@@ -8125,11 +8125,87 @@ const casField = (): HTMLInputElement | null =>
         : null;
 const CAS_VARIABLES = ["x", "y", "z", "t"];
 
+// The figure's line of the object a line of the view defines, if it reads
+// only objects of the figure (and x, y, z, t, or its variables), the lines
+// it reads (`$n`) written in it (decision 18 of CAS.md); else null.
+function casObjectLine(
+    c: construction,
+    lines: string[],
+    k: number,
+): string | null {
+    const definition = CAS_DEFINITION.exec(lines[k]);
+    if (!definition || CAS_VARIABLES.includes(definition[1])) return null;
+    const names = new Set([
+        ...c.OBJS.V.map(({ name }) => name),
+        ...lines.flatMap((line) => CAS_DEFINITION.exec(line)?.[1] ?? []),
+    ]);
+    const [, name, variables] = definition;
+    let [, , , source] = definition;
+    // An equation or a list as is, as an argument of Solve.
+    const lineText = (m: number) => {
+        const line = lines[m - 1];
+        const body = (CAS_DEFINITION.exec(line)?.[3] ?? line).trim();
+        const read = withObjects(names, () => parseCasLine(body));
+        return read.kind === "vector" ||
+            (read.kind === "binary" && read.op === "==")
+            ? body
+            : `(${body})`;
+    };
+    while (/\$\d+/.test(source)) {
+        const expanded = source.replace(/\$(\d+)/g, (reference, m) =>
+            +m > 0 && +m <= k ? lineText(+m) : reference,
+        );
+        if (expanded === source) break;
+        source = expanded;
+    }
+    let node = withObjects(names, () => parseCasLine(source));
+    // A system's unknowns, named: Solutions({…}, {a, b, c}).
+    if (
+        node.kind === "cas" &&
+        ["Solve", "CSolve", "Solutions"].includes(node.fn) &&
+        node.args.length === 1 &&
+        node.args[0].kind === "vector"
+    ) {
+        const unknowns = [...formulaIdentifiers(node)]
+            .filter(
+                (name) => !c.getObj(name) && !CAS_VARIABLES.includes(name),
+            )
+            .sort((a, b) => a.localeCompare(b));
+        if (unknowns.length) {
+            source = source.replace(
+                /\)\s*$/,
+                `, {${unknowns.join(", ")}})`,
+            );
+            node = withObjects(names, () => parseCasLine(source));
+        }
+    }
+    // The object is defined by the formula a line command keeps or
+    // computes numerically.
+    const kept = /^\s*(\p{L}+)\s*\((.*)\)\s*$/su.exec(source);
+    if (
+        kept &&
+        node.kind === "userCall" &&
+        LINE_COMMANDS.includes(node.name) &&
+        node.args.length === 1
+    ) {
+        source = kept[2];
+        node = node.args[0];
+    }
+    const bound = [
+        ...CAS_VARIABLES,
+        ...(variables?.split(",").map((name) => name.trim()) ?? []),
+    ];
+    return [...formulaIdentifiers(node)].every(
+        (name) => bound.includes(name) || c.getObj(name),
+    )
+        ? `${name}${variables === undefined ? "" : `(${variables})`} = ${source.trim()}`
+        : null;
+}
+
 // The line k of the view, or a line added, as typed in its field; emptied,
-// deleted, the lines reading it reading its formula. A definition that
-// reads only objects of the figure (and x, y, z, t, or its variables) also
-// defines its object, with its line in the Construction panel (decision 18
-// of CAS.md).
+// deleted, the lines reading it reading its formula. A definition also
+// defines its object (see casObjectLine), and so again do those after it
+// that read the line changed by `$n`, as GeoGebra's cells follow.
 async function enterCas(
     view: FigureView,
     k: number,
@@ -8139,17 +8215,16 @@ async function enterCas(
     const c = scene();
     const { lines } = view.cas!;
     const text = casText(field.value);
-    const definition = CAS_DEFINITION.exec(text);
-    let objectLine: string | null = null;
+    const objectLines: string[] = [];
     if (text) {
+        const definition = CAS_DEFINITION.exec(text);
         const names = new Set([
             ...c.OBJS.V.map(({ name }) => name),
             ...lines.flatMap((line) => CAS_DEFINITION.exec(line)?.[1] ?? []),
         ]);
-        let node;
         try {
-            node = withObjects(names, () =>
-                parseFormula(definition ? definition[3] : text),
+            withObjects(names, () =>
+                parseCasLine(definition ? definition[3] : text),
             );
         } catch {
             field.classList.add("dge-error");
@@ -8157,32 +8232,20 @@ async function enterCas(
             return;
         }
         lines[k] = text;
-        if (definition && !CAS_VARIABLES.includes(definition[1])) {
-            const [, name, variables] = definition;
-            let [, , , source] = definition;
-            // The object is defined by the formula a line command keeps or
-            // computes numerically.
-            const kept = /^\s*(\p{L}+)\s*\((.*)\)\s*$/su.exec(source);
+        const changed = new Set([k + 1]);
+        lines.forEach((line, j) => {
             if (
-                kept &&
-                node.kind === "userCall" &&
-                LINE_COMMANDS.includes(node.name) &&
-                node.args.length === 1
-            ) {
-                source = kept[2];
-                node = node.args[0];
-            }
-            const bound = [
-                ...CAS_VARIABLES,
-                ...(variables?.split(",").map((name) => name.trim()) ?? []),
-            ];
-            if (
-                [...formulaIdentifiers(node)].every(
-                    (name) => bound.includes(name) || c.getObj(name),
-                )
+                j < k ||
+                (j > k &&
+                    ![...line.matchAll(/\$(\d+)/g)].some(([, m]) =>
+                        changed.has(+m),
+                    ))
             )
-                objectLine = `${name}${variables === undefined ? "" : `(${variables})`} = ${source.trim()}`;
-        }
+                return;
+            changed.add(j + 1);
+            const objectLine = casObjectLine(c, lines, j);
+            if (objectLine) objectLines.push(objectLine);
+        });
     } else {
         if (k === lines.length) return;
         const [deleted] = lines.splice(k, 1);
@@ -8196,8 +8259,8 @@ async function enterCas(
     hideCas(c);
     showCas(c);
     try {
-        if (objectLine) await enterLine(objectLine, null);
-        else changed();
+        for (const objectLine of objectLines) await enterLine(objectLine, null);
+        if (!objectLines.length) changed();
     } catch (error) {
         if (!(error instanceof TextError)) throw error;
         showHint(message(error.key as MessageKey, error.detail), true);

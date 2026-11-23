@@ -56,6 +56,19 @@ describe("computer algebra requests", () => {
         expect(request("Solve(x^2 = a)")).toBe("ggbsort(solve(x^2=dg0,x))");
         expect(request("Solve(x^2 - 2)")).toBe("ggbsort(solve((x^2)-2,x))");
         expect(request("CSolve(x^2 + 5)")).toBe("ggbsort(csolve((x^2)+5,x))");
+        // A system, its unknowns named bound; a fraction whole in a power.
+        expect(request("Solutions({p + q = 1, p - q = a}, {p, q})")).toBe(
+            "ggbsort(solve([dk0+dk1=1,dk0-dk1=dg0],[dk0,dk1]))",
+        );
+        expect(request("Solve({x + y = 1, x - y = 3})")).toBe(
+            "ggbsort(solve([x+y=1,x-y=3],[x,y]))",
+        );
+        expect(
+            formulaIdentifiers(parseFormula("Solve({p + q = a}, {p, q})")),
+        ).toEqual(new Set(["a"]));
+        expect(request("Expand(x^0.5 / 0.25)")).toBe(
+            "expand((x^(5/10))/(25/100))",
+        );
     });
 
     it("keeps a part that reads no variable as a symbol, refuses one that does", () => {

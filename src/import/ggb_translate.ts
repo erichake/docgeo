@@ -296,6 +296,7 @@ const FUNCTIONS: Record<string, string | Expansion> = {
     Simplify: "Simplify",
     Solve: "Solve",
     CSolve: "CSolve",
+    Solutions: "Solutions",
     Prove: "Prove",
     AreCollinear: "AreCollinear",
     AreParallel: "AreParallel",

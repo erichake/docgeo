@@ -212,6 +212,15 @@ export function callFunction(
             ? (conicPoint(ref.COEFFS, "e")?.[0] ?? null)
             : null;
     const formula = functionFormula(ref);
+    // GeoGebra's L(1, 2), of a list: its item, counted from 1.
+    if (!formula && ref && args.length && !derivatives.length)
+        return args.reduce<FormulaValue | null>(
+            (list, k) =>
+                Array.isArray(list) && typeof k === "number"
+                    ? ((list as FormulaValue[])[k - 1] ?? null)
+                    : null,
+            ref.scriptValue(false) as FormulaValue | null,
+        );
     // A prime ("f'(x)") derives with respect to the function's variable.
     const derived =
         formula &&
@@ -1093,11 +1102,13 @@ export class expression_object extends construction_object {
                 this.precision < 0
                     ? ""
                     : (this.casNode &&
-                          casShown(this.casNode, (value) =>
+                          (casShown(this.casNode, (value) =>
                               value === null
                                   ? "?"
                                   : formatShown(value, this.precision),
-                          )) ||
+                          ) ??
+                              (this.value !== null &&
+                                  formatShown(this.value, this.precision)))) ||
                       (this.formula
                           ? this.formula.source
                           : this.degrees && typeof this.value === "number"

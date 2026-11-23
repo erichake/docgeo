@@ -14,7 +14,7 @@ import {
 } from "./import/cas_formula";
 import {
     evaluateValue,
-    parseFormula,
+    parseCasLine,
     withObjects,
     type FormulaNode,
     type ScriptValue,
@@ -32,7 +32,7 @@ import { functionOf } from "./objects/expression_object";
 // the page, written in English (see cas_names.ts).
 
 $("head").append(
-    `<style>.docgeo-cas{position:absolute;overflow:auto;background:linear-gradient(90deg,#f7f8fa 44px,#e5e7eb 0,#e5e7eb 45px,#fff 0) local;color:#1f2937;font:14px system-ui,-apple-system,"Segoe UI",sans-serif}.docgeo-cas>div{display:grid;grid-template-columns:45px 1fr;column-gap:14px;padding-right:14px;border-bottom:1px solid #eceef1}.docgeo-cas>div:hover{background:#fbfcfd}.docgeo-cas>div>span{grid-row:span 2;padding:8px 8px 0 0;background:#f7f8fa;border-right:1px solid #e5e7eb;color:#9ca3af;font:12px/19.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-align:end}.docgeo-cas>div>:nth-child(2){padding:8px 0 2px;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#374151}.docgeo-cas>div>:nth-child(2):last-child{padding-bottom:8px}.docgeo-cas>div>div{overflow-x:auto;overflow-y:hidden}.docgeo-cas>div>div:last-child{padding:2px 0 9px;min-height:1.2em;color:#111827}.docgeo-cas>div>div:last-child::before{content:"→";margin-right:.6em;color:#b6bcc6;font-size:13px}.docgeo-cas>.t>span{grid-row:auto}.docgeo-cas>.t>div:nth-child(2){padding-bottom:8px;font:italic 14px system-ui,-apple-system,"Segoe UI",sans-serif;color:#6b7280}.docgeo-cas>.t>div:last-child{display:none}</style>`,
+    `<style>.docgeo-cas{position:absolute;overflow:auto;background:linear-gradient(90deg,#f7f8fa 44px,#e5e7eb 0,#e5e7eb 45px,#fff 0) local;color:#1f2937;font:14px system-ui,-apple-system,"Segoe UI",sans-serif}.docgeo-cas>div{display:grid;grid-template-columns:45px 1fr;column-gap:14px;padding-right:14px;border-bottom:1px solid #eceef1}.docgeo-cas>div:hover{background:#fbfcfd}.docgeo-cas>div>span{grid-row:span 2;padding:8px 8px 0 0;background:#f7f8fa;border-right:1px solid #e5e7eb;color:#9ca3af;font:12px/19.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-align:end}.docgeo-cas>div>:nth-child(2){padding:8px 0 2px;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#374151}.docgeo-cas>div>:nth-child(2):last-child{padding-bottom:8px}.docgeo-cas>div>div{overflow-x:auto;overflow-y:hidden}.docgeo-cas>div>div:last-child,.docgeo-cas .katex{white-space:nowrap}.docgeo-cas>div>div:last-child{padding:2px 0 9px;min-height:1.2em;color:#111827}.docgeo-cas>div>div:last-child::before{content:"→";margin-right:.6em;color:#b6bcc6;font-size:13px}.docgeo-cas>.t>span{grid-row:auto}.docgeo-cas>.t>div:nth-child(2){padding-bottom:8px;font:italic 14px system-ui,-apple-system,"Segoe UI",sans-serif;color:#6b7280}.docgeo-cas>.t>div:last-child{display:none}</style>`,
 );
 
 interface Line {
@@ -68,7 +68,6 @@ const localized = (text: string): string =>
         /"[^"]*"|(?<![\p{L}\p{N}_.$])(\p{L}+)(?=\s*\()/gu,
         (match, name?: string) => (name && NAMES[name]) || match,
     );
-const VARIABLES = ["x", "y", "z", "t"];
 const CONSTANTS: Record<string, "PI" | "INFINITY"> = {
     pi: "PI",
     inf: "INFINITY",
@@ -117,7 +116,7 @@ function pane(c: construction, view: FigureView): Pane {
             let node: FormulaNode | null;
             try {
                 node = withObjects(names, () =>
-                    parseFormula(definition ? definition[3] : text),
+                    parseCasLine(definition ? definition[3] : text),
                 );
             } catch {
                 node = null;
@@ -210,19 +209,53 @@ function compute(c: construction): void {
             }
             if (built) requests.push(built.request);
             const answer = built && cas.read(line, built.request, refresh);
-            const tree =
+            const names =
+                built?.parameters.map(({ node }) =>
+                    node.kind === "identifier" ? node.name : "?",
+                ) ?? [];
+            // Integers too long for a number, symbols shown by their digits.
+            const exact =
                 typeof answer === "string" &&
-                casTree(answer, built!.read, false);
+                answer.replace(
+                    /(?<![\w.])\d{16,}(?![\w.])/g,
+                    (digits) => `dg${names.push(digits) - 1}`,
+                );
+            const tree =
+                exact &&
+                casTree(
+                    exact,
+                    new Set([
+                        ...built!.read,
+                        ...names.map((_, k) => `dg${k}`),
+                    ]),
+                    false,
+                );
             let tex = "";
             if (kept) tex = texOf(command.args[0], []);
             else if (tree) {
-                const names = built!.parameters.map(({ node }) =>
-                    node.kind === "identifier" ? node.name : "?",
-                );
-                const unknown = solved(node!, built!.read, names);
+                // Solve's solutions shown as equations, as GeoGebra's.
+                const unknowns =
+                    node!.kind === "cas" &&
+                    node!.fn.endsWith("Solve") &&
+                    built!.unknowns.map((unknown) =>
+                        texOf({ kind: "identifier", name: unknown }, names),
+                    );
+                const equation = (unknown: string, value: FormulaNode) =>
+                    `${unknown} = ${texOf(value, names)}`;
                 tex =
-                    unknown && tree.kind === "vector"
-                        ? `\\left\\{${tree.items.map((item) => `${unknown} = ${texOf(item, names)}`).join(", ")}\\right\\}`
+                    unknowns && tree.kind === "vector"
+                        ? braces(
+                              tree.items.map((item) =>
+                                  item.kind === "vector" &&
+                                  item.items.length === unknowns.length
+                                      ? braces(
+                                            item.items.map((value, k) =>
+                                                equation(unknowns[k], value),
+                                            ),
+                                        )
+                                      : equation(unknowns[0], item),
+                              ),
+                          )
                         : texOf(tree, names);
             } else if (answer !== undefined) tex = "?";
             if (line.name && (kept || tree))
@@ -259,6 +292,36 @@ function compute(c: construction): void {
                     node
                 );
             }
+            // `L(1, 2)`, an item of a list the view defines, or of a line's
+            // (`$3(1)`), counted from 1, as GeoGebra's.
+            const reference =
+                node.kind === "userCall" && REFERENCE.exec(node.name);
+            const list =
+                node.kind === "userCall" &&
+                !casFunction(node.name) &&
+                (reference
+                    ? +reference[1] - 1 < k && trees[+reference[1] - 1]
+                    : !bound.includes(node.name) && values.get(node.name));
+            if (list)
+                return (node as { args: FormulaNode[] }).args.reduce<FormulaNode | null>(
+                    (target, arg) => {
+                        const index = read(arg, bound, k);
+                        return (
+                            target &&
+                            index && {
+                                kind: "index",
+                                target,
+                                index: {
+                                    kind: "binary",
+                                    op: "-",
+                                    left: index,
+                                    right: { kind: "number", value: 1 },
+                                },
+                            }
+                        );
+                    },
+                    list,
+                );
             if (node.kind === "cas")
                 bound = [...bound, ...(casBound(node) ?? [])];
             const copy: Record<string, unknown> =
@@ -295,26 +358,11 @@ function written(value: ScriptValue | null): string | null {
     return items.includes(null) ? null : `[${items.join(",")}]`;
 }
 
-// The unknown of a Solve or CSolve, whose solutions are shown as
-// equations, as GeoGebra's.
-function solved(
-    node: FormulaNode,
-    read: Set<string>,
-    names: string[],
-): string | null {
-    if (node.kind !== "cas" || !node.fn.endsWith("Solve")) return null;
-    const [, unknown] = node.args;
-    if (unknown?.kind === "identifier") return name(unknown.name);
-    const variable =
-        VARIABLES.find((variable) => read.has(variable)) ??
-        [...read].find((symbol) => SYMBOL.test(symbol));
-    return variable
-        ? texOf({ kind: "identifier", name: variable }, names)
-        : "x";
-}
+const braces = (items: string[]): string =>
+    `\\left\\{${items.join(", ")}\\right\\}`;
 
 const name = (text: string): string =>
-    text.length > 1
+    text.length > 1 && !/^\d+$/.test(text)
         ? `\\mathrm{${text.replace(/_/g, "\\_")}}`
         : text.replace(/_/g, "\\_");
 
@@ -385,7 +433,14 @@ function texOf(node: FormulaNode, names: string[]): string {
             // Giac's 1/2*h/n, h/(2n).
             if (op === "/") {
                 const [numerator, denominator] = fraction(node);
-                return `\\frac{${tex(numerator)}}{${tex(denominator!)}}`;
+                // -31/50, Giac's, shown before the fraction.
+                const opposite: FormulaNode | null =
+                    numerator.kind === "unary" && numerator.op === "-"
+                        ? numerator.operand
+                        : numerator.kind === "number" && numerator.value < 0
+                          ? { kind: "number", value: -numerator.value }
+                          : null;
+                return `${opposite ? "-" : ""}\\frac{${tex(opposite ?? numerator)}}{${tex(denominator!)}}`;
             }
             if (op === "^")
                 return `${
@@ -404,7 +459,7 @@ function texOf(node: FormulaNode, names: string[]): string {
             return `${operand(left, true)}${/^\d/.test(factor) ? " \\cdot " : " "}${factor}`;
         }
         case "vector":
-            return `\\left\\{${node.items.map(tex).join(", ")}\\right\\}`;
+            return braces(node.items.map(tex));
         // As typed, a line's input kept.
         case "userCall":
         case "cas":

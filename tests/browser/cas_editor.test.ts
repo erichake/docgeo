@@ -196,6 +196,44 @@ describe("Computer algebra view in the editor", () => {
         expect(items()).toEqual([]);
     });
 
+    it("defines the objects of a system's solutions, its lines written in", async () => {
+        const page = await editor();
+        for (const line of [
+            "p*x(A)+q=y(A)",
+            "p-q=1",
+            "S := Solutions({$12, $13})",
+            "m(x) := S(1,1)x+S(1,2)",
+        ]) {
+            const typed = fields(page).length;
+            fields(page)[typed - 1].focus();
+            await commands.keyboard("type", line);
+            await commands.keyboard("press", "Enter");
+            await until(() => fields(page).length === typed + 1);
+        }
+        await until(() =>
+            rows(page).includes("m(x) = S(1,1)x+S(1,2)") ? true : null,
+        );
+        expect(rows(page)).toContain(
+            "S = Solutions({p*x(A)+q=y(A), p-q=1}, {p, q})",
+        );
+        // A line it reads changed: the object defined again.
+        fields(page)[12].focus();
+        fields(page)[12].select();
+        await commands.keyboard("type", "p-q=2");
+        await commands.keyboard("press", "Enter");
+        await until(() =>
+            rows(page).includes("S = Solutions({p*x(A)+q=y(A), p-q=2}, {p, q})")
+                ? true
+                : null,
+        );
+        expect(rows(page)).toContain("m(x) = S(1,1)x+S(1,2)");
+        await until(
+            () =>
+                answers(page)[13] ===
+                "S := \\left\\{\\left\\{2, 0\\right\\}\\right\\}",
+        );
+    });
+
     it("renames an object in the lines that read it", () => {
         const renamed = (line: string) =>
             renameFormula(line, (name) => (name === "A" ? "P" : undefined));

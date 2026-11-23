@@ -8,7 +8,12 @@ import { resolveWithSliders } from "../../src/editor/figure";
 import { isCommand } from "../../src/editor/catalog";
 import { parseLine } from "../../src/editor/text";
 import { add } from "../../src/editor/figure";
-import type { expression_object } from "../../src/objects/expression_object";
+import type { curve_object } from "../../src/objects/curve_object";
+import {
+    evaluateFunction,
+    type expression_object,
+} from "../../src/objects/expression_object";
+import type { point_object } from "../../src/objects/point_object";
 import { importGgb } from "../../src/ggb_importer";
 
 disposeFigures();
@@ -160,6 +165,69 @@ describe("Computer algebra views", () => {
         await vi.waitFor(() =>
             expect(document.querySelector(".docgeo-cas")).toBeNull(),
         );
+    });
+
+    it("solve systems, take their solutions by rank, the figure's curve following", async () => {
+        // The parabola through A, B and C, as GeoGebra's CAS view finds it.
+        const c = await figure(
+            [
+                "A = (-2.24, 3.1)",
+                "B = (1.82, 1.2)",
+                "C = (3.74, 3.12)",
+                "L = Solutions({a x(A)^2 + b x(A) + c = y(A), a x(B)^2 + b x(B) + c = y(B), a x(C)^2 + b x(C) + c = y(C)}, {a, b, c})",
+                "f(x) = L(1, 1) x^2 + L(1, 2) x + L(1, 3)",
+            ],
+            [
+                "a*x(A)^2+b*x(A)+c=y(A)",
+                "a*x(B)^2+b*x(B)+c=y(B)",
+                "a*x(C)^2+b*x(C)+c=y(C)",
+                "S := Solutions({$1, $2, $3})",
+                "g(x) := S(1,1)x^2+S(1,2)x+S(1,3)",
+                "Solve({$1, $2, $3})",
+                "$4(1, 2)",
+                "Solve({p + q = 1, p - q = 3}, {p, q})",
+                "-2^60 / 3",
+            ],
+        );
+        const [a, b, k] = ["14900}{60697", "22147}{60697", "35049}{33350"];
+        await vi.waitFor(
+            () =>
+                expect(shown()).toEqual([
+                    "\\frac{3136}{625} a - \\frac{56}{25} b + c = \\frac{31}{10}",
+                    "\\frac{8281}{2500} a + \\frac{91}{50} b + c = \\frac{6}{5}",
+                    "\\frac{34969}{2500} a + \\frac{187}{50} b + c = \\frac{78}{25}",
+                    `S := \\left\\{\\left\\{\\frac{${a}}, -\\frac{${b}}, \\frac{${k}}\\right\\}\\right\\}`,
+                    `g(x) := \\frac{${a}} x^{2} - \\frac{${b}} x + \\frac{${k}}`,
+                    `\\left\\{\\left\\{a = \\frac{${a}}, b = -\\frac{${b}}, c = \\frac{${k}}\\right\\}\\right\\}`,
+                    `-\\frac{${b}}`,
+                    "\\left\\{\\left\\{p = 2, q = -1\\right\\}\\right\\}",
+                    // Exact, too long for a number.
+                    "-\\frac{1152921504606846976}{3}",
+                ]),
+            { timeout: 20000, interval: 50 },
+        );
+        // In the figure, solved once with A, B and C as symbols.
+        const solutions = () =>
+            (c.getObj("L") as expression_object).value as number[][];
+        const f = (x: number) =>
+            evaluateFunction(
+                (c.getObj("f") as curve_object).formula,
+                [x],
+                () => c.formulaView(),
+            ) as number;
+        await vi.waitFor(() => expect(solutions()).not.toBeNull(), {
+            timeout: 20000,
+            interval: 50,
+        });
+        expect(solutions()[0][0]).toBeCloseTo(14900 / 60697, 12);
+        expect(f(0)).toBeCloseTo(35049 / 33350, 12);
+        const A = c.getObj("A") as point_object;
+        A.coords = [-1, 1.6, 0];
+        c.invalidateGeometry(A);
+        c.flush();
+        expect(f(-1)).toBeCloseTo(1.6, 12);
+        expect(f(3.74)).toBeCloseTo(3.12, 12);
+        c.dispose();
     });
 
     it("import GeoGebra's CAS cells, and the Suite's rows that read free variables", async () => {

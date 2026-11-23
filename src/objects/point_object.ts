@@ -280,7 +280,21 @@ export class point_object extends construction_object {
         }
         const coords = this.C.unprojectToZPlane(screen, this.z);
         if (!coords) return;
-        const snapped = this.snapToIncrement(coords);
+        // Without steps, in a plane view, as GeoGebra: rounded to a power of
+        // ten finer than a pixel, (2.64, 4.31) at 50 pixels a unit, so that
+        // a computer algebra view reads short fractions.
+        const decimals = Math.max(0, Math.ceil(Math.log10(UNIT[0])));
+        const snapped =
+            this.increment[0] ||
+            this.increment[1] ||
+            this.magnets.length ||
+            !this.C.GRID.is2D
+                ? this.snapToIncrement(coords)
+                : ([
+                      +coords[0].toFixed(decimals),
+                      +coords[1].toFixed(decimals),
+                      coords[2],
+                  ] as Vec3);
         this.coords = this.magnets.length
             ? this.snapToMagnets(snapped, screen)
             : snapped;

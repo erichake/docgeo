@@ -2079,3 +2079,64 @@ Faite le 2026-11-22, à la demande de l'auteur.
 - **Manuel** (`calcul-formel.html`, 12 langues) : lignes « Reprendre une
   ligne » et « Compléter un nom » du tableau de la vue, capture
   régénérée ; Giac présenté comme le moteur de Xcas seulement.
+
+### Hors chantier : systèmes et solutions (2026-11-22)
+
+Pour l'activité « parabole par trois points » d'une fiche GeoGebra (trois
+équations en `a`, `b`, `c` posées dans la vue CAS, résolues, la fonction
+définie de leurs solutions et dessinée, qui suit A, B et C) :
+
+- **Lignes** : une équation `… = …` est une ligne (`parseCasLine`) ; les
+  listes de GeoGebra `{…}`, aussi dans les arguments d'une commande de
+  calcul formel des formules (`{p + q = 1, p - q = 3}`).
+- **Systèmes** : `Solve` et `CSolve` d'une liste d'équations, inconnues
+  nommées (`{a, b, c}`) ou, sinon, toutes les variables libres, triées par
+  nom ; réponse `{{a = …, b = …, c = …}}`, comme GeoGebra.
+  `Solutions(e[, v])`, nouvelle commande (noms de GeoGebra dans les 11
+  langues, 解集 en chinois traditionnel, que GeoGebra ne traduit pas) :
+  les valeurs seules, `{{…, …, …}}`.
+- **Rang** : `L(1, 2)` (et `$4(1, 2)`), un élément d'une liste compté
+  depuis 1, dans la vue comme dans la figure (`callFunction`, d'un objet
+  qui n'est pas une fonction).
+- **Figure** : dans une formule de la figure, les inconnues nommées sont
+  liées (`dk<n>`, comme l'indice d'une somme) : `Solutions({…}, {a, b,
+  c})` est résolu une fois, A, B, C en symboles, puis calculé à chaque
+  glissement. Une expression dont la réponse ne lit aucune variable mais
+  des objets par leur valeur (`x(A)`) montre sa valeur calculée, non la
+  réponse où ces valeurs sont recopiées.
+- **Définitions** (décision 18 étendue) : `S := Solutions({$1, $2, $3})`
+  crée aussi l'objet, ses lignes `$n` écrites dedans (une équation ou une
+  liste telle quelle, le reste entre parenthèses) et les inconnues d'un
+  système ajoutées : `S = Solutions({a x(A)^2 + … = y(A), …}, {a, b, c})` ;
+  puis `f(x) := S(1,1)x^2 + S(1,2)x + S(1,3)`, qui ne lit plus que des
+  objets, crée `f`.
+  Une ligne changée redéfinit aussi les objets des définitions qui la
+  lisent par `$n`, même indirectement (`casObjectLine`), comme GeoGebra
+  recalcule ses cellules : corriger une équation corrige `S`.
+- **Grands entiers** : un entier de plus de 15 chiffres d'une réponse est
+  montré exact, par ses chiffres, non arrondi par sa lecture en nombre
+  (`9.17…·10^28` montrait une fraction fausse). Ils viennent des points
+  glissés à la souris, de coordonnées à 15 chiffres ; GeoGebra, lui,
+  arrondit à l'échelle de la vue les coordonnées d'un point glissé
+  (`(2.64, 4.31)`, vérifié), d'où les petites fractions de la fiche.
+- **Points glissés arrondis**, décidé avec l'auteur : comme GeoGebra, un
+  point libre glissé dans une vue plane, sans pas (`increment`) ni
+  aimant, a des coordonnées arrondies à la puissance de dix qui passe
+  sous le pixel (0,01 à 50 pixels l'unité ; `point_object.mousedrag`).
+  Invisible à l'écran, ce changement vaut pour toutes les figures, DGPad
+  comprises ; les points sur objet ne sont pas arrondis.
+- **Mise en page** : une réponse longue ne passe plus à la ligne (KaTeX la
+  coupait, ses fractions se chevauchant) ; elle défile, la flèche gardée
+  devant elle.
+- **Bug corrigé** : une fraction écrite pour un nombre (`0.5`, ou `x(B)`
+  par sa valeur dans la vue) était envoyée sans parenthèses dans une
+  puissance ou un dénominateur (`91/50^2` pour `x(B)^2`). Elle y est
+  entre parenthèses ; les autres requêtes, et donc les réponses déjà
+  enregistrées, sont inchangées.
+- **Poids** (tout compris) : moteur 393 037 → 394 964 octets ; `cas_view` 7 329 → 7 845
+  (à la demande) ; éditeur `main-*` 336 904 → 337 758.
+- **Tests** : `cas_formula.test.ts` (systèmes, fractions),
+  `cas_view.test.ts` (l'activité, A déplacé, la courbe de la figure),
+  `cas_editor.test.ts` (définitions créant leurs objets).
+- **Manuel, à couvrir** : équations et systèmes dans la vue, `Solutions`
+  et ses noms, `L(1, 2)`.

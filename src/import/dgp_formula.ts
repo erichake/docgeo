@@ -1476,22 +1476,33 @@ class FormulaParser {
         return { kind: "call", fn, args };
     }
 
-    // Solve's equation written with "=".
+    parseCas(): FormulaNode {
+        const node = this.casArgument();
+        if (this.current.type !== "eof" || this.locals.size > 0)
+            throw new Error("Invalid DGP formula syntax");
+        return node;
+    }
+
+    // An equation written with "=", or GeoGebra's list `{…}` of them, as
+    // Solve reads its system and its unknowns.
+    private casArgument(): FormulaNode {
+        if (this.skip("{")) {
+            const items: FormulaNode[] = [];
+            do items.push(this.casArgument());
+            while (this.skip(","));
+            this.take("}");
+            return { kind: "vector", items };
+        }
+        const left = this.conditional();
+        return this.skip("=")
+            ? { kind: "binary", op: "==", left, right: this.conditional() }
+            : left;
+    }
+
     private cas(fn: CasFn): FormulaNode {
         const args: FormulaNode[] = [];
-        do {
-            const left = this.conditional();
-            args.push(
-                this.skip("=")
-                    ? {
-                          kind: "binary",
-                          op: "==",
-                          left,
-                          right: this.conditional(),
-                      }
-                    : left,
-            );
-        } while (this.skip(","));
+        do args.push(this.casArgument());
+        while (this.skip(","));
         this.take(")");
         if (args.length > CAS_ARITY[fn])
             throw new Error(`Invalid DGP formula function "${fn}" arity`);
@@ -1576,6 +1587,13 @@ export function parseFormula(
     variables?: Iterable<string>,
 ): FormulaNode {
     const node = new FormulaParser(source, variables).parse();
+    SOURCES.set(node, source);
+    return node;
+}
+
+// A computer algebra view's line (see cas_view.ts).
+export function parseCasLine(source: string): FormulaNode {
+    const node = new FormulaParser(source).parseCas();
     SOURCES.set(node, source);
     return node;
 }
@@ -2923,13 +2941,16 @@ const LAST = new WeakMap<
     }
 >();
 
-// Its answer, the objects read by name, else by value.
+// Its answer, the objects read by name, else by value; null for a value
+// (a solution of a system of x(A), y(A)…), better shown computed.
 export function casShown(
     node: FormulaNode,
     format: (value: ScriptValue | null) => string,
 ): string | null {
     const last = node.kind === "cas" && LAST.get(node);
-    return last
+    return last &&
+        (/\b[xyzt]\b/.test(last.answer) ||
+            last.parameters.every(({ node }) => node.kind === "identifier"))
         ? casText(
               last.answer,
               last.parameters.map(({ node }, k) =>

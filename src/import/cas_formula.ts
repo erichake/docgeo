@@ -22,6 +22,7 @@ export const CAS_ARITY = {
     Simplify: 1,
     Solve: 2,
     CSolve: 2,
+    Solutions: 2,
     Sum: 4,
     Limit: 3,
     TaylorPolynomial: 4,
@@ -55,6 +56,7 @@ const GIAC: Partial<Record<CasFn, string>> = {
     Simplify: "simplify(%)",
     Solve: "ggbsort(solve(%))",
     CSolve: "ggbsort(csolve(%))",
+    Solutions: "ggbsort(solve(%))",
     Sum: "expand(sum(%))",
     Limit: "regroup(limit(%))",
     TaylorPolynomial: "convert(series(%),polynom)",
@@ -63,7 +65,9 @@ const GIAC: Partial<Record<CasFn, string>> = {
 // The functions' variables (see FUNCTION_VARIABLES), symbols for Giac.
 const VARIABLES = ["x", "y", "z", "t"];
 
-// What a command binds, its answer not reading it: the unknown of Solve,
+const SOLVES = new Set<CasFn>(["Solve", "CSolve", "Solutions"]);
+
+// What a command binds, its answer not reading it: the unknowns of Solve,
 // the index of Sum, the variable of Limit and of a definite Integral, named
 // or else any of the functions'.
 export function casBound({ fn, args }: CasNode): string[] | null {
@@ -71,7 +75,13 @@ export function casBound({ fn, args }: CasNode): string[] | null {
         args.length === count && args[1].kind === "identifier"
             ? [args[1].name]
             : VARIABLES;
-    if (fn.endsWith("Solve")) return named(2);
+    const unknowns = args[1]?.kind === "vector" && args[1].items;
+    if (SOLVES.has(fn))
+        return unknowns
+            ? unknowns.flatMap((item) =>
+                  item.kind === "identifier" ? [item.name] : [],
+              )
+            : named(2);
     if (fn === "Sum" || fn === "Limit") return named(CAS_ARITY[fn]);
     return fn === "Integral" && args.length > 2 ? named(4) : null;
 }
@@ -147,10 +157,16 @@ export function casRequest(
     valueOf?: (part: FormulaNode) => string | null | undefined,
     numberOf?: (part: FormulaNode) => ScriptValue | null,
     bounds?: boolean,
-): { request: string; parameters: CasParameter[]; read: Set<string> } | null {
+): {
+    request: string;
+    parameters: CasParameter[];
+    read: Set<string>;
+    unknowns: string[];
+} | null {
     const parameters: CasParameter[] = [];
     const symbols = new Map<string, string>();
     const read = new Set<string>();
+    let unknowns: string[] = [];
     let bound = 0;
 
     const parameter = (part: FormulaNode, context: Context): string => {
@@ -240,7 +256,11 @@ export function casRequest(
                 if (part.op === "==")
                     return `${next(part.left)}=${next(part.right)}`;
                 if (!"+-*/^".includes(part.op)) return parameter(part, context);
-                return `${operand(part.left)}${part.op}${operand(part.right)}`;
+                // A fraction written for a number, 0.5 or x(B), whole in a
+                // power or a denominator: (1/2)^2, not 1/2^2.
+                const whole = (text: string, power: boolean) =>
+                    power && /^\d+\/\d+$/.test(text) ? `(${text})` : text;
+                return `${whole(operand(part.left), part.op === "^")}${part.op}${whole(operand(part.right), "^/".includes(part.op))}`;
             }
             case "call": {
                 const giac = CALLS[part.fn];
@@ -260,6 +280,13 @@ export function casRequest(
             }
             case "cas":
                 return command(part, context);
+            case "vector":
+                return `[${part.items.map(next).join(",")}]`;
+            // An item of a computed list (`L(1, 2)` in a view's line).
+            case "index":
+                return ["cas", "index", "vector"].includes(part.target.kind)
+                    ? `${next(part.target)}[${next(part.index)}]`
+                    : parameter(part, context);
         }
         return parameter(part, context);
     };
@@ -267,6 +294,8 @@ export function casRequest(
     // A variable named: of the functions', or free in a view's line.
     const free = (arg: FormulaNode, context: Context): string | null => {
         if (arg.kind !== "identifier") return null;
+        const unknown = context.variables.get(arg.name);
+        if (unknown?.startsWith("dk")) return unknown;
         if (VARIABLES.includes(arg.name)) {
             read.add(arg.name);
             return arg.name;
@@ -336,12 +365,36 @@ export function casRequest(
         )
             return between(part, context);
         const [body, ...rest] = part.args;
-        const text = write(body, context);
-        let variable: string | undefined;
+        // In a figure's formula, Solve's unknowns named are bound, as the
+        // index of a sum.
+        const items =
+            rest[0]?.kind === "vector" ? rest[0].items : rest.slice(0, 1);
+        const inner =
+            !valueOf &&
+            SOLVES.has(part.fn) &&
+            items.every((item) => item.kind === "identifier")
+                ? {
+                      ...context,
+                      variables: new Map([
+                          ...context.variables,
+                          ...items
+                              .filter(({ name }) => !VARIABLES.includes(name))
+                              .map(({ name }): [string, string] => [
+                                  name,
+                                  `dk${bound++}`,
+                              ]),
+                      ]),
+                  }
+                : context;
+        const text = write(body, inner);
+        let named: string[] = [];
         let order = "";
         for (const arg of rest) {
-            const named = free(arg, context);
-            if (named) variable = named;
+            const variables =
+                arg.kind === "vector"
+                    ? arg.items.map((item) => free(item, inner))
+                    : [free(arg, inner)];
+            if (variables.every(Boolean)) named = variables as string[];
             else if (
                 part.fn === "Derivative" &&
                 arg.kind === "number" &&
@@ -351,7 +404,26 @@ export function casRequest(
                 order = `,${arg.value}`;
             else throw UNREAD;
         }
-        variable ??= implicit();
+        const system = body.kind === "vector" || rest[0]?.kind === "vector";
+        // A system's unknowns, unless named: its free variables, sorted by
+        // name.
+        if (!named.length && body.kind === "vector") {
+            const nameOf = (symbol: string) => {
+                const k = SYMBOL.exec(symbol)?.[1];
+                const read = k && parameters[+k].node;
+                return read && read.kind === "identifier" ? read.name : symbol;
+            };
+            named = [...read]
+                .filter(
+                    (symbol) =>
+                        VARIABLES.includes(symbol) ||
+                        (valueOf && SYMBOL.test(symbol)),
+                )
+                .sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+        }
+        if (!system) named = [named[0] ?? implicit()];
+        const variable = system ? `[${named.join(",")}]` : named[0];
+        unknowns = named;
         return GIAC[part.fn]!.replace("%", () =>
             part.fn === "Expand" || part.fn === "Simplify"
                 ? text
@@ -363,7 +435,7 @@ export function casRequest(
         const context = { owner: null, functionOf, variables: new Map() };
         const request =
             node.kind === "cas" ? command(node, context) : write(node, context);
-        return { request, parameters, read };
+        return { request, parameters, read, unknowns };
     } catch (error) {
         if (error !== UNREAD) throw error;
         return null;
@@ -478,6 +550,7 @@ export function casTree(
                 parseFormula(
                     answer
                         .replace(/list\[/g, "[")
+                        .replace(/(?<![=<>!])=(?!=)/g, "==")
                         .replace(/([+-])infinity/g, (_, sign: string) =>
                             sign === "-" ? "-inf" : "inf",
                         )
