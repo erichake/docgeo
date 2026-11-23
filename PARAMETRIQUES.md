@@ -1,0 +1,225 @@
+# Courbes paramétrées — mémo de chantier
+
+Ouvert le 2026-11-22. Rien n'est codé. Décisions de l'auteur prises le
+même jour (« Décisions de l'auteur »).
+
+Objectif : un objet **courbe paramétrée** t ↦ (x(t), y(t)) dans le plan,
+t ↦ (x(t), y(t), z(t)) dans l'espace, t parcourant [a, b], avec sa
+commande et son outil dans l'éditeur, et les imports DGPad et GeoGebra qui
+y mènent.
+
+## Ce que l'auteur fait
+
+1. Dire « lis PARAMETRIQUES.md et fais ce qu'il dit » dans une session
+   ouverte sur `docgeo_MAIN`.
+2. Trancher les questions qu'une étape soulève : la session les pose, puis
+   reporte les réponses dans ce mémo.
+3. Demander les commits quand une étape est acceptée.
+
+## Mode d'emploi de ce mémo
+
+Une session qui reçoit « lis PARAMETRIQUES.md et fais ce qu'il dit » :
+
+1. lit les documents de « À lire avant de coder » ;
+2. fait la **première étape non cochée** de « Étapes », et seulement
+   celle-là, sauf si l'auteur demande d'enchaîner ;
+3. pose ses questions à l'auteur **avant** de coder quand un choix de
+   conception n'est pas tranché ici (une étape en signale certains) ;
+4. à la fin de l'étape : tests (`npm run test`), `npx tsc --noEmit`,
+   poids mesuré par `npm run build` (le build va dans
+   `doctools_MAIN/public/apps/docgeo`, comme d'habitude sur `master`),
+   essai dans le navigateur du lecteur et de l'éditeur construits (voir la
+   mémoire « Bundle module order ») ;
+5. coche l'étape ici, avec la date, ce qui a été fait, ce qui reste, le
+   poids avant/après du moteur, du lecteur et de l'éditeur ;
+6. ne committe pas sans demande (commits en anglais, sur `master`) ;
+7. ne touche pas au manuel (`public/tutorials/`) ni à `npm run manual`
+   avant que l'auteur le dise : noter dans l'étape « Manuel » ce qu'il
+   faudra couvrir.
+
+Le chantier se fait directement dans `docgeo_MAIN`, sur `master` : il est
+court et chaque étape laisse DocGeo dans un état livrable.
+
+## Décisions de l'auteur (2026-11-22)
+
+- **Nouvelle balise `.dgo`**, sans changer `Cur` (y = f(x)) : un lecteur
+  plus ancien signale ainsi un objet inconnu au lieu de tracer une fausse
+  courbe sans rien dire (`DGO.md`, « Règles d'évolution », règle 2).
+  Nom proposé : `PCur` (`Par` est déjà la parallèle).
+- **La 3D dès la première étape.**
+- **L'outil de la palette et la commande en même temps**, dans la même
+  étape.
+
+## À lire avant de coder
+
+- `AGENTS.md` (règles de code, « Quand une figure passe » : chaque objet
+  s'écrit en une ligne, aucun objet auxiliaire sans ligne dans un import).
+- `DGO.md` : « Objets » (tableau des types, notes 2 — paramètre d'un point
+  sur objet —, 23 — bornes de `Cur` — et le paragraphe des intersections
+  avec une courbe ou un lieu), « Styles `st` » (style par défaut de `Loc`
+  et `Cur`), « Règles d'évolution ».
+- `EDITOR.md` : « Un catalogue de commandes unique », « Langage
+  textuel », « Langues », « Palette d'outils », « Menu des outils »
+  (famille « Contrôles » pour un outil qui crée un objet d'un clic),
+  « Mesure de l'éditabilité ».
+- `GGB_IMPORT.md` : « Mesure », « Méthode et prochaines étapes », et les
+  items qui citent `CurveCartesian` (lieu actuel, version de l'espace dans
+  l'item 86 « pringles »).
+- `TRANSFORMATIONS.md` (étape 5).
+- Code : `src/objects/curve_object.ts` (traceur adaptatif à reprendre),
+  `src/objects/locus_object.ts`, `src/dgo.ts` (lecture et écriture des
+  types, `Cur`, `Tan`, `TanX`, `On`), `src/import/dgp_commands.ts`
+  (commande `Curvus`), `src/import/ggb_translate.ts` (`CurveCartesian`),
+  `src/editor/catalog.ts`, `src/editor/figure.ts` (écriture de la ligne
+  d'une `Cur`), `src/editor/tools.ts` (familles de la palette),
+  `src/editor/construction_icons.ts`, `src/editor/lang/*.ts`.
+
+## État au 2026-11-22
+
+- **Moteur** : `curve_object` (`Cur`) ne trace que y = f(x), de variable
+  `x`, sur la partie visible de l'axe (bornes `min`, `max` facultatives).
+  Son traceur est adaptatif : il resserre l'échantillonnage tant que deux
+  échantillons sont à plus de 1 px à l'écran, et détecte les sauts (pas de
+  trait vertical aux discontinuités). Il échantillonne dans `project()`,
+  puisque son domaine est la fenêtre.
+- **Import GeoGebra** : `CurveCartesian(x(t), y(t), t, a, b)` (et ses
+  formes de l'espace) est traduit en **lieu** (`ggb_translate.ts`,
+  `CurveCartesian`) : une fonction `0` cachée sur [a, b], un point caché
+  sur elle dont l'abscisse tient lieu de t, le point `[x(t), y(t)]`, puis
+  le lieu de ce point. Figures du corpus qui en contiennent :
+  `tools/ggb_corpus/corpus/VytdxwXH.ggb`, `asKZaARp.ggb`, `byznkvu2.ggb`,
+  `pringles.ggb`.
+- **Import DGPad** : la commande `Curvus` (`dgp_commands.ts`) crée toujours
+  une `Cur` : une formule vectorielle n'y est pas tracée (échec non
+  signalé), et une formule en `t` est sans doute refusée (référence
+  inconnue). Aucune figure de `tests/dgp` n'a de courbe paramétrée.
+- **Éditeur** : une `Cur` s'écrit `f(x) = …` ou `f(x) = …, (a ≤ x ≤ b)`
+  (`figure.ts`). Aucun outil de la palette ne crée de courbe ; aucune
+  commande de courbe paramétrée.
+
+### Ce que fait DGPad (référence)
+
+`doctools_MAIN/public/apps/dgpad/scripts/Main.js`, `CurvusObject` (vers la
+ligne 15801), et `NotPacked/Sandbox/Interpreter.js` (commandes `Curvus`,
+`CartesianFunction`, `ParametricFunction`, toutes vers `CurvusObject`) :
+
+- même objet que la fonction : si l'expression rend un tableau
+  (`E1.isArray()`), la courbe est paramétrée (`computeParametric`) ;
+- la variable est la première de `x`, `y`, `z`, `t` présente dans la
+  formule (`vnames` de `Expression`, vers la ligne 23170) : on écrit
+  `[cos(t), sin(t)]` ou `[cos(x), sin(x)]` ;
+- le paramètre va de `min` à `max`, **0 et 1 par défaut** ;
+- 1000 échantillons fixes reliés par des segments, plan seulement ;
+- enregistrée `Curvus("c", "min", "max", "[…, …]")`.
+
+## Conception
+
+- **Un traceur, deux objets.** La courbe paramétrée est un nouvel objet du
+  moteur (`PCur`), mais son traceur est celui de `curve_object`, mis en
+  commun : y = f(x) n'est que t ↦ (t, f(t)) sur le domaine visible. Ne pas
+  dupliquer l'affinage ni la détection des sauts. Pour `PCur`, le domaine
+  est [a, b], indépendant de la fenêtre ; l'affinage dépend seulement de
+  l'échelle de la vue (écart à l'écran), en 2D comme en 3D (projection).
+- **Formule** : une formule de `t` (et d'autres objets) qui rend un couple
+  dans le plan, un triplet dans l'espace — les formules savent déjà rendre
+  des points et des vecteurs. Bornes `a` et `b` : nombre ou formule
+  d'autres objets, comme les bornes de `Cur` (note 23 de `DGO.md`), mais
+  **obligatoires**.
+- **`.dgo`** : `PCur`, paramètres `[formule, a, b]` ; style par défaut celui
+  de `Cur` ; nouvelle ligne du tableau des types, note propre et ligne des
+  styles dans `DGO.md`. Purement additif.
+- **Ce qui vaut pour `Cur` vaut pour `PCur`**, dès l'étape 1 :
+  - point sur la courbe (`On`), de paramètre t, glissable ;
+  - intersections avec une droite, un cercle, une courbe, un lieu (comme
+    `Cur` et `Loc`, `DGO.md`) ;
+  - tangente en un point (`Tan`), par la dérivée en t
+    (`tests/unit/dgp_derivative.test.ts` montre la dérivation existante) ;
+  - lieu d'un point qui en dépend, image par une transformation (étape 5).
+  Ce qui n'a pas de sens pour une courbe paramétrée (intégrale, sommes,
+  `TanX` d'abscisse) reste réservé à `Cur`.
+- **Poids** : moteur visé ≤ +2 Ko, jamais plus de +4 Ko sans accord de
+  l'auteur ; l'importeur et l'éditeur, chargés à la demande, ne comptent
+  pas dans ce budget mais sont mesurés.
+
+## Étapes
+
+- [ ] **0. Préparation.** Ajouter à `AGENTS.md`, à la suite des autres
+      chantiers, l'exception : « les courbes paramétrées, décrites dans
+      `PARAMETRIQUES.md`, sont un chantier ouvert : leur calcul et leur
+      lecture vont dans le moteur, léger, poids mesuré ; leur création
+      (commande et outil) relève de l'éditeur. Lire ce mémo avant d'y
+      toucher. » Mesurer et noter ici le poids de départ (moteur, lecteur,
+      éditeur).
+
+- [ ] **1. Moteur et format `.dgo`.**
+      - Traceur de `curve_object` mis en commun ; objet `PCur` (fichier
+        `src/objects/parametric_curve_object.ts` ou variante de
+        `curve_object`, au plus léger), 2D et 3D.
+      - Lecture et écriture dans `src/dgo.ts` ; `DGO.md` mis à jour.
+      - Point sur objet, intersections, tangente (voir « Conception »).
+      - Tests unitaires : tracé d'un cercle (cos t, sin t) sur [0, 2π]
+        fermé, d'une courbe à rebroussement (astroïde) sans trou ni trait
+        parasite, d'une hélice en 3D ; aller-retour `.dgo`.
+      - Figure `.dgo` de test dans `tests/` (cercle, astroïde, Lissajous
+        animée par un curseur, hélice en 3D).
+
+- [ ] **2. Éditeur : commande et outil ensemble.**
+      - Commande sur le modèle de GeoGebra : `Curve` en anglais, `Courbe`
+        en français, noms dans les 12 langues (`src/editor/lang/`, en
+        reprenant le nom GeoGebra de chaque langue quand il existe).
+        Une seule forme écrite par l'éditeur, proposée :
+        `c = Courbe((cos(t), sin(t)), t, 0, 2π)` dans le plan,
+        `c = Courbe((cos(t), sin(t), t/5), t, 0, 4π)` dans l'espace ; la
+        lecture accepte aussi `Courbe(x(t), y(t), t, a, b)`. La variable
+        n'est pas forcément `t` à la saisie : l'éditeur la renomme en `t`
+        dans le `.dgo` ou garde son nom — **à trancher avec l'auteur**.
+      - Ligne ↔ objet : aller-retour vérifié dans
+        `tests/unit/editor_text.test.ts` (aucune ligne `nom = …`).
+      - **Outil de la palette** — comportement à faire valider par
+        l'auteur **avant de coder**. Proposition : famille « Formes », à
+        côté de « Lieu » ; un clic dans le vide crée une courbe par défaut
+        (cercle unité en 2D, hélice en 3D, centrée sur le point cliqué
+        ou non) puis ouvre l'édition de sa ligne ou ses propriétés
+        (comme `placeControl` pour les contrôles), pour en changer la
+        formule et les bornes. Icône dans `construction_icons.ts` (elle
+        sert aussi au manuel).
+      - Filtre « Courbes, lieux, listes » de la liste des objets :
+        la courbe paramétrée y figure.
+      - `EDITOR.md` mis à jour (section propre + « Avancement »).
+
+- [ ] **3. Import DGPad.**
+      - `Curvus` (et `ParametricFunction`, `CartesianFunction` s'ils
+        apparaissent dans des `.dgp`) : formule qui rend un tableau →
+        `PCur` ; variable : la première de `x`, `y`, `z`, `t` présente,
+        comme DGPad, renommée selon la décision de l'étape 2 ; bornes
+        absentes → 0 et 1.
+      - Écrire une figure `tests/dgp/…/parametrique.dgp` (format texte,
+        voir les autres figures) et la vérifier contre DGPad servi en
+        local.
+      - Vérifier que la figure passe (`AGENTS.md`) : objet sur une ligne.
+
+- [ ] **4. Import GeoGebra.**
+      - `CurveCartesian` (plan et espace) → `PCur`, sans plus de fonction
+        ni de point cachés ; `Point(c, t)`, `Tangent`, `Intersect` sur
+        une telle courbe si le corpus en a.
+      - Mesurer sur le corpus (`tools/ggb_corpus`, voir `GGB_IMPORT.md`
+        « Mesure ») : les quatre figures citées plus haut, gain et
+        régressions ; nouvel item dans `GGB_IMPORT.md` avec gain, taille
+        du build.
+
+- [ ] **5. Transformations.** L'image d'une `PCur` par une isométrie,
+      une homothétie, une similitude ou une inversion est une `PCur`
+      exacte (formule composée), au lieu d'un lieu. **À proposer à
+      l'auteur** : faire de même pour l'image d'une `Cur` (y = f(x)), qui
+      n'est en général plus une fonction (`TRANSFORMATIONS.md`, « Image
+      d'une conique, d'une courbe de fonction »). Mettre à jour
+      `TRANSFORMATIONS.md`.
+
+- [ ] **6. Manuel** — seulement quand l'auteur le dit. À couvrir : la
+      commande dans `commandes.html` (12 langues), l'outil dans la page de
+      la palette, une capture (`tools/manual/shots.mjs`), puis
+      `npm run manual`.
+
+## Avancement
+
+(rien encore)
