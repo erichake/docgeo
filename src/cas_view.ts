@@ -145,9 +145,15 @@ function pane(c: construction, view: FigureView): Pane {
     return pane;
 }
 
+// Each figure's, the same at each computation: a new one would wait for
+// each pending answer, and each answer would compute the view again as many
+// times as it was computed, twice as many at each answer.
+const refreshes = new WeakMap<construction, () => void>();
+
 // Each line's request built, its answer read, shown if it changed.
 function compute(c: construction): void {
-    const refresh = () => compute(c);
+    let refresh = refreshes.get(c);
+    if (!refresh) refreshes.set(c, (refresh = () => compute(c)));
     const objects = {
         get: (name: string) => c.getObj(name),
     } as Map<string, construction_object>;
