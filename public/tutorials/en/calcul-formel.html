@@ -111,6 +111,18 @@
                             <td>complex solutions</td>
                         </tr>
                         <tr>
+                            <td><code>Solve({e1, e2}, {a, b})</code></td>
+                            <td>
+                                solutions of a system, one list {a = …, b = …}
+                                per solution; without the unknowns, all its free
+                                variables
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><code>Solutions({e1, e2}, {a, b})</code></td>
+                            <td>the same solutions, their values only</td>
+                        </tr>
+                        <tr>
                             <td><code>Sum(e, k, a, b)</code></td>
                             <td>sum of the e for k integer from a to b</td>
                         </tr>
@@ -137,6 +149,10 @@
                 name: <code>g(x) = Derivative(f)</code>.
             </p>
             <ul>
+                <li>
+                    <code>L(1, 2)</code> is the 2nd value of the 1st solution of
+                    a list L of solutions: items are counted from 1.
+                </li>
                 <li>
                     A slider stays a symbol for Giac:
                     <code>Factor(x^2 - a)</code> shows x² − a even when a is 4.
@@ -285,6 +301,17 @@
                     <code>?</code> replaces an answer that Giac doesn’t give or
                     that DocGeo can’t read.
                 </li>
+                <li>
+                    An equation, <code>a*x(A)^2 + b*x(A) + c = y(A)</code>, is a
+                    line; <code>{$1, $2, $3}</code> is the list of the equations
+                    of lines 1 to 3, which
+                    <code>Solve({$1, $2, $3})</code> solves together.
+                </li>
+                <li>
+                    A free point dragged with the mouse has its coordinates
+                    rounded below the pixel, to the hundredth at the usual zoom,
+                    as in GeoGebra: fractions stay short.
+                </li>
             </ul>
 
             <h3 id="souris">Pointing with the mouse</h3>
@@ -298,10 +325,24 @@
             <p>
                 A definition that reads only objects of the figure also creates
                 the object, with its line in the Construction:
-                <code>m(x) := x^2 + a</code> draws the function m. A definition
-                that reads a free variable, a <code>$n</code> or a name defined
-                only in the view (<code>n := b^2</code>) stays specific to the
-                view.
+                <code>m(x) := x^2 + a</code> draws the function m. The lines
+                <code>$n</code> it reads are written into it, and changing one
+                of them defines the object again. A definition that reads a free
+                variable or a name defined only in the view (<code
+                    >n := b^2</code
+                >) stays specific to the view.
+            </p>
+            <p>Example, the parabola through three points A, B and C:</p>
+            <ol>
+                <li><code>a*x(A)^2 + b*x(A) + c = y(A)</code></li>
+                <li><code>a*x(B)^2 + b*x(B) + c = y(B)</code></li>
+                <li><code>a*x(C)^2 + b*x(C) + c = y(C)</code></li>
+                <li><code>S := Solutions({$1, $2, $3})</code></li>
+                <li><code>f(x) := S(1,1)x^2 + S(1,2)x + S(1,3)</code></li>
+            </ol>
+            <p>
+                S and f are objects of the figure: f is drawn and follows A, B
+                and C when they are moved.
             </p>
             <p>In the player, the lines are shown in the browser’s language.</p>
 

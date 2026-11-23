@@ -2138,5 +2138,8 @@ définie de leurs solutions et dessinée, qui suit A, B et C) :
 - **Tests** : `cas_formula.test.ts` (systèmes, fractions),
   `cas_view.test.ts` (l'activité, A déplacé, la courbe de la figure),
   `cas_editor.test.ts` (définitions créant leurs objets).
-- **Manuel, à couvrir** : équations et systèmes dans la vue, `Solutions`
-  et ses noms, `L(1, 2)`.
+- **Manuel** (`calcul-formel.html`, 12 langues) : `Résoudre` d'un
+  système et `Solutions` dans le tableau des commandes, `L(1, 2)`,
+  équations et listes dans « Écrire une ligne », arrondi des points
+  glissés, définitions qui lisent des `$n` avec l'exemple de la parabole
+  par trois points ; contrôle `npm run manual -- check` sans écart.

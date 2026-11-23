@@ -110,6 +110,18 @@
                             <td>soluciones complejas</td>
                         </tr>
                         <tr>
+                            <td><code>Resuelve({e1, e2}, {a, b})</code></td>
+                            <td>
+                                soluciones de un sistema, una lista {a = …, b =
+                                …} por solución; sin las incógnitas, todas sus
+                                variables libres
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><code>Soluciones({e1, e2}, {a, b})</code></td>
+                            <td>las mismas soluciones, solo sus valores</td>
+                        </tr>
+                        <tr>
                             <td><code>Suma(e, k, a, b)</code></td>
                             <td>suma de los e para k entero de a a b</td>
                         </tr>
@@ -136,6 +148,10 @@
                 <code>g(x) = Derivada(f)</code>.
             </p>
             <ul>
+                <li>
+                    <code>L(1, 2)</code> es el 2.º valor de la 1.ª solución de
+                    una lista L de soluciones: los elementos se cuentan desde 1.
+                </li>
                 <li>
                     Un deslizador sigue siendo un símbolo para Giac:
                     <code>Factoriza(x^2 - a)</code> muestra x² − a incluso
@@ -289,6 +305,18 @@
                     <code>?</code> sustituye una respuesta que Giac no da o que
                     DocGeo no sabe leer.
                 </li>
+                <li>
+                    Una ecuación, <code>a*x(A)^2 + b*x(A) + c = y(A)</code>, es
+                    una línea; <code>{$1, $2, $3}</code> es la lista de las
+                    ecuaciones de las líneas 1 a 3, que
+                    <code>Resuelve({$1, $2, $3})</code> resuelve juntas.
+                </li>
+                <li>
+                    Un punto libre arrastrado con el ratón tiene sus coordenadas
+                    redondeadas por debajo del píxel, a la centésima con el zoom
+                    habitual, como en GeoGebra: las fracciones siguen siendo
+                    cortas.
+                </li>
             </ul>
 
             <h3 id="souris">Señalar con el ratón</h3>
@@ -303,10 +331,24 @@
             <p>
                 Una definición que solo lee objetos de la figura crea también el
                 objeto, con su línea en la Construcción:
-                <code>m(x) := x^2 + a</code> dibuja la función m. Una definición
-                que lee una variable libre, un <code>$n</code> o un nombre
-                definido solo en la vista (<code>n := b^2</code>) queda propia
-                de la vista.
+                <code>m(x) := x^2 + a</code> dibuja la función m. Las líneas
+                <code>$n</code> que lee se copian en ella, y modificar una de
+                ellas redefine el objeto. Una definición que lee una variable
+                libre o un nombre definido solo en la vista (<code
+                    >n := b^2</code
+                >) queda propia de la vista.
+            </p>
+            <p>Ejemplo, la parábola que pasa por tres puntos A, B y C:</p>
+            <ol>
+                <li><code>a*x(A)^2 + b*x(A) + c = y(A)</code></li>
+                <li><code>a*x(B)^2 + b*x(B) + c = y(B)</code></li>
+                <li><code>a*x(C)^2 + b*x(C) + c = y(C)</code></li>
+                <li><code>S := Soluciones({$1, $2, $3})</code></li>
+                <li><code>f(x) := S(1,1)x^2 + S(1,2)x + S(1,3)</code></li>
+            </ol>
+            <p>
+                S y f son objetos de la figura: f se dibuja y sigue a A, B y C
+                cuando se mueven.
             </p>
             <p>
                 En el lector, las líneas se muestran en el idioma del navegador.

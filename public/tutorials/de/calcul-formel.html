@@ -111,6 +111,18 @@
                             <td>komplexe Lösungen</td>
                         </tr>
                         <tr>
+                            <td><code>Löse({e1, e2}, {a, b})</code></td>
+                            <td>
+                                Lösungen eines Gleichungssystems, eine Liste {a
+                                = …, b = …} je Lösung; ohne die Unbekannten alle
+                                seine freien Variablen
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><code>Lösungen({e1, e2}, {a, b})</code></td>
+                            <td>dieselben Lösungen, nur ihre Werte</td>
+                        </tr>
+                        <tr>
                             <td><code>Summe(e, k, a, b)</code></td>
                             <td>Summe der e für ganze k von a bis b</td>
                         </tr>
@@ -140,6 +152,10 @@
                 geschrieben: <code>g(x) = Ableitung(f)</code>.
             </p>
             <ul>
+                <li>
+                    <code>L(1, 2)</code> ist der 2. Wert der 1. Lösung einer
+                    Lösungsliste L: Die Elemente werden ab 1 gezählt.
+                </li>
                 <li>
                     Ein Schieberegler bleibt für Giac ein Symbol:
                     <code>Faktorisiere(x^2 - a)</code> zeigt x² − a, auch wenn a
@@ -298,6 +314,17 @@
                     <code>?</code> ersetzt eine Antwort, die Giac nicht gibt
                     oder die DocGeo nicht lesen kann.
                 </li>
+                <li>
+                    Eine Gleichung, <code>a*x(A)^2 + b*x(A) + c = y(A)</code>,
+                    ist eine Zeile; <code>{$1, $2, $3}</code> ist die Liste der
+                    Gleichungen der Zeilen 1 bis 3, die
+                    <code>Löse({$1, $2, $3})</code> gemeinsam löst.
+                </li>
+                <li>
+                    Ein mit der Maus gezogener freier Punkt erhält unterhalb
+                    eines Pixels gerundete Koordinaten, beim üblichen Zoom auf
+                    Hundertstel, wie in GeoGebra: Die Brüche bleiben kurz.
+                </li>
             </ul>
 
             <h3 id="souris">Mit der Maus zeigen</h3>
@@ -312,11 +339,24 @@
             <p>
                 Eine Definition, die nur Objekte der Figur liest, erzeugt auch
                 das Objekt, mit seiner Zeile in der Konstruktion:
-                <code>m(x) := x^2 + a</code> zeichnet die Funktion m. Eine
-                Definition, die eine freie Variable, ein <code>$n</code> oder
-                einen nur in der Ansicht definierten Namen liest (<code
-                    >n := b^2</code
-                >), bleibt auf die Ansicht beschränkt.
+                <code>m(x) := x^2 + a</code> zeichnet die Funktion m. Die Zeilen
+                <code>$n</code>, die sie liest, werden in sie übernommen, und
+                das Ändern einer dieser Zeilen definiert das Objekt neu. Eine
+                Definition, die eine freie Variable oder einen nur in der
+                Ansicht definierten Namen liest (<code>n := b^2</code>), bleibt
+                auf die Ansicht beschränkt.
+            </p>
+            <p>Beispiel, die Parabel durch drei Punkte A, B und C:</p>
+            <ol>
+                <li><code>a*x(A)^2 + b*x(A) + c = y(A)</code></li>
+                <li><code>a*x(B)^2 + b*x(B) + c = y(B)</code></li>
+                <li><code>a*x(C)^2 + b*x(C) + c = y(C)</code></li>
+                <li><code>S := Lösungen({$1, $2, $3})</code></li>
+                <li><code>f(x) := S(1,1)x^2 + S(1,2)x + S(1,3)</code></li>
+            </ol>
+            <p>
+                S und f sind Objekte der Figur: f wird gezeichnet und folgt A, B
+                und C, wenn man sie bewegt.
             </p>
             <p>
                 Im Player werden die Zeilen in der Sprache des Browsers

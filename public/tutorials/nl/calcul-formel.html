@@ -110,6 +110,18 @@
                             <td>complexe oplossingen</td>
                         </tr>
                         <tr>
+                            <td><code>Los({e1, e2}, {a, b})</code></td>
+                            <td>
+                                oplossingen van een stelsel, één lijst {a = …, b
+                                = …} per oplossing; zonder de onbekenden al zijn
+                                vrije variabelen
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><code>Oplossingen({e1, e2}, {a, b})</code></td>
+                            <td>dezelfde oplossingen, alleen hun waarden</td>
+                        </tr>
+                        <tr>
                             <td><code>Som(e, k, a, b)</code></td>
                             <td>som van de e voor gehele k van a tot b</td>
                         </tr>
@@ -138,6 +150,11 @@
                 naam: <code>g(x) = Afgeleide(f)</code>.
             </p>
             <ul>
+                <li>
+                    <code>L(1, 2)</code> is de 2e waarde van de 1e oplossing van
+                    een lijst L van oplossingen: de elementen worden vanaf 1
+                    geteld.
+                </li>
                 <li>
                     Een schuifknop blijft voor Giac een symbool:
                     <code>Ontbind(x^2 - a)</code> toont x² − a, ook als a gelijk
@@ -297,6 +314,17 @@
                     <code>?</code> vervangt een antwoord dat Giac niet geeft of
                     dat DocGeo niet kan lezen.
                 </li>
+                <li>
+                    Een vergelijking, <code>a*x(A)^2 + b*x(A) + c = y(A)</code>,
+                    is een regel; <code>{$1, $2, $3}</code> is de lijst van de
+                    vergelijkingen van regels 1 tot 3, die
+                    <code>Los({$1, $2, $3})</code> samen oplost.
+                </li>
+                <li>
+                    Een met de muis versleept vrij punt krijgt coördinaten die
+                    onder de pixel zijn afgerond, op honderdsten bij de gewone
+                    zoom, zoals in GeoGebra: de breuken blijven kort.
+                </li>
             </ul>
 
             <h3 id="souris">Aanwijzen met de muis</h3>
@@ -311,10 +339,24 @@
             <p>
                 Een definitie die alleen objecten van de figuur leest, maakt ook
                 het object aan, met zijn regel in de Constructie:
-                <code>m(x) := x^2 + a</code> tekent de functie m. Een definitie
-                die een vrije variabele, een <code>$n</code> of een alleen in de
-                weergave gedefinieerde naam leest (<code>n := b^2</code>),
-                blijft eigen aan de weergave.
+                <code>m(x) := x^2 + a</code> tekent de functie m. De regels
+                <code>$n</code> die ze leest, worden erin overgenomen, en het
+                wijzigen van een ervan definieert het object opnieuw. Een
+                definitie die een vrije variabele of een alleen in de weergave
+                gedefinieerde naam leest (<code>n := b^2</code>), blijft eigen
+                aan de weergave.
+            </p>
+            <p>Voorbeeld, de parabool door drie punten A, B en C:</p>
+            <ol>
+                <li><code>a*x(A)^2 + b*x(A) + c = y(A)</code></li>
+                <li><code>a*x(B)^2 + b*x(B) + c = y(B)</code></li>
+                <li><code>a*x(C)^2 + b*x(C) + c = y(C)</code></li>
+                <li><code>S := Oplossingen({$1, $2, $3})</code></li>
+                <li><code>f(x) := S(1,1)x^2 + S(1,2)x + S(1,3)</code></li>
+            </ol>
+            <p>
+                S en f zijn objecten van de figuur: f wordt getekend en volgt A,
+                B en C wanneer je ze verplaatst.
             </p>
             <p>
                 In de speler worden de regels getoond in de taal van de browser.
