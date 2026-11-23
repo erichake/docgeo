@@ -234,10 +234,11 @@ function compute(c: construction): void {
                       : ["regroup(normal(%))", "regroup(%)", "simplify(%)"].map(
                             (form) => form.replace("%", () => built.request),
                         );
-                // To the digits asked for if any.
+                // Approximate, as `Numeric(…)`, to the digits it asks for
+                // if any.
                 const digits = command?.args[1];
                 const asked = forms.map((form) =>
-                    command
+                    command || numeric
                         ? `evalf(${form}${digits?.kind === "number" && Number.isInteger(digits.value) && digits.value > 0 ? `,${digits.value}` : ""})`
                         : form,
                 );

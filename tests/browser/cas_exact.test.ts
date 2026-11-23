@@ -162,7 +162,7 @@ describe("Exact and numeric computer algebra lines", () => {
         c.dispose();
     }, 40000);
 
-    it("write approximate values in a numeric line, exact ones kept", async () => {
+    it("write values in a numeric line, symbols in a line flipped to exact", async () => {
         const c = await figure(["A", "M", "D", "I", "A", "J"], {
             n: 1,
             fp: [4],
@@ -172,7 +172,7 @@ describe("Exact and numeric computer algebra lines", () => {
                 expect(shown()).toEqual([
                     "\\left(-11.43, 4.65\\right)",
                     "\\left(-10.09\\ldots, 5.65\\right)",
-                    "\\left(1, \\sqrt{2}\\right)",
+                    "\\left(1, 1.41\\ldots\\right)",
                     "\\left(2.37\\ldots, 14.91\\ldots\\right)",
                     "\\left(x_{A}, y_{A}\\right)",
                     "\\left(-7.88\\ldots, -8.81\\ldots\\right)",

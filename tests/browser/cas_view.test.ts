@@ -167,7 +167,7 @@ describe("Computer algebra views", () => {
         expect(saved.vs![0]).toMatchObject({ fp: [15] });
         expect(
             Object.entries(saved.cas!).find(
-                ([request]) => request === "regroup(3.0^2)",
+                ([request]) => request === "evalf(regroup(3.0^2))",
             )?.[1],
         ).toBe("9.0");
         c.dispose();
@@ -197,8 +197,8 @@ describe("Computer algebra views", () => {
                 "Solve({p + q = 1, p - q = 3}, {p, q})",
                 "-2^60 / 3",
             ],
-            // To 4 decimals, rather than 2.
-            { n: 1, d: 4 },
+            // To 4 decimals, rather than 2, the last line exact.
+            { n: 1, d: 4, fp: [8] },
         );
         const [a, b, k] = ["0.2455\\ldots", "0.3649\\ldots", "1.0509\\ldots"];
         await vi.waitFor(

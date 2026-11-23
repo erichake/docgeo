@@ -2201,11 +2201,13 @@ donc abandonné.
   des objets libres. Glisser un point ne redemande rien à Giac (sauf
   quand le choix entre les deux points d'une intersection change), et la
   réponse gardée dans le `.dgo` sert au lecteur sans Giac.
-- **Numérique** : les objets libres sont écrits par leurs valeurs, en
-  flottants (`-11.43`, `2.0`), le reste par sa construction : un point
-  fixe `(1, √2)` reste exact. Ce qui lit une valeur approchée est écrit
-  par sa valeur, non par sa construction en flottants : Giac (WASM)
-  plante (« memory access out of bounds ») sur une expression longue et
+- **Numérique** : tous les objets sont écrits par leurs valeurs, en
+  flottants (`-11.43`, `2.0`), et la réponse passe par `evalf`, comme
+  celle de `Numeric(…)` : un point fixe `(1, √2)` est montré `(1, 1.41…)`,
+  comme dans le mode ≈ de GeoGebra (décidé avec l'auteur le 2026-11-23 ;
+  avant, seuls les objets libres l'étaient, un point fixe restant exact).
+  Écrire un objet par sa construction en flottants ferait d'ailleurs
+  planter Giac (WASM) (« memory access out of bounds ») sur une expression longue et
   très imbriquée, comme l'intersection de deux cercles ainsi écrite
   (19 500 caractères, 168 par sa valeur). Les nombres approchés de la réponse sont
   montrés avec le nombre de décimales de la vue (`d`, 2 par défaut, comme

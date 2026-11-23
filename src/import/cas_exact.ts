@@ -347,6 +347,7 @@ export function exactWriter(c: construction, numeric: boolean) {
     };
 
     const object = (o: construction_object): string | null => {
+        if (numeric) return values(o.scriptValue(c.space));
         try {
             if (o instanceof expression_object) {
                 if (o.formula && !o.formula.variables.length)
