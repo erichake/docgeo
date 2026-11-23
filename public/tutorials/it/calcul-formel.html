@@ -282,8 +282,8 @@
                     funzione per le righe seguenti.
                 </li>
                 <li>
-                    Gli oggetti della figura sono letti con il loro valore
-                    attuale: con a = 2, <code>a^2</code> dà 4. Quando vengono
+                    Gli oggetti della figura sono letti secondo la modalità
+                    della riga, esatta o numerica (vedi sotto). Quando vengono
                     spostati, le righe che li leggono vengono ricalcolate. Una
                     lettera che non è un oggetto è una variabile libera:
                     <code>b^2</code> resta b².
@@ -310,12 +310,68 @@
                     equazioni delle righe da 1 a 3, che
                     <code>Risolvi({$1, $2, $3})</code> risolve insieme.
                 </li>
+            </ul>
+
+            <h3 id="modes">Esatto o numerico</h3>
+            <p>
+                In cima alla vista, il selettore <strong>→ Esatto</strong> |
+                <strong>≈ Numerico</strong> sceglie la modalità di tutte le sue
+                righe. La freccia davanti a ogni risposta indica la modalità
+                della sua riga: un clic su di essa porta solo quella riga
+                nell’altra modalità.
+            </p>
+            <figure>
+                <img
+                    src="img/calcul-formel-modes.webp"
+                    alt="Una vista CAS in modalità esatta: il punto medio M di [AB] dà ((x_A + x_B)/2, (y_A + y_B)/2) e, su una riga passata in numerico, le sue coordinate approssimate"
+                    width="440"
+                    height="250"
+                />
+            </figure>
+            <ul>
                 <li>
-                    Un punto libero trascinato con il mouse ha le coordinate
-                    arrotondate sotto il pixel, al centesimo con lo zoom
-                    abituale, come in GeoGebra: le frazioni restano brevi.
+                    <strong>Esatto</strong> (predefinito): un oggetto è scritto
+                    tramite la sua costruzione, fino agli oggetti liberi, che
+                    restano lettere: x<sub>A</sub> e y<sub>A</sub> per le
+                    coordinate del punto libero A, k<sub>M</sub> per la
+                    posizione del punto M sul suo oggetto, a per lo slider a. Il
+                    punto medio M di [AB] dà ((x<sub>A</sub> + x<sub>B</sub>)/2,
+                    (y<sub>A</sub> + y<sub>B</sub>)/2): la risposta vale per
+                    tutte le posizioni di A e B.
+                </li>
+                <li>
+                    Una freccia arancione segnala che un oggetto di cui DocGeo
+                    non conosce la costruzione (luogo, punto su una curva…) è
+                    scritto tramite il suo valore approssimato. Una risposta
+                    esatta troppo lunga, o troppo difficile per Giac, è
+                    calcolata in numerico: la sua freccia ≈ è arancione, e il
+                    suo suggerimento lo dice.
+                </li>
+                <li>
+                    <strong>Numerico</strong>: tutti gli oggetti sono scritti
+                    tramite il loro valore, e la risposta è approssimata, come
+                    con <code>Numerico(e)</code>. Anche un punto fisso:
+                    <code>(1, sqrt(2))</code> dà (1, 1.41).
+                </li>
+                <li>
+                    Lo slider a destra dell’intestazione regola il numero di
+                    decimali dei valori approssimati, da 0 a 10 (2 per
+                    impostazione predefinita), mostrato dall’esempio accanto,
+                    <code>0.00</code>.
                 </li>
             </ul>
+
+            <h3 id="copier">Copiare una risposta</h3>
+            <p>
+                L’icona alla fine di una risposta, visibile passando il
+                puntatore sulla sua riga, o un clic destro sulla risposta apre
+                un menu: <strong>Copia in formato LaTeX</strong>,
+                <strong>Maxima</strong> o <strong>Mathematica</strong>. LaTeX
+                copia la risposta mostrata; Maxima e Mathematica la riscrivono
+                nella loro sintassi, con tutti i suoi decimali. Quando la
+                risposta esatta era troppo lunga per essere mostrata, il menu
+                propone anche <strong>Copia il valore esatto</strong>.
+            </p>
 
             <h3 id="souris">Indicare con il mouse</h3>
             <p>

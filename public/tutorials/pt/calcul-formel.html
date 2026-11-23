@@ -284,10 +284,10 @@
                     um número ou uma função para as linhas seguintes.
                 </li>
                 <li>
-                    Os objetos da figura são lidos pelo valor atual: com a = 2,
-                    <code>a^2</code> dá 4. Quando são movidos, as linhas que os
-                    leem são recalculadas. Uma letra que não é um objeto é uma
-                    variável livre: <code>b^2</code> fica b².
+                    Os objetos da figura são lidos conforme o modo da linha,
+                    exato ou numérico (ver abaixo). Quando são movidos, as
+                    linhas que os leem são recalculadas. Uma letra que não é um
+                    objeto é uma variável livre: <code>b^2</code> continua b².
                 </li>
                 <li>
                     <code>pi</code> e <code>ln</code> escrevem-se como no
@@ -311,12 +311,67 @@
                     das linhas 1 a 3, que
                     <code>Resolver({$1, $2, $3})</code> resolve em conjunto.
                 </li>
+            </ul>
+
+            <h3 id="modes">Exato ou numérico</h3>
+            <p>
+                No topo da vista, o seletor <strong>→ Exato</strong> |
+                <strong>≈ Numérico</strong> escolhe o modo de todas as suas
+                linhas. A seta antes de cada resposta indica o modo da sua
+                linha: um clique nela passa só essa linha para o outro modo.
+            </p>
+            <figure>
+                <img
+                    src="img/calcul-formel-modes.webp"
+                    alt="Uma vista CAS em modo exato: o ponto médio M de [AB] dá ((x_A + x_B)/2, (y_A + y_B)/2) e, numa linha passada para numérico, as suas coordenadas aproximadas"
+                    width="440"
+                    height="250"
+                />
+            </figure>
+            <ul>
                 <li>
-                    Um ponto livre arrastado com o mouse tem as coordenadas
-                    arredondadas abaixo do píxel, à centésima com o zoom
-                    habitual, como no GeoGebra: as frações ficam curtas.
+                    <strong>Exato</strong> (padrão): um objeto é escrito pela
+                    sua construção, até aos objetos livres, que ficam como
+                    letras: x<sub>A</sub> e y<sub>A</sub> para as coordenadas do
+                    ponto livre A, k<sub>M</sub> para a posição do ponto M no
+                    seu objeto, a para o controle deslizante a. O ponto médio M
+                    de [AB] dá ((x<sub>A</sub> + x<sub>B</sub>)/2, (y<sub
+                        >A</sub
+                    >
+                    + y<sub>B</sub>)/2): a resposta vale para todas as posições
+                    de A e B.
+                </li>
+                <li>
+                    Uma seta laranja indica que um objeto cuja construção o
+                    DocGeo não conhece (lugar geométrico, ponto numa curva…) é
+                    escrito pelo seu valor aproximado. Uma resposta exata longa
+                    demais, ou difícil demais para o Giac, é calculada em
+                    numérico: a sua seta ≈ fica laranja, e a sua dica o diz.
+                </li>
+                <li>
+                    <strong>Numérico</strong>: todos os objetos são escritos
+                    pelo seu valor, e a resposta é aproximada, como com
+                    <code>ValorNumérico(e)</code>. Um ponto fixo também:
+                    <code>(1, sqrt(2))</code> dá (1, 1.41).
+                </li>
+                <li>
+                    O controle deslizante à direita do cabeçalho define o número
+                    de casas decimais dos valores aproximados, de 0 a 10 (2 por
+                    padrão), que o exemplo ao lado mostra, <code>0.00</code>.
                 </li>
             </ul>
+
+            <h3 id="copier">Copiar uma resposta</h3>
+            <p>
+                O ícone no fim de uma resposta, visível ao passar o ponteiro
+                sobre a sua linha, ou um clique direito na resposta abre um
+                menu: <strong>Copiar no formato LaTeX</strong>,
+                <strong>Maxima</strong> ou <strong>Mathematica</strong>. LaTeX
+                copia a resposta mostrada; Maxima e Mathematica reescrevem-na na
+                sua sintaxe, com todas as suas casas decimais. Quando a resposta
+                exata era longa demais para ser mostrada, o menu propõe também
+                <strong>Copiar o valor exato</strong>.
+            </p>
 
             <h3 id="souris">Indicar com o mouse</h3>
             <p>

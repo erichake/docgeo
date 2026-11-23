@@ -292,9 +292,9 @@
                     functie voor de volgende regels.
                 </li>
                 <li>
-                    De objecten van de figuur worden gelezen met hun huidige
-                    waarde: met a = 2 geeft <code>a^2</code> 4. Worden ze
-                    verplaatst, dan worden de regels die ze lezen opnieuw
+                    De objecten van de figuur worden gelezen volgens de modus
+                    van de regel, exact of numeriek (zie hieronder). Als ze
+                    worden verplaatst, worden de regels die ze lezen opnieuw
                     berekend. Een letter die geen object is, is een vrije
                     variabele: <code>b^2</code> blijft b².
                 </li>
@@ -320,12 +320,67 @@
                     vergelijkingen van regels 1 tot 3, die
                     <code>Los({$1, $2, $3})</code> samen oplost.
                 </li>
+            </ul>
+
+            <h3 id="modes">Exact of numeriek</h3>
+            <p>
+                Bovenaan de weergave kiest de schakelaar
+                <strong>→ Exact</strong> | <strong>≈ Numeriek</strong> de modus
+                van al haar regels. De pijl voor elk antwoord geeft de modus van
+                zijn regel: een klik erop zet alleen die regel in de andere
+                modus.
+            </p>
+            <figure>
+                <img
+                    src="img/calcul-formel-modes.webp"
+                    alt="Een CAS-weergave in exacte modus: het midden M van [AB] geeft ((x_A + x_B)/2, (y_A + y_B)/2) en, op een regel die naar numeriek is gezet, zijn benaderde coördinaten"
+                    width="440"
+                    height="250"
+                />
+            </figure>
+            <ul>
                 <li>
-                    Een met de muis versleept vrij punt krijgt coördinaten die
-                    onder de pixel zijn afgerond, op honderdsten bij de gewone
-                    zoom, zoals in GeoGebra: de breuken blijven kort.
+                    <strong>Exact</strong> (standaard): een object wordt
+                    geschreven door zijn constructie, tot aan de vrije objecten,
+                    die letters blijven: x<sub>A</sub> en y<sub>A</sub> voor de
+                    coördinaten van het vrije punt A, k<sub>M</sub> voor de
+                    positie van het punt M op zijn object, a voor de schuifbalk
+                    a. Het midden M van [AB] geeft ((x<sub>A</sub> +
+                    x<sub>B</sub>)/2, (y<sub>A</sub> + y<sub>B</sub>)/2): het
+                    antwoord geldt voor elke positie van A en B.
+                </li>
+                <li>
+                    Een oranje pijl betekent dat een object waarvan DocGeo de
+                    constructie niet kent (meetkundige plaats, punt op een
+                    kromme…) met zijn benaderde waarde wordt geschreven. Een
+                    exact antwoord dat te lang of te moeilijk is voor Giac,
+                    wordt numeriek berekend: zijn ≈-pijl is oranje, en zijn
+                    tooltip zegt het.
+                </li>
+                <li>
+                    <strong>Numeriek</strong>: alle objecten worden met hun
+                    waarde geschreven, en het antwoord is benaderd, zoals met
+                    <code>Numeriek(e)</code>. Ook een vast punt:
+                    <code>(1, sqrt(2))</code> geeft (1, 1.41).
+                </li>
+                <li>
+                    De schuifbalk rechts in de kop stelt het aantal decimalen
+                    van de benaderde waarden in, van 0 tot 10 (standaard 2), dat
+                    het voorbeeld ernaast toont, <code>0.00</code>.
                 </li>
             </ul>
+
+            <h3 id="copier">Een antwoord kopiëren</h3>
+            <p>
+                Het pictogram aan het eind van een antwoord, zichtbaar als de
+                aanwijzer boven zijn regel staat, of een rechterklik op het
+                antwoord opent een menu: <strong>Kopiëren als LaTeX</strong>,
+                <strong>Maxima</strong> of <strong>Mathematica</strong>. LaTeX
+                kopieert het getoonde antwoord; Maxima en Mathematica
+                herschrijven het in hun syntaxis, met al zijn decimalen. Als het
+                exacte antwoord te lang was om getoond te worden, biedt het menu
+                ook <strong>Exacte waarde kopiëren</strong> aan.
+            </p>
 
             <h3 id="souris">Aanwijzen met de muis</h3>
             <p>

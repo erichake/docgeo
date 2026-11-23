@@ -292,8 +292,8 @@
                     Funktion für die folgenden Zeilen.
                 </li>
                 <li>
-                    Die Objekte der Figur werden mit ihrem aktuellen Wert
-                    gelesen: Mit a = 2 ergibt <code>a^2</code> 4. Werden sie
+                    Die Objekte der Figur werden nach dem Modus der Zeile
+                    gelesen, exakt oder numerisch (siehe unten). Werden sie
                     bewegt, werden die Zeilen, die sie lesen, neu berechnet. Ein
                     Buchstabe, der kein Objekt ist, ist eine freie Variable:
                     <code>b^2</code> bleibt b².
@@ -320,12 +320,69 @@
                     Gleichungen der Zeilen 1 bis 3, die
                     <code>Löse({$1, $2, $3})</code> gemeinsam löst.
                 </li>
+            </ul>
+
+            <h3 id="modes">Exakt oder numerisch</h3>
+            <p>
+                Oben in der Ansicht wählt der Schalter
+                <strong>→ Exakt</strong> | <strong>≈ Numerisch</strong> den
+                Modus aller Zeilen. Der Pfeil vor jeder Antwort zeigt den Modus
+                ihrer Zeile: Ein Klick darauf schaltet nur diese Zeile in den
+                anderen Modus.
+            </p>
+            <figure>
+                <img
+                    src="img/calcul-formel-modes.webp"
+                    alt="Eine CAS-Ansicht im exakten Modus: Der Mittelpunkt M von [AB] ergibt ((x_A + x_B)/2, (y_A + y_B)/2), dann, in einer auf numerisch umgeschalteten Zeile, seine Näherungskoordinaten"
+                    width="440"
+                    height="250"
+                />
+            </figure>
+            <ul>
                 <li>
-                    Ein mit der Maus gezogener freier Punkt erhält unterhalb
-                    eines Pixels gerundete Koordinaten, beim üblichen Zoom auf
-                    Hundertstel, wie in GeoGebra: Die Brüche bleiben kurz.
+                    <strong>Exakt</strong> (Standard): Ein Objekt wird durch
+                    seine Konstruktion geschrieben, bis zu den freien Objekten,
+                    die Buchstaben bleiben: x<sub>A</sub> und y<sub>A</sub> für
+                    die Koordinaten des freien Punkts A, k<sub>M</sub> für die
+                    Lage des Punkts M auf seinem Objekt, a für den Schieberegler
+                    a. Der Mittelpunkt M von [AB] ergibt ((x<sub>A</sub> +
+                    x<sub>B</sub>)/2, (y<sub>A</sub> + y<sub>B</sub>)/2): Die
+                    Antwort gilt für jede Lage von A und B.
+                </li>
+                <li>
+                    Ein orangefarbener Pfeil zeigt an, dass ein Objekt, dessen
+                    Konstruktion DocGeo nicht kennt (Ortslinie, Punkt auf einer
+                    Kurve…), durch seinen Näherungswert geschrieben wird. Eine
+                    zu lange oder für Giac zu schwierige exakte Antwort wird
+                    numerisch berechnet: Ihr ≈-Pfeil ist orange, und ihr Tooltip
+                    sagt es.
+                </li>
+                <li>
+                    <strong>Numerisch</strong>: Alle Objekte werden durch ihren
+                    Wert geschrieben, und die Antwort ist genähert, wie mit
+                    <code>Numerisch(e)</code>. Auch ein fester Punkt:
+                    <code>(1, sqrt(2))</code> ergibt (1, 1.41).
+                </li>
+                <li>
+                    Der Schieberegler rechts in der Kopfzeile legt die Anzahl
+                    der Nachkommastellen der Näherungswerte fest, von 0 bis 10
+                    (standardmäßig 2), die das Beispiel daneben zeigt,
+                    <code>0.00</code>.
                 </li>
             </ul>
+
+            <h3 id="copier">Eine Antwort kopieren</h3>
+            <p>
+                Das Symbol am Ende einer Antwort, sichtbar, wenn der Zeiger über
+                ihrer Zeile steht, oder ein Rechtsklick auf die Antwort öffnet
+                ein Menü: <strong>Im Format LaTeX</strong>,
+                <strong>Maxima</strong> oder
+                <strong>Mathematica kopieren</strong>. LaTeX kopiert die
+                angezeigte Antwort; Maxima und Mathematica schreiben sie in
+                ihrer Syntax, mit allen Nachkommastellen. War die exakte Antwort
+                zu lang, um angezeigt zu werden, bietet das Menü auch
+                <strong>Exakten Wert kopieren</strong> an.
+            </p>
 
             <h3 id="souris">Mit der Maus zeigen</h3>
             <p>

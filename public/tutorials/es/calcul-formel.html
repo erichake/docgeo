@@ -283,10 +283,11 @@
                     un número o una función para las líneas siguientes.
                 </li>
                 <li>
-                    Los objetos de la figura se leen por su valor actual: con a
-                    = 2, <code>a^2</code> da 4. Cuando se mueven, las líneas que
-                    los leen se vuelven a calcular. Una letra que no es un
-                    objeto es una variable libre: <code>b^2</code> queda b².
+                    Los objetos de la figura se leen según el modo de la línea,
+                    exacto o numérico (ver más abajo). Cuando se mueven, las
+                    líneas que los leen se vuelven a calcular. Una letra que no
+                    es un objeto es una variable libre: <code>b^2</code> queda
+                    b².
                 </li>
                 <li>
                     <code>pi</code> y <code>ln</code> se escriben como en
@@ -311,13 +312,68 @@
                     ecuaciones de las líneas 1 a 3, que
                     <code>Resuelve({$1, $2, $3})</code> resuelve juntas.
                 </li>
+            </ul>
+
+            <h3 id="modes">Exacto o numérico</h3>
+            <p>
+                En la cabecera de la vista, el selector
+                <strong>→ Exacto</strong> | <strong>≈ Numérico</strong> elige el
+                modo de todas sus líneas. La flecha delante de cada respuesta
+                indica el modo de su línea: un clic en ella pasa solo esa línea
+                al otro modo.
+            </p>
+            <figure>
+                <img
+                    src="img/calcul-formel-modes.webp"
+                    alt="Una vista CAS en modo exacto: el punto medio M de [AB] da ((x_A + x_B)/2, (y_A + y_B)/2) y, en una línea pasada a numérico, sus coordenadas aproximadas"
+                    width="440"
+                    height="250"
+                />
+            </figure>
+            <ul>
                 <li>
-                    Un punto libre arrastrado con el ratón tiene sus coordenadas
-                    redondeadas por debajo del píxel, a la centésima con el zoom
-                    habitual, como en GeoGebra: las fracciones siguen siendo
-                    cortas.
+                    <strong>Exacto</strong> (por defecto): un objeto se escribe
+                    por su construcción, hasta los objetos libres, que quedan
+                    como letras: x<sub>A</sub> e y<sub>A</sub> para las
+                    coordenadas del punto libre A, k<sub>M</sub> para la
+                    posición del punto M sobre su objeto, a para el deslizador
+                    a. El punto medio M de [AB] da ((x<sub>A</sub> +
+                    x<sub>B</sub>)/2, (y<sub>A</sub> + y<sub>B</sub>)/2): la
+                    respuesta vale para todas las posiciones de A y B.
+                </li>
+                <li>
+                    Una flecha naranja indica que un objeto cuya construcción
+                    DocGeo no conoce (lugar geométrico, punto sobre una curva…)
+                    se escribe por su valor aproximado. Una respuesta exacta
+                    demasiado larga, o demasiado difícil para Giac, se calcula
+                    en numérico: su flecha ≈ es naranja, y su descripción
+                    emergente lo dice.
+                </li>
+                <li>
+                    <strong>Numérico</strong>: todos los objetos se escriben por
+                    su valor, y la respuesta es aproximada, como con
+                    <code>ValorNumérico(e)</code>. También un punto fijo:
+                    <code>(1, sqrt(2))</code> da (1, 1.41).
+                </li>
+                <li>
+                    El deslizador a la derecha de la cabecera fija el número de
+                    decimales de los valores aproximados, de 0 a 10 (2 por
+                    defecto), que muestra el ejemplo a su lado,
+                    <code>0.00</code>.
                 </li>
             </ul>
+
+            <h3 id="copier">Copiar una respuesta</h3>
+            <p>
+                El icono al final de una respuesta, visible al pasar el puntero
+                sobre su línea, o un clic derecho en la respuesta abre un menú:
+                <strong>Copiar en formato LaTeX</strong>,
+                <strong>Maxima</strong> o <strong>Mathematica</strong>. LaTeX
+                copia la respuesta mostrada; Maxima y Mathematica la reescriben
+                en su sintaxis, con todos sus decimales. Cuando la respuesta
+                exacta era demasiado larga para mostrarse, el menú propone
+                también <strong>Copiar el valor exacto</strong>.
+            </p>
 
             <h3 id="souris">Señalar con el ratón</h3>
             <p>

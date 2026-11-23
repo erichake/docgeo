@@ -170,6 +170,29 @@ async function algebra({ page, type, t }) {
     await page.waitForTimeout(4000);
 }
 
+// The midpoint of two free points in an exact line, by their symbols, and
+// in a line flipped to numeric by its arrow.
+async function algebraModes({ page, type, t }) {
+    await type(["A = (1, 2)", "B = (4.37, -1.2)", "M = Midpoint(A, B)"]);
+    await page.click(
+        `.dge-menubar > div > button:has-text("${await t("menu_file")}")`,
+    );
+    for (const key of ["view_section", "new_cas_view"])
+        await page
+            .locator(".dge-menu-popup > button", { hasText: await t(key) })
+            .first()
+            .click();
+    for (const line of ["M", "M"]) {
+        await page.locator(".dge-cas-line").last().fill(line);
+        await page.locator(".dge-cas-line").last().press("Enter");
+        await page.waitForTimeout(300);
+    }
+    await page.locator(".dge-cas-line").last().blur();
+    await page.waitForTimeout(2000);
+    await page.locator(".docgeo-cas > div").nth(1).locator("i").click();
+    await page.waitForTimeout(3000);
+}
+
 export const SHOTS = [
     {
         file: "interface.webp",
@@ -427,6 +450,12 @@ export const SHOTS = [
         file: "calcul-formel.webp",
         page: "editor.html",
         run: algebra,
+    },
+    {
+        file: "calcul-formel-modes.webp",
+        page: "editor.html",
+        clip: { x: 760, y: 80, width: 440, height: 250 },
+        run: algebraModes,
     },
     {
         file: "integrer-lien.webp",

@@ -200,7 +200,7 @@ describe("Computer algebra views", () => {
             // To 4 decimals, rather than 2, the last line exact.
             { n: 1, d: 4, fp: [8] },
         );
-        const [a, b, k] = ["0.2455\\ldots", "0.3649\\ldots", "1.0509\\ldots"];
+        const [a, b, k] = ["0.2455", "0.3649", "1.0509"];
         await vi.waitFor(
             () =>
                 expect(shown()).toEqual([

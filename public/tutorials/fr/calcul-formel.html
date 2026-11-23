@@ -292,8 +292,8 @@
                     suivantes.
                 </li>
                 <li>
-                    Les objets de la figure sont lus par leur valeur du moment :
-                    avec a = 2, <code>a^2</code> donne 4. Quand on les déplace,
+                    Les objets de la figure sont lus selon le mode de la ligne,
+                    exact ou numérique (voir ci-dessous). Quand on les déplace,
                     les lignes qui les lisent sont recalculées. Une lettre qui
                     n’est pas un objet est une variable libre :
                     <code>b^2</code> reste b².
@@ -320,12 +320,68 @@
                     équations des lignes 1 à 3, que
                     <code>Résoudre({$1, $2, $3})</code> résout ensemble.
                 </li>
+            </ul>
+
+            <h3 id="modes">Exact ou numérique</h3>
+            <p>
+                En tête de la vue, le sélecteur <strong>→ Exact</strong> |
+                <strong>≈ Numérique</strong> choisit le mode de toutes ses
+                lignes. La flèche devant chaque réponse donne le mode de sa
+                ligne : un clic dessus fait passer cette ligne seule dans
+                l’autre mode.
+            </p>
+            <figure>
+                <img
+                    src="img/calcul-formel-modes.webp"
+                    alt="Une vue calcul formel en mode exact : le milieu M de [AB] donne ((x_A + x_B)/2, (y_A + y_B)/2), puis, sur une ligne passée en numérique, ses coordonnées approchées"
+                    width="440"
+                    height="250"
+                />
+            </figure>
+            <ul>
                 <li>
-                    Un point libre déplacé à la souris a des coordonnées
-                    arrondies sous le pixel, au centième au zoom habituel, comme
-                    dans GeoGebra : les fractions restent courtes.
+                    <strong>Exact</strong> (par défaut) : un objet est écrit par
+                    sa construction, jusqu’aux objets libres, qui restent des
+                    lettres : x<sub>A</sub> et y<sub>A</sub> pour les
+                    coordonnées du point libre A, k<sub>M</sub> pour la position
+                    du point M sur son objet, a pour le curseur a. Le milieu M
+                    de [AB] donne ((x<sub>A</sub> + x<sub>B</sub>)/2, (y<sub
+                        >A</sub
+                    >
+                    + y<sub>B</sub>)/2) : la réponse vaut pour toutes les
+                    positions de A et B.
+                </li>
+                <li>
+                    Une flèche orange signale qu’un objet dont DocGeo ne connaît
+                    pas la construction (lieu, point sur une courbe…) est écrit
+                    par sa valeur approchée. Une réponse exacte trop longue, ou
+                    trop difficile pour Giac, est calculée en numérique : sa
+                    flèche ≈ est orange, et sa bulle le dit.
+                </li>
+                <li>
+                    <strong>Numérique</strong> : tous les objets sont écrits par
+                    leur valeur, et la réponse est approchée, comme avec
+                    <code>Numérique(e)</code>. Un point fixe aussi :
+                    <code>(1, sqrt(2))</code> donne (1, 1.41).
+                </li>
+                <li>
+                    Le curseur à droite de l’en-tête règle le nombre de
+                    décimales des valeurs approchées, de 0 à 10 (2 par défaut),
+                    que montre l’exemple à côté de lui, <code>0.00</code>.
                 </li>
             </ul>
+
+            <h3 id="copier">Copier une réponse</h3>
+            <p>
+                L’icône au bout d’une réponse, visible au survol de sa ligne, ou
+                un clic droit sur la réponse ouvre un menu :
+                <strong>Copier au format LaTeX</strong>,
+                <strong>Maxima</strong> ou <strong>Mathematica</strong>. LaTeX
+                copie la réponse affichée ; Maxima et Mathematica la récrivent
+                dans leur syntaxe, avec toutes ses décimales. Quand la réponse
+                exacte était trop longue pour être affichée, le menu propose
+                aussi <strong>Copier la valeur exacte</strong>.
+            </p>
 
             <h3 id="souris">Désigner à la souris</h3>
             <p>

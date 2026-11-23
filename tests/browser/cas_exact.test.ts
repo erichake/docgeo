@@ -101,7 +101,6 @@ describe("Exact and numeric computer algebra lines", () => {
         await vi.waitFor(() => expect(shown()[6]).toContain("x_{C}"), wait);
         // An orthocenter, by the sides of a polygon, which read its points.
         await vi.waitFor(() => expect(shown()[7]).toContain("y_{C}"), wait);
-        expect(shown()[7]).not.toContain("\\ldots");
         // A segment, not written by its construction: by its value, marked.
         expect(classes()).toEqual(["", "", "", "", "", "", "", "", "f"]);
         // A free point dragged: the same requests, Giac not asked again.
@@ -153,7 +152,7 @@ describe("Exact and numeric computer algebra lines", () => {
         });
         // F, which Giac doesn't simplify within its time, numerically; E,
         // shorter, exactly.
-        expect(shown()[2]).toBe("\\left(-14.14\\ldots, 1.58\\ldots\\right)");
+        expect(shown()[2]).toBe("\\left(-14.14, 1.58\\right)");
         expect(shown()[1]).toContain("x_{D}");
         expect(classes()).toEqual(["", "", "n f x"]);
         // Too long to be shown, copied.
@@ -171,11 +170,11 @@ describe("Exact and numeric computer algebra lines", () => {
             () =>
                 expect(shown()).toEqual([
                     "\\left(-11.43, 4.65\\right)",
-                    "\\left(-10.09\\ldots, 5.65\\right)",
-                    "\\left(1, 1.41\\ldots\\right)",
-                    "\\left(2.37\\ldots, 14.91\\ldots\\right)",
+                    "\\left(-10.09, 5.65\\right)",
+                    "\\left(1, 1.41\\right)",
+                    "\\left(2.37, 14.91\\right)",
                     "\\left(x_{A}, y_{A}\\right)",
-                    "\\left(-7.88\\ldots, -8.81\\ldots\\right)",
+                    "\\left(-7.88, -8.81\\right)",
                 ]),
             wait,
         );

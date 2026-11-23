@@ -2212,7 +2212,8 @@ donc abandonné.
   (19 500 caractères, 168 par sa valeur). Les nombres approchés de la réponse sont
   montrés avec le nombre de décimales de la vue (`d`, 2 par défaut, comme
   l'arrondi de GeoGebra ; 6 chiffres significatifs avant le 2026-11-23),
-  suivis de « … » s'ils sont arrondis. La LaTeX copiée est celle affichée,
+  sans « … » (décidé avec l'auteur : le mode dit déjà qu'ils sont
+  approchés). La LaTeX copiée est celle affichée,
   Maxima et Mathematica reçoivent la valeur complète.
 - **Inconnues** : un nom lié par une commande (inconnue de `Solve`,
   indice de `Sum`…) reste une inconnue, même si c'est le nom d'un objet.
@@ -2237,6 +2238,9 @@ donc abandonné.
   CAS chargé à la demande +5,2 Ko (7,9 → 13,1 Ko), éditeur +5,8 Ko
   (bascules, copie).
 - **Poids des décimales** : moteur +0,11 Ko, vue CAS +0,03 Ko.
-- **Manuel** : à mettre à jour (page de la vue CAS : les deux modes, la
-  flèche, `x_A` et `k_M`, la copie, le curseur des décimales), quand
-  l'auteur le demandera.
+- **Manuel** (`calcul-formel.html`, 12 langues, 2026-11-23) : sections
+  « Exact ou numérique » (`#modes` : sélecteur, flèche, `x_A` et `k_M`,
+  flèche orange, numérique, décimales) et « Copier une réponse »
+  (`#copier`), capture `calcul-formel-modes.webp` (`algebraModes` de
+  `tools/manual/shots.mjs`) ; puces devenues fausses (objets lus par leur
+  valeur, coordonnées arrondies en fractions courtes) corrigées.

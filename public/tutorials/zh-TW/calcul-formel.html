@@ -257,11 +257,10 @@
                     為後續各列定義一個數或一個函數。
                 </li>
                 <li>
-                    圖形的物件按其目前的值讀取：a = 2 時，<code>a^2</code> 得到
-                    4。移動這些物件時，讀取它們的列會重新計算。不是物件的字母是自由變數：<code
+                    圖形的物件依該列的模式讀取，精確或數值（見下文）。移動它們時，讀取它們的列會重新計算。不是物件的字母是自由變數：<code
                         >b^2</code
                     >
-                    仍為 b²。
+                    仍是 b²。
                 </li>
                 <li>
                     <code>pi</code> 和 <code>ln</code> 的寫法與 GeoGebra
@@ -287,11 +286,62 @@
                     >
                     將它們一起求解。
                 </li>
+            </ul>
+
+            <h3 id="modes">精確或數值</h3>
+            <p>
+                檢視頂部的 <strong>→ 精確</strong> |
+                <strong>≈ 數值</strong>
+                開關選擇其所有列的模式。每個結果前的箭頭表示該列的模式：點擊它，只把這一列切換到另一種模式。
+            </p>
+            <figure>
+                <img
+                    src="img/calcul-formel-modes.webp"
+                    alt="精確模式下的 CAS 檢視：[AB] 的中點 M 給出 ((x_A + x_B)/2, (y_A + y_B)/2)，然後在切換為數值的一列上給出其近似坐標"
+                    width="440"
+                    height="250"
+                />
+            </figure>
+            <ul>
                 <li>
-                    用滑鼠拖曳的自由點，其座標會捨入到小於一個像素的精度（常用縮放下為百分位），與
-                    GeoGebra 相同：分數保持簡短。
+                    <strong>精確</strong
+                    >（預設）：物件依其作圖過程寫出，直到自由物件，它們保持為字母：自由點
+                    A 的坐標為 x<sub>A</sub> 和 y<sub>A</sub>，點 M
+                    在其物件上的位置為 k<sub>M</sub>，滑桿 a 為 a。[AB] 的中點 M
+                    給出 ((x<sub>A</sub> + x<sub>B</sub>)/2, (y<sub>A</sub> +
+                    y<sub>B</sub>)/2)：該結果對 A 和 B 的任何位置都成立。
+                </li>
+                <li>
+                    橘色箭頭表示 DocGeo
+                    不知道其作圖過程的物件（軌跡、曲線上的點…）依其近似值寫出。過長或對
+                    Giac 過難的精確結果以數值計算：其 ≈
+                    箭頭為橘色，其提示會說明。
+                </li>
+                <li>
+                    <strong>數值</strong
+                    >：所有物件都依其值寫出，結果為近似值，如同
+                    <code>近似數(e)</code>。固定點也是如此：<code
+                        >(1, sqrt(2))</code
+                    >
+                    給出 (1, 1.41)。
+                </li>
+                <li>
+                    標題列右側的滑桿設定近似值的小數位數，從 0 到 10（預設為
+                    2），旁邊的範例
+                    <code>0.00</code>
+                    會顯示出來。
                 </li>
             </ul>
+
+            <h3 id="copier">複製結果</h3>
+            <p>
+                結果末端的圖示（指標移到該列上時可見），或在結果上按右鍵，會開啟選單：<strong
+                    >以 LaTeX</strong
+                >、<strong>Maxima</strong> 或
+                <strong>Mathematica 格式複製</strong>。LaTeX
+                複製顯示的結果；Maxima 和 Mathematica
+                以各自的語法重寫它，保留所有小數。精確結果過長而無法顯示時，選單還提供複製精確值的選項。
+            </p>
 
             <h3 id="souris">用滑鼠指定</h3>
             <p>

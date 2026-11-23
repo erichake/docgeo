@@ -550,10 +550,7 @@ function texOf(node: FormulaNode, shown: Shown): string {
                 shown.numeric && !Number.isInteger(value)
                     ? +value.toFixed(shown.digits)
                     : value;
-            return `${String(rounded).replace(
-                /e\+?(-?\d+)$/,
-                " \\cdot 10^{$1}",
-            )}${rounded === value ? "" : "\\ldots"}`;
+            return String(rounded).replace(/e\+?(-?\d+)$/, " \\cdot 10^{$1}");
         }
         case "constant":
             return node.name === "PI"

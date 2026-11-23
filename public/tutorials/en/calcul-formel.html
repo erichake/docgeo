@@ -280,10 +280,10 @@
                     a number or a function for the following lines.
                 </li>
                 <li>
-                    The figure’s objects are read by their current value: with a
-                    = 2, <code>a^2</code> gives 4. When they are moved, the
-                    lines that read them are computed again. A letter that is
-                    not an object is a free variable: <code>b^2</code> stays b².
+                    The figure’s objects are read according to the line’s mode,
+                    exact or numeric (see below). When they are moved, the lines
+                    that read them are computed again. A letter that is not an
+                    object is a free variable: <code>b^2</code> stays b².
                 </li>
                 <li>
                     <code>pi</code> and <code>ln</code> are written as in
@@ -307,12 +307,66 @@
                     of lines 1 to 3, which
                     <code>Solve({$1, $2, $3})</code> solves together.
                 </li>
+            </ul>
+
+            <h3 id="modes">Exact or numeric</h3>
+            <p>
+                At the top of the view, the <strong>→ Exact</strong> |
+                <strong>≈ Numeric</strong> switch chooses the mode of all its
+                lines. The arrow before each answer gives the mode of its line:
+                a click on it switches that line alone to the other mode.
+            </p>
+            <figure>
+                <img
+                    src="img/calcul-formel-modes.webp"
+                    alt="A CAS view in exact mode: the midpoint M of [AB] gives ((x_A + x_B)/2, (y_A + y_B)/2), then, on a line switched to numeric, its approximate coordinates"
+                    width="440"
+                    height="250"
+                />
+            </figure>
+            <ul>
                 <li>
-                    A free point dragged with the mouse has its coordinates
-                    rounded below the pixel, to the hundredth at the usual zoom,
-                    as in GeoGebra: fractions stay short.
+                    <strong>Exact</strong> (default): an object is written by
+                    its construction, down to the free objects, which stay
+                    letters: x<sub>A</sub> and y<sub>A</sub> for the coordinates
+                    of the free point A, k<sub>M</sub> for the position of the
+                    point M on its object, a for the slider a. The midpoint M of
+                    [AB] gives ((x<sub>A</sub> + x<sub>B</sub>)/2, (y<sub
+                        >A</sub
+                    >
+                    + y<sub>B</sub>)/2): the answer holds for every position of
+                    A and B.
+                </li>
+                <li>
+                    An orange arrow means that an object whose construction
+                    DocGeo doesn’t know (locus, point on a curve…) is written by
+                    its approximate value. An exact answer that is too long, or
+                    too hard for Giac, is computed numerically: its ≈ arrow is
+                    orange, and its tooltip says so.
+                </li>
+                <li>
+                    <strong>Numeric</strong>: every object is written by its
+                    value, and the answer is approximate, as with
+                    <code>Numeric(e)</code>. A fixed point too:
+                    <code>(1, sqrt(2))</code> gives (1, 1.41).
+                </li>
+                <li>
+                    The slider on the right of the header sets the number of
+                    decimal places of the approximate values, from 0 to 10 (2 by
+                    default), shown by the sample beside it, <code>0.00</code>.
                 </li>
             </ul>
+
+            <h3 id="copier">Copying an answer</h3>
+            <p>
+                The icon at the end of an answer, visible when the pointer is
+                over its line, or a right click on the answer opens a menu:
+                <strong>Copy as LaTeX</strong>, <strong>Maxima</strong> or
+                <strong>Mathematica</strong>. LaTeX copies the answer shown;
+                Maxima and Mathematica rewrite it in their syntax, with all its
+                decimals. When the exact answer was too long to be shown, the
+                menu also offers <strong>Copy the exact value</strong>.
+            </p>
 
             <h3 id="souris">Pointing with the mouse</h3>
             <p>
