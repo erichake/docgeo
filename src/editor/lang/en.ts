@@ -54,6 +54,7 @@ export default {
     delete_cas_view: "Delete the CAS view",
     cas_exact: "Exact",
     cas_numeric: "Numeric",
+    cas_digits: "Decimal places",
     cas_line_mode: "Exact (→) or numeric (≈)",
     cas_too_long: "Exact expression too long: approximate value",
     cas_approximate: "An object is written by its approximate value",

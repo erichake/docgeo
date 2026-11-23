@@ -55,6 +55,7 @@ const ar: Texts = {
         delete_cas_view: "حذف عرض CAS",
         cas_exact: "دقيق",
         cas_numeric: "عددي",
+        cas_digits: "المنازل العشرية",
         cas_line_mode: "دقيق (→) أو عددي (≈)",
         cas_too_long: "التعبير الدقيق طويل جدًا: قيمة تقريبية",
         cas_approximate: "كائن مكتوب بقيمته التقريبية",

@@ -56,6 +56,7 @@ const nl: Texts = {
         delete_cas_view: "CAS-weergave verwijderen",
         cas_exact: "Exact",
         cas_numeric: "Numeriek",
+        cas_digits: "Decimalen",
         cas_line_mode: "Exact (→) of numeriek (≈)",
         cas_too_long: "Exacte uitdrukking te lang: benaderde waarde",
         cas_approximate: "Een object wordt met zijn benaderde waarde geschreven",

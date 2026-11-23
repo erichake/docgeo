@@ -153,9 +153,7 @@ describe("Exact and numeric computer algebra lines", () => {
         });
         // F, which Giac doesn't simplify within its time, numerically; E,
         // shorter, exactly.
-        expect(shown()[2]).toBe(
-            "\\left(-14.1404\\ldots, 1.58219\\ldots\\right)",
-        );
+        expect(shown()[2]).toBe("\\left(-14.14\\ldots, 1.58\\ldots\\right)");
         expect(shown()[1]).toContain("x_{D}");
         expect(classes()).toEqual(["", "", "n f x"]);
         // Too long to be shown, copied.
@@ -173,11 +171,11 @@ describe("Exact and numeric computer algebra lines", () => {
             () =>
                 expect(shown()).toEqual([
                     "\\left(-11.43, 4.65\\right)",
-                    "\\left(-10.085, 5.65\\right)",
+                    "\\left(-10.09\\ldots, 5.65\\right)",
                     "\\left(1, \\sqrt{2}\\right)",
-                    "\\left(2.37262\\ldots, 14.9122\\ldots\\right)",
+                    "\\left(2.37\\ldots, 14.91\\ldots\\right)",
                     "\\left(x_{A}, y_{A}\\right)",
-                    "\\left(-7.87599\\ldots, -8.80572\\ldots\\right)",
+                    "\\left(-7.88\\ldots, -8.81\\ldots\\right)",
                 ]),
             wait,
         );

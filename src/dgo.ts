@@ -978,6 +978,7 @@ export async function describeDgo(
                       l: cas.lines,
                       ...(cas.numeric && { n: 1 }),
                       ...(cas.flipped?.length && { fp: cas.flipped }),
+                      ...(cas.digits !== undefined && { d: cas.digits }),
                   }),
                   ...size,
                   ...(several && { cw: rect[2] }),
@@ -1268,18 +1269,23 @@ export function readDgo(c: construction, figure: Json, centered = false): void {
         // A sheet view, with the figure's workbook, or a computer algebra
         // view, with its lines, has no other settings.
         if (t === "c") {
-            const { l: lines, n, fp = [] } = settings;
+            const { l: lines, n, fp = [], d } = settings;
             check(
                 Array.isArray(lines) &&
                     lines.every((line) => typeof line === "string") &&
                     Array.isArray(fp) &&
-                    fp.every(Number.isInteger),
+                    fp.every(Number.isInteger) &&
+                    (d === undefined ||
+                        (Number.isInteger(d) &&
+                            (d as number) >= 0 &&
+                            (d as number) <= 15)),
             );
             c.views[index].cas = {
                 lines: lines as string[],
                 requests: Object.keys(answers),
                 ...(n === 1 && { numeric: true }),
                 ...((fp as number[]).length && { flipped: fp as number[] }),
+                ...(d !== undefined && { digits: d as number }),
             };
             return grid;
         }

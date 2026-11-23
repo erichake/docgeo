@@ -56,6 +56,7 @@ const it: Texts = {
         delete_cas_view: "Elimina la vista CAS",
         cas_exact: "Esatto",
         cas_numeric: "Numerico",
+        cas_digits: "Decimali",
         cas_line_mode: "Esatto (→) o numerico (≈)",
         cas_too_long: "Espressione esatta troppo lunga: valore approssimato",
         cas_approximate: "Un oggetto è scritto con il suo valore approssimato",

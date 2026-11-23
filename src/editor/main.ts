@@ -442,7 +442,7 @@ $("head").append(`<style>
     .docgeo-cas > div:focus-within { background: #f5f8ff; }
     .docgeo-cas > div:focus-within > span { color: #2563eb; font-weight: 600; box-shadow: inset 3px 0 #2563eb; }
     .dge-cas-line.dge-error { color: #dc2626; }
-    .dge-cas-mode { position: sticky; top: 0; z-index: 1; display: flex; justify-content: flex-end; padding: 6px 14px; background: #f7f8fa; border-bottom: 1px solid #e5e7eb; }
+    .dge-cas-mode { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 6px 14px; background: #f7f8fa; border-bottom: 1px solid #e5e7eb; }
     .dge-cas-mode > div { display: flex; padding: 2px; border-radius: 8px; background: #e8ebf0; }
     .dge-cas-mode button { display: flex; align-items: center; gap: 6px; padding: 3px 10px; border: 0; border-radius: 6px; background: none; color: #6b7280; font: 12px system-ui, -apple-system, "Segoe UI", sans-serif; cursor: pointer; }
     .dge-cas-mode button::before { content: "→"; color: #9ca3af; }
@@ -450,6 +450,9 @@ $("head").append(`<style>
     .dge-cas-mode button:not(.dge-on):hover { color: #111827; }
     .dge-cas-mode button.dge-on { background: #fff; color: #111827; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.15); cursor: default; }
     .dge-cas-mode button.dge-on::before { color: #2563eb; }
+    .dge-cas-mode label { display: flex; align-items: center; gap: 8px; color: #6b7280; font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .dge-cas-mode input { width: 90px; margin: 0; accent-color: #2563eb; }
+    .dge-cas-mode output { min-width: 12ch; text-align: end; }
     body .docgeo-cas > div > div:last-child > i { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 24px; height: 22px; margin-right: 8px; border: 1px solid #d5d9e0; border-radius: 6px; background: #fff; box-shadow: 0 1px 1px rgba(15, 23, 42, 0.05); color: #6b7280; vertical-align: middle; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
     body .docgeo-cas > div > div:last-child > i:hover { border-color: #93c5fd; background: #eff6ff; color: #2563eb; }
     body .docgeo-cas > .f > div:last-child > i { color: #d97706; }
@@ -8015,10 +8018,33 @@ function editCas(box: HTMLElement, view: FigureView): void {
     const cas = view.cas!;
     const { lines } = cas;
     const rows = [...box.children];
-    // The view's mode, its lines all in it; a line's mode, pressing its
-    // arrow.
+    // The decimals of its approximate numbers, as a sample (0.00), applied
+    // once let go: the view is shown again. The view's mode, its lines all
+    // in it; a line's mode, pressing its arrow.
+    const sample = (digits: number) =>
+        digits ? `0.${"0".repeat(digits)}` : "0";
+    const digits = $.create("output").text(sample(cas.digits ?? 2));
+    const slider = $.create("input")
+        .att("type", "range")
+        .att("min", 0)
+        .att("max", 10)
+        .att("value", cas.digits ?? 2)
+        .att("title", message("cas_digits"))
+        .att("aria-label", message("cas_digits"));
+    const chosen = () => +(slider.dom() as HTMLInputElement).value;
+    slider.on("input", () => digits.text(sample(chosen())), false);
+    slider.on(
+        "change",
+        () =>
+            void casMode(() => {
+                cas.digits = chosen();
+            }),
+        false,
+    );
     const modes = $.create("div");
-    const header = $.create("header").cls("dge-cas-mode").add(modes);
+    const header = $.create("header")
+        .cls("dge-cas-mode")
+        .add(modes, $.create("label").add(digits, slider));
     [false, true].forEach((numeric) => {
         const button = $.create("button")
             .text(message(numeric ? "cas_numeric" : "cas_exact"))

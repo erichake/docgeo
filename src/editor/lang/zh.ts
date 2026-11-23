@@ -55,6 +55,7 @@ const zh: Texts = {
         delete_cas_view: "删除 CAS 视图",
         cas_exact: "精确",
         cas_numeric: "数值",
+        cas_digits: "小数位数",
         cas_line_mode: "精确 (→) 或数值 (≈)",
         cas_too_long: "精确表达式太长：近似值",
         cas_approximate: "某个对象以其近似值表示",

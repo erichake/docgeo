@@ -279,8 +279,11 @@ approchées dans une ligne numérique (depuis le 2026-11-23, `CAS.md`,
 « Exact et numérique » ; avant, par leur valeur rationnelle), ses autres
 lettres étant des variables libres, en radians ; leurs réponses vont dans
 `cas`. `n` : 1 si la vue est numérique (absent : exacte) ; `fp` : numéros
-(à partir de 0) des lignes dans l'autre mode que la vue (absent : aucune).
-Comme une vue tableur, une vue CAS n'a que `t`, `l`, `n`, `fp` et `cw`, plus `w` et `h` si c'est
+(à partir de 0) des lignes dans l'autre mode que la vue (absent : aucune) ;
+`d` : nombre de décimales (entier de 0 à 15) des nombres approchés de ses
+réponses (absent : 2 ; depuis le 2026-11-23, avant : 6 chiffres
+significatifs).
+Comme une vue tableur, une vue CAS n'a que `t`, `l`, `n`, `fp`, `d` et `cw`, plus `w` et `h` si c'est
 `v`, et aucun objet n'y est dessiné (`vw` ou `vws` qui la nomme : fichier
 invalide). Une page dont `v` est une vue CAS et qui n'a pas de `vs` est un
 onglet CAS.

@@ -56,6 +56,7 @@ const hi: Texts = {
         delete_cas_view: "CAS दृश्य हटाएँ",
         cas_exact: "सटीक",
         cas_numeric: "संख्यात्मक",
+        cas_digits: "दशमलव स्थान",
         cas_line_mode: "सटीक (→) या संख्यात्मक (≈)",
         cas_too_long: "सटीक व्यंजक बहुत लंबा है: अनुमानित मान",
         cas_approximate: "एक वस्तु अपने अनुमानित मान से लिखी गई है",

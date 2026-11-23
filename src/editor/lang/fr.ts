@@ -56,6 +56,7 @@ const fr: Texts = {
         delete_cas_view: "Supprimer la vue calcul formel",
         cas_exact: "Exact",
         cas_numeric: "Numérique",
+        cas_digits: "Décimales",
         cas_line_mode: "Exact (→) ou numérique (≈)",
         cas_too_long: "Expression exacte trop longue : valeur approchée",
         cas_approximate: "Un objet est écrit par sa valeur approchée",

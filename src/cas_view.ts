@@ -171,7 +171,11 @@ function compute(c: construction): void {
     } as Map<string, construction_object>;
     const figureFunction = functionOf(objects, () => c.formulaView());
     panes.get(c)?.forEach((pane) => {
-        const { numeric = false, flipped = [] } = pane.view.cas!;
+        const {
+            numeric = false,
+            flipped = [],
+            digits: decimals = 2,
+        } = pane.view.cas!;
         const values = new Map<string, FormulaNode>();
         const functions = new Map<string, CasFunction>();
         const casFunction = (name: string) =>
@@ -290,11 +294,17 @@ function compute(c: construction): void {
                     right: value,
                 });
                 const shown: Shown = kept
-                    ? { names: [], symbols: [], numeric: false }
+                    ? {
+                          names: [],
+                          symbols: [],
+                          numeric: false,
+                          digits: decimals,
+                      }
                     : {
                           names,
                           symbols: writer.symbols,
                           numeric: numeric && !command,
+                          digits: decimals,
                       };
                 let display = kept ? command.args[0] : tree || null;
                 if (solved && display?.kind === "vector")
@@ -502,11 +512,12 @@ function fraction(node: FormulaNode): [FormulaNode, FormulaNode | null] {
 }
 
 // The names of the symbols an answer reads (`dg<n>`, `dgs<n>`), and
-// whether its numbers are approximate, shown to 6 digits.
+// whether its numbers are approximate, shown to `digits` decimals.
 export interface Shown {
     names: string[];
     symbols: ExactSymbol[];
     numeric: boolean;
+    digits: number;
 }
 
 // Each line's answer as shown, its row's, which the editor copies.
@@ -536,7 +547,7 @@ function texOf(node: FormulaNode, shown: Shown): string {
             const { value } = node;
             const rounded =
                 shown.numeric && !Number.isInteger(value)
-                    ? +value.toPrecision(6)
+                    ? +value.toFixed(shown.digits)
                     : value;
             return `${String(rounded).replace(
                 /e\+?(-?\d+)$/,

@@ -10,6 +10,7 @@ const shown = {
         ["k", "M"],
     ] as [string, string][],
     numeric: false,
+    digits: 2,
 };
 const answer = (text: string, name?: string, variables?: string[]) => ({
     node: withObjects(new Set(), () => parseFormula(text)),

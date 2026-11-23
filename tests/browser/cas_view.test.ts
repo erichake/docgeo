@@ -24,7 +24,7 @@ const VIEW = { o: [400, 300], u: 40, w: 800, h: 600 };
 async function figure(
     objects: string[],
     lines: string[],
-    mode: { n?: 1; fp?: number[] } = {},
+    mode: { n?: 1; fp?: number[]; d?: number } = {},
 ): Promise<construction> {
     const typed = createConstruction([800, 600]);
     readDgo(typed, { dgo: 1, v: VIEW, o: [] });
@@ -197,13 +197,10 @@ describe("Computer algebra views", () => {
                 "Solve({p + q = 1, p - q = 3}, {p, q})",
                 "-2^60 / 3",
             ],
-            { n: 1 },
+            // To 4 decimals, rather than 2.
+            { n: 1, d: 4 },
         );
-        const [a, b, k] = [
-            "0.245482\\ldots",
-            "0.364878\\ldots",
-            "1.05094\\ldots",
-        ];
+        const [a, b, k] = ["0.2455\\ldots", "0.3649\\ldots", "1.0509\\ldots"];
         await vi.waitFor(
             () =>
                 expect(shown()).toEqual([

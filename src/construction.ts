@@ -82,12 +82,14 @@ export interface FigureView {
     sheet?: boolean;
     // A computer algebra view, which shows its lines (see cas_view.ts), and
     // the requests they last read, whose answers its figure keeps.
-    // Numeric if its lines are, but those it flips (see cas_view.ts).
+    // Numeric if its lines are, but those it flips (see cas_view.ts), their
+    // approximate numbers shown to `digits` decimals, 2 if not given.
     cas?: {
         lines: string[];
         requests: string[];
         numeric?: boolean;
         flipped?: number[];
+        digits?: number;
     };
 }
 

@@ -56,6 +56,7 @@ const de: Texts = {
         delete_cas_view: "CAS-Ansicht löschen",
         cas_exact: "Exakt",
         cas_numeric: "Numerisch",
+        cas_digits: "Nachkommastellen",
         cas_line_mode: "Exakt (→) oder numerisch (≈)",
         cas_too_long: "Exakter Ausdruck zu lang: Näherungswert",
         cas_approximate: "Ein Objekt wird durch seinen Näherungswert geschrieben",

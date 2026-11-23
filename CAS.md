@@ -2208,7 +2208,10 @@ donc abandonné.
   plante (« memory access out of bounds ») sur une expression longue et
   très imbriquée, comme l'intersection de deux cercles ainsi écrite
   (19 500 caractères, 168 par sa valeur). Les nombres approchés de la réponse sont
-  montrés à 6 chiffres significatifs, suivis de « … » s'ils sont arrondis.
+  montrés avec le nombre de décimales de la vue (`d`, 2 par défaut, comme
+  l'arrondi de GeoGebra ; 6 chiffres significatifs avant le 2026-11-23),
+  suivis de « … » s'ils sont arrondis. La LaTeX copiée est celle affichée,
+  Maxima et Mathematica reçoivent la valeur complète.
 - **Inconnues** : un nom lié par une commande (inconnue de `Solve`,
   indice de `Sum`…) reste une inconnue, même si c'est le nom d'un objet.
 - **Affichage** : un point tapé seul est montré entre parenthèses,
@@ -2216,7 +2219,8 @@ donc abandonné.
   liste de construction.
 - **Éditeur** : en tête de la vue, un sélecteur segmenté « → Exact |
   ≈ Numérique » (toute la vue, les lignes basculées oubliées), qui apprend
-  le sens des deux symboles ; la flèche de chaque ligne est une pastille
+  le sens des deux symboles, à gauche ; à droite, un curseur (0 à 10) des
+  décimales, précédé d'un exemple (`0.00`), appliqué au relâcher ; la flèche de chaque ligne est une pastille
   encadrée, qui s'éclaire au survol, et la bascule d'un clic. La réponse
   défile seule entre la pastille et le bouton de copie.
 - **Copie** (éditeur) : au bout de chaque réponse, une icône (visible au
@@ -2230,5 +2234,7 @@ donc abandonné.
 - **Poids** : moteur +0,16 Ko (lecture de `n` et `fp`), module de la vue
   CAS chargé à la demande +5,2 Ko (7,9 → 13,1 Ko), éditeur +5,8 Ko
   (bascules, copie).
+- **Poids des décimales** : moteur +0,11 Ko, vue CAS +0,03 Ko.
 - **Manuel** : à mettre à jour (page de la vue CAS : les deux modes, la
-  flèche, `x_A` et `k_M`, la copie), quand l'auteur le demandera.
+  flèche, `x_A` et `k_M`, la copie, le curseur des décimales), quand
+  l'auteur le demandera.
