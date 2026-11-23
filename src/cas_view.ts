@@ -152,6 +152,11 @@ function pane(c: construction, view: FigureView): Pane {
     return pane;
 }
 
+// The sites of a line's forms (see compute), each read apart.
+const sites = new WeakMap<object, object[]>();
+const siteOf = (site: object, j: number): object =>
+    (sites.get(site) ?? sites.set(site, [{}, {}, {}]).get(site)!)[j];
+
 // Each figure's, the same at each computation: a new one would wait for
 // each pending answer, and each answer would compute the view again as many
 // times as it was computed, twice as many at each answer.
@@ -198,93 +203,146 @@ function compute(c: construction): void {
                     });
                 else values.set(line.name, node);
             const lineNumeric = numeric !== flipped.includes(k);
-            const writer = exactWriter(c, lineNumeric);
             // The unknowns of Solve, the index of Sum…, even an object's
             // name.
             const unknowns = new Set(node ? bound(node) : []);
-            const built =
-                kept || !node
-                    ? null
-                    : casRequest(node, false, casFunction, (part) =>
-                          part.kind === "identifier" && unknowns.has(part.name)
-                              ? undefined
-                              : writer.value(part),
-                      );
-            // As GeoGebra evaluates it, the shorter of its normal and
-            // gathered forms: √3 for √12 - √3, (x + 1)^2 kept.
-            if (built && node!.kind !== "cas")
-                built.request = `((dgu,dgv)->when(length(""+dgu)<=length(""+dgv),dgu,dgv))(regroup(normal(${built.request})),regroup(${built.request}))`;
-            // To the digits asked for if any.
-            if (built && command) {
-                const digits = command.args[1];
-                built.request = `evalf(${built.request}${digits?.kind === "number" && Number.isInteger(digits.value) && digits.value > 0 ? `,${digits.value}` : ""})`;
-            }
-            if (built) requests.push(built.request);
-            const answer = built && cas.read(line, built.request, refresh);
-            const names =
-                built?.parameters.map(({ node }) =>
-                    node.kind === "identifier" ? node.name : "?",
-                ) ?? [];
-            // Integers too long for a number, symbols shown by their digits.
-            const exact =
-                typeof answer === "string" &&
-                answer.replace(
-                    /(?<![\w.])\d{16,}(?![\w.])/g,
-                    (digits) => `dg${names.push(digits) - 1}`,
+            // The line computed exactly or numerically, read at a site of
+            // its own.
+            const attempt = (numeric: boolean, site: object) => {
+                const writer = exactWriter(c, numeric);
+                const built =
+                    kept || !node
+                        ? null
+                        : casRequest(node, false, casFunction, (part) =>
+                              part.kind === "identifier" &&
+                              unknowns.has(part.name)
+                                  ? undefined
+                                  : writer.value(part),
+                          );
+                // Its normal, gathered and simplified forms, each asked
+                // apart, so that one failing leaves the others: the shortest
+                // of those read, as GeoGebra shows the shorter of the first
+                // two (√3 for √12 - √3, (x + 1)^2 kept).
+                const forms = !built
+                    ? []
+                    : node!.kind === "cas"
+                      ? [built.request]
+                      : ["regroup(normal(%))", "regroup(%)", "simplify(%)"].map(
+                            (form) => form.replace("%", () => built.request),
+                        );
+                // To the digits asked for if any.
+                const digits = command?.args[1];
+                const asked = forms.map((form) =>
+                    command
+                        ? `evalf(${form}${digits?.kind === "number" && Number.isInteger(digits.value) && digits.value > 0 ? `,${digits.value}` : ""})`
+                        : form,
                 );
-            const tree =
-                exact &&
-                casTree(
-                    exact,
-                    new Set([
-                        ...built!.read,
-                        ...names.map((_, k) => `dg${k}`),
-                        ...writer.symbols.map((_, k) => `dgs${k}`),
-                    ]),
-                    false,
+                requests.push(...asked);
+                const read = asked.map((request, j) =>
+                    cas.read(siteOf(site, j), request, refresh),
                 );
-            // Solve's solutions shown as equations, as GeoGebra's.
-            const solved =
-                !kept &&
-                node?.kind === "cas" &&
-                node.fn.endsWith("Solve") &&
-                built?.unknowns;
-            const equation = (k: number, value: FormulaNode): FormulaNode => ({
-                kind: "binary",
-                op: "==",
-                left: { kind: "identifier", name: (solved as string[])[k] },
-                right: value,
-            });
-            const shown: Shown = kept
-                ? { names: [], symbols: [], numeric: false }
-                : { names, symbols: writer.symbols, numeric: lineNumeric && !command };
-            let display = kept ? command.args[0] : tree || null;
-            if (solved && display?.kind === "vector")
-                display = {
-                    kind: "vector",
-                    items: display.items.map((item) =>
-                        item.kind === "vector" &&
-                        item.items.length === solved.length
-                            ? {
-                                  kind: "vector",
-                                  items: item.items.map((value, k) =>
-                                      equation(k, value),
-                                  ),
-                              }
-                            : equation(0, item),
-                    ),
+                const parameters =
+                    built?.parameters.map(({ node }) =>
+                        node.kind === "identifier" ? node.name : "?",
+                    ) ?? [];
+                let answer: string | null | undefined =
+                    built && read.includes(undefined) ? undefined : null;
+                let names = parameters;
+                let tree: FormulaNode | null = null;
+                if (answer === null)
+                    for (const text of read) {
+                        if (typeof text !== "string") continue;
+                        // Integers too long for a number, symbols shown by
+                        // their digits.
+                        const all = [...parameters];
+                        const exact = text.replace(
+                            /(?<![\w.])\d{16,}(?![\w.])/g,
+                            (digits) => `dg${all.push(digits) - 1}`,
+                        );
+                        const read = casTree(
+                            exact,
+                            new Set([
+                                ...built!.read,
+                                ...all.map((_, k) => `dg${k}`),
+                                ...writer.symbols.map((_, k) => `dgs${k}`),
+                            ]),
+                            false,
+                        );
+                        if (read && (!tree || text.length < answer!.length)) {
+                            tree = read;
+                            names = all;
+                            answer = text;
+                        }
+                    }
+                // Solve's solutions shown as equations, as GeoGebra's.
+                const solved =
+                    !kept &&
+                    node?.kind === "cas" &&
+                    node.fn.endsWith("Solve") &&
+                    built?.unknowns;
+                const equation = (
+                    k: number,
+                    value: FormulaNode,
+                ): FormulaNode => ({
+                    kind: "binary",
+                    op: "==",
+                    left: { kind: "identifier", name: (solved as string[])[k] },
+                    right: value,
+                });
+                const shown: Shown = kept
+                    ? { names: [], symbols: [], numeric: false }
+                    : {
+                          names,
+                          symbols: writer.symbols,
+                          numeric: numeric && !command,
+                      };
+                let display = kept ? command.args[0] : tree || null;
+                if (solved && display?.kind === "vector")
+                    display = {
+                        kind: "vector",
+                        items: display.items.map((item) =>
+                            item.kind === "vector" &&
+                            item.items.length === solved.length
+                                ? {
+                                      kind: "vector",
+                                      items: item.items.map((value, k) =>
+                                          equation(k, value),
+                                      ),
+                                  }
+                                : equation(0, item),
+                        ),
+                    };
+                const tex = !display
+                    ? answer === undefined
+                        ? ""
+                        : "?"
+                    : display.kind === "vector" &&
+                        node?.kind === "identifier" &&
+                        c.getObj(node.name) instanceof point_object
+                      ? `\\left(${display.items.map((item) => texOf(item, shown)).join(", ")}\\right)`
+                      : texOf(display, shown);
+                return {
+                    built,
+                    answer,
+                    display,
+                    shown,
+                    approximate: writer.approximate(),
+                    tex:
+                        line.name && display
+                            ? `${name(line.name)}${line.variables ? `(${line.variables.map(name).join(", ")})` : ""} := ${tex}`
+                            : tex,
                 };
-            let tex = !display
-                ? answer === undefined
-                    ? ""
-                    : "?"
-                : display.kind === "vector" &&
-                    node?.kind === "identifier" &&
-                    c.getObj(node.name) instanceof point_object
-                  ? `\\left(${display.items.map((item) => texOf(item, shown)).join(", ")}\\right)`
-                  : texOf(display, shown);
-            if (line.name && display)
-                tex = `${name(line.name)}${line.variables ? `(${line.variables.map(name).join(", ")})` : ""} := ${tex}`;
+            };
+            const exact = attempt(lineNumeric, line);
+            let result = exact;
+            // Too long or too hard for Giac exactly: numerically.
+            const forced =
+                !lineNumeric &&
+                !command &&
+                !!result.built &&
+                (exact.answer === null || exact.tex.length > TOO_LONG);
+            if (forced) result = attempt(true, line.mode);
+            const { display, shown, tex } = result;
             if (display)
                 answers.set(line.row.dom(), {
                     node: display,
@@ -292,14 +350,24 @@ function compute(c: construction): void {
                     tex,
                     name: line.name,
                     variables: line.variables,
+                    // Too long to be shown, but copied.
+                    exact:
+                        forced && exact.display
+                            ? {
+                                  node: exact.display,
+                                  shown: exact.shown,
+                                  tex: exact.tex,
+                              }
+                            : undefined,
                 });
             else answers.delete(line.row.dom());
             line.row
-                .toggleClass("n", lineNumeric || !!command)
+                .toggleClass("n", lineNumeric || !!command || forced)
                 .toggleClass(
                     "f",
-                    !lineNumeric && !command && writer.approximate(),
-                );
+                    forced || (!lineNumeric && !command && result.approximate),
+                )
+                .toggleClass("x", forced);
             if (renderTeX && tex !== line.shown) {
                 line.shown = tex;
                 line.output.inner(tex && renderTeX(`\\displaystyle ${tex}`)[0]);
@@ -343,25 +411,24 @@ function compute(c: construction): void {
                     ? +reference[1] - 1 < k && trees[+reference[1] - 1]
                     : !bound.includes(node.name) && values.get(node.name));
             if (list)
-                return (node as { args: FormulaNode[] }).args.reduce<FormulaNode | null>(
-                    (target, arg) => {
-                        const index = read(arg, bound, k);
-                        return (
-                            target &&
-                            index && {
-                                kind: "index",
-                                target,
-                                index: {
-                                    kind: "binary",
-                                    op: "-",
-                                    left: index,
-                                    right: { kind: "number", value: 1 },
-                                },
-                            }
-                        );
-                    },
-                    list,
-                );
+                return (
+                    node as { args: FormulaNode[] }
+                ).args.reduce<FormulaNode | null>((target, arg) => {
+                    const index = read(arg, bound, k);
+                    return (
+                        target &&
+                        index && {
+                            kind: "index",
+                            target,
+                            index: {
+                                kind: "binary",
+                                op: "-",
+                                left: index,
+                                right: { kind: "number", value: 1 },
+                            },
+                        }
+                    );
+                }, list);
             if (node.kind === "cas")
                 bound = [...bound, ...(casBound(node) ?? [])];
             const copy: Record<string, unknown> =
@@ -396,6 +463,8 @@ const bound = (node: FormulaNode): string[] => [
 ];
 
 export const EXACT = /^dgs(\d+)$/;
+// The TeX of an exact answer at most, else computed numerically.
+const TOO_LONG = 1200;
 
 const braces = (items: string[]): string =>
     `\\left\\{${items.join(", ")}\\right\\}`;
@@ -441,15 +510,14 @@ export interface Shown {
 }
 
 // Each line's answer as shown, its row's, which the editor copies.
+interface Answer {
+    node: FormulaNode;
+    shown: Shown;
+    tex: string;
+}
 export const answers = new WeakMap<
     Element,
-    {
-        node: FormulaNode;
-        shown: Shown;
-        tex: string;
-        name?: string;
-        variables?: string[];
-    }
+    Answer & { name?: string; variables?: string[]; exact?: Answer }
 >();
 
 // As GeoGebra shows it: 2x, fractions, roots, lists in braces.

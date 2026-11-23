@@ -2168,19 +2168,46 @@ donc abandonné.
   des cercles circonscrit et d'Euler, l'orthocentre ; les droites (deux
   points, parallèle, perpendiculaire, médiatrice) et les cercles (centre
   et point, centre et rayon, rayon AB, trois points) qui les portent ;
-  les expressions par leur formule.
+  les expressions par leur formule. Le sommet d'un polygone (côté d'un
+  polygone, `Side(q, 2)`) est le point qu'il copie : sans cela, il était
+  un nouveau point libre, et l'orthocentre construit sur les côtés d'un
+  triangle, faux et trop long, passait en numérique.
 - **Vérification** : chaque point écrit est calculé aussi en nombres et
   comparé à celui de la figure. S'il diffère, ou si la construction n'est
   pas connue (lieu, point sur polygone ou sur courbe, figure 3D, segment
   lu comme objet…), l'objet est écrit par sa valeur approchée et la
   flèche de la ligne est orange.
+- **Trois formes** (décidé avec l'auteur) : une ligne qui n'est pas une
+  commande demande à Giac, chacune à part, sa forme réduite
+  (`regroup(normal(…))`), regroupée (`regroup(…)`) et simplifiée
+  (`simplify(…)`), et montre la plus courte de celles qu'il donne et que
+  DocGeo lit : l'échec de l'une ne fait plus échouer la ligne. Avant, les
+  deux premières, comme GeoGebra, partaient dans une même requête. Le
+  milieu s'écrit ainsi `(x_A + x_B)/2`, non plus `½(x_A + x_B)`.
+- **Trop long en exact** (décidé avec l'auteur) : une ligne exacte dont
+  Giac ne donne aucune des trois formes (erreur, ou plus de 5 s, comme
+  `normal` sur l'intersection d'une droite et d'un cercle centré en un point
+  d'intersection) ou dont le TeX dépasse 1 200 caractères est calculée en
+  numérique, à son propre site du cache (la longue réponse exacte n'est
+  jamais montrée à sa place). Sa pastille ≈ est orange (classe `x`), sa
+  bulle dit « Expression exacte trop longue : valeur approchée », et un
+  clic ne la bascule pas. Rien n'est enregistré : c'est une conséquence
+  du calcul, la réponse exacte ratée gardée dans le `.dgo` évitant de la
+  redemander. Seul le premier calcul d'un tel cas attend Giac. Sa réponse
+  exacte, si Giac l'a donnée, reste copiable : le menu de copie propose
+  alors « Copier la valeur exacte au format … » puis, séparés, les formats
+  de la valeur affichée.
 - **Requêtes stables** : une ligne exacte ne dépend pas de la position
   des objets libres. Glisser un point ne redemande rien à Giac (sauf
   quand le choix entre les deux points d'une intersection change), et la
   réponse gardée dans le `.dgo` sert au lecteur sans Giac.
 - **Numérique** : les objets libres sont écrits par leurs valeurs, en
   flottants (`-11.43`, `2.0`), le reste par sa construction : un point
-  fixe `(1, √2)` reste exact. Les nombres approchés de la réponse sont
+  fixe `(1, √2)` reste exact. Ce qui lit une valeur approchée est écrit
+  par sa valeur, non par sa construction en flottants : Giac (WASM)
+  plante (« memory access out of bounds ») sur une expression longue et
+  très imbriquée, comme l'intersection de deux cercles ainsi écrite
+  (19 500 caractères, 168 par sa valeur). Les nombres approchés de la réponse sont
   montrés à 6 chiffres significatifs, suivis de « … » s'ils sont arrondis.
 - **Inconnues** : un nom lié par une commande (inconnue de `Solve`,
   indice de `Sum`…) reste une inconnue, même si c'est le nom d'un objet.

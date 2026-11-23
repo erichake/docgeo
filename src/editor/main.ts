@@ -453,6 +453,7 @@ $("head").append(`<style>
     body .docgeo-cas > div > div:last-child > i { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 24px; height: 22px; margin-right: 8px; border: 1px solid #d5d9e0; border-radius: 6px; background: #fff; box-shadow: 0 1px 1px rgba(15, 23, 42, 0.05); color: #6b7280; vertical-align: middle; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
     body .docgeo-cas > div > div:last-child > i:hover { border-color: #93c5fd; background: #eff6ff; color: #2563eb; }
     body .docgeo-cas > .f > div:last-child > i { color: #d97706; }
+    body .docgeo-cas > .x > div:last-child > i { border-color: #fcd9a8; background: #fffbf3; color: #d97706; cursor: help; }
     .dge-cas-copy { flex: none; display: flex; align-items: center; justify-content: center; width: 26px; height: 24px; margin-left: 8px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: none; color: #9ca3af; cursor: pointer; opacity: 0; transition: opacity 0.15s; }
     .dge-cas-copy svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     .docgeo-cas > div:hover .dge-cas-copy, .dge-cas-copy:focus-visible { opacity: 1; }
@@ -8036,13 +8037,31 @@ function editCas(box: HTMLElement, view: FigureView): void {
     box.prepend(header.dom());
     rows.forEach((row, k) => {
         const output = $(row.lastElementChild!);
-        $(row.lastElementChild!.firstElementChild!)
-            .att("title", message("cas_line_mode"))
+        const mode = $(row.lastElementChild!.firstElementChild!);
+        // Its help as the line is: computed numerically, too long exactly,
+        // or reading an object by its value.
+        mode.on(
+            "pointerenter",
+            () =>
+                mode.att(
+                    "title",
+                    message(
+                        row.classList.contains("x")
+                            ? "cas_too_long"
+                            : row.classList.contains("f")
+                              ? "cas_approximate"
+                              : "cas_line_mode",
+                    ),
+                ),
+            false,
+        );
+        mode.att("title", message("cas_line_mode"))
             .on(
                 "pointerdown",
                 (event: PointerEvent) => {
                     event.stopPropagation();
                     event.preventDefault();
+                    if (row.classList.contains("x")) return;
                     const flipped = cas.flipped ?? [];
                     void casMode(() => {
                         cas.flipped = flipped.includes(k)
@@ -8363,19 +8382,33 @@ async function enterCas(
 async function copyCas(row: Element, x: number, y: number): Promise<void> {
     const answer = (await import("../cas_view")).answers.get(row);
     if (!answer) return;
-    contextMenu(
+    // The exact answer too, if too long to be shown.
+    const copies = (
+        shown: typeof answer,
+        label: "cas_copy_as" | "cas_copy_exact",
+    ) =>
         (["LaTeX", "Maxima", "Mathematica"] as const).map((format) => ({
-            label: message("cas_copy_as", format),
+            label: message(label, format),
             run: () =>
                 void navigator.clipboard
                     .writeText(
-                        format === "LaTeX" ? answer.tex : casSyntax(answer, format),
+                        format === "LaTeX"
+                            ? shown.tex
+                            : casSyntax({ ...answer, ...shown }, format),
                     )
                     .then(
                         () => showHint(message("cas_copied", format)),
                         (error: Error) => showHint(error.message, true),
                     ),
-        })),
+        }));
+    contextMenu(
+        answer.exact
+            ? [
+                  ...copies({ ...answer, ...answer.exact }, "cas_copy_exact"),
+                  null,
+                  ...copies(answer, "cas_copy_as"),
+              ]
+            : copies(answer, "cas_copy_as"),
         x,
         y,
     );

@@ -3,6 +3,7 @@ import type { construction_object } from "../objects/construction_object";
 import type { circle1_radius } from "../objects/circle1_object";
 import { expression_object, functionOf } from "../objects/expression_object";
 import type { formula_point_object } from "../objects/formula_point_object";
+import type { polygon_object } from "../objects/polygon_object";
 import { casRequest, rational } from "./cas_formula";
 import {
     evaluateValue,
@@ -17,8 +18,11 @@ import {
 // a numeric one. What it doesn't know is written by its value, approximate.
 
 // A number written for Giac, and its value now, which chooses between the
-// points of an intersection and checks a point written against the figure's.
-type N = [string, number];
+// points of an intersection and checks a point written against the figure's;
+// true if approximate, then written by its value: a float makes Giac's
+// result approximate anyway, and a construction written out in full, long
+// and deeply nested, crashes it.
+type N = [string, number, boolean?];
 type P = [N, N];
 // A point, a line by a point and its direction, or a circle by its center
 // and its squared radius.
@@ -32,19 +36,19 @@ const float = (v: number): string => {
     const text = Number.isInteger(v) ? `${v}.0` : String(v);
     return v < 0 ? `(${text})` : text;
 };
-const op = (a: N, o: string, b: N, v: number): N => [
-    `(${a[0]})${o}(${b[0]})`,
-    v,
-];
+const rough = (v: number): N => [float(v), v, true];
+// In parentheses but a name, a number or a float written for a negative one.
+const atom = (text: string) =>
+    /^[\w.]+$|^\(-[\d.e+-]+\)$/.test(text) ? text : `(${text})`;
+const op = (a: N, o: string, b: N, v: number): N =>
+    a[2] || b[2] ? rough(v) : [`${atom(a[0])}${o}${atom(b[0])}`, v];
 const add = (a: N, b: N) => op(a, "+", b, a[1] + b[1]);
 const sub = (a: N, b: N) => op(a, "-", b, a[1] - b[1]);
 const mul = (a: N, b: N) => op(a, "*", b, a[1] * b[1]);
 const div = (a: N, b: N) => op(a, "/", b, a[1] / b[1]);
-const neg = (a: N): N => [`-(${a[0]})`, -a[1]];
-const fn = (name: "sqrt" | "cos" | "sin", a: N): N => [
-    `${name}(${a[0]})`,
-    Math[name](a[1]),
-];
+const neg = (a: N): N => (a[2] ? rough(-a[1]) : [`-${atom(a[0])}`, -a[1]]);
+const fn = (name: "sqrt" | "cos" | "sin", a: N): N =>
+    a[2] ? rough(Math[name](a[1])) : [`${name}(${a[0]})`, Math[name](a[1])];
 const plus = (a: P, b: P): P => [add(a[0], b[0]), add(a[1], b[1])];
 const minus = (a: P, b: P): P => [sub(a[0], b[0]), sub(a[1], b[1])];
 const times = (k: N, a: P): P => [mul(k, a[0]), mul(k, a[1])];
@@ -77,14 +81,15 @@ export type ExactSymbol = [string, string];
 
 export function exactWriter(c: construction, numeric: boolean) {
     const symbols: ExactSymbol[] = [];
-    let approximate = false;
+    // The values written so far.
+    let approximations = 0;
     const shapes = new Map<construction_object, Shape>();
     const view = () => c.formulaView();
 
     const free = (letter: string, o: construction_object, v: number): N => {
         if (numeric) {
-            approximate = true;
-            return [float(v), v];
+            approximations++;
+            return rough(v);
         }
         const k = symbols.findIndex(
             (symbol) => symbol[0] === letter && symbol[1] === o.name,
@@ -93,7 +98,7 @@ export function exactWriter(c: construction, numeric: boolean) {
     };
     const values = (v: ScriptValue | null): string | null => {
         if (typeof v === "number") {
-            approximate = true;
+            approximations++;
             return Number.isFinite(v) ? float(v) : null;
         }
         if (!Array.isArray(v) || !v.length) return null;
@@ -184,6 +189,12 @@ export function exactWriter(c: construction, numeric: boolean) {
 
     const build = (o: construction_object): Shape => {
         if (c.space) throw UNKNOWN;
+        // A polygon's vertex is its point.
+        const { reference } = o;
+        if (reference?.kind === "vertex")
+            return point(
+                (reference.owner as polygon_object).points[reference.rank - 1],
+            );
         const [tag, args] = parts(o);
         const [a, b, k] = args;
         const ends = () => (b ? [a, b] : parts(a)[1]).map(point);
@@ -201,12 +212,15 @@ export function exactWriter(c: construction, numeric: boolean) {
                 const [statement] = formula.body;
                 if (formula.body.length > 1 || statement?.kind !== "expression")
                     throw UNKNOWN;
+                const count = approximations;
                 const text = write(statement.node, refs);
                 const [x, y] = coords(o);
-                return [
-                    [`(${text})[0]`, x],
-                    [`(${text})[1]`, y],
-                ];
+                return approximations > count
+                    ? [rough(x), rough(y)]
+                    : [
+                          [`(${text})[0]`, x],
+                          [`(${text})[1]`, y],
+                      ];
             }
             // M = A + k AB on a line, M = O + r (cos k, sin k) on a circle.
             case "On": {
@@ -295,10 +309,12 @@ export function exactWriter(c: construction, numeric: boolean) {
                     radius: circle1_radius;
                     R: number;
                 };
+                const count = approximations;
                 const r: N =
                     typeof radius === "number"
                         ? num(radius)
                         : [write(radius.formula, radius.refs), R];
+                if (approximations > count) r[2] = true;
                 return { c: point(a), r: mul(r, r) };
             }
             case "C3": {
@@ -375,5 +391,5 @@ export function exactWriter(c: construction, numeric: boolean) {
         );
     };
 
-    return { value, symbols, approximate: () => approximate };
+    return { value, symbols, approximate: () => approximations > 0 };
 }

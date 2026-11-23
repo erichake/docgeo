@@ -152,7 +152,7 @@ describe("Computer algebra views", () => {
         ).toEqual([...Array(15).fill(""), "n"]);
         // A slider dragged: the exact lines' requests unchanged, the
         // numeric one computed again.
-        const requests = c.views[1].cas!.requests.slice(0, -1);
+        const requests = c.views[1].cas!.requests.slice(0, -3);
         const a = c.getObj("a") as expression_object;
         a.value = 3;
         c.invalidateGeometry(a);
@@ -161,13 +161,13 @@ describe("Computer algebra views", () => {
             timeout: 20000,
             interval: 50,
         });
-        expect(c.views[1].cas!.requests.slice(0, -1)).toEqual(requests);
+        expect(c.views[1].cas!.requests.slice(0, -3)).toEqual(requests);
         // Its answers kept with the figure, which shows them without Giac.
         const saved = await describeDgo(c);
         expect(saved.vs![0]).toMatchObject({ fp: [15] });
         expect(
-            Object.entries(saved.cas!).find(([request]) =>
-                request.endsWith("regroup(3.0^2))"),
+            Object.entries(saved.cas!).find(
+                ([request]) => request === "regroup(3.0^2)",
             )?.[1],
         ).toBe("9.0");
         c.dispose();
@@ -199,7 +199,11 @@ describe("Computer algebra views", () => {
             ],
             { n: 1 },
         );
-        const [a, b, k] = ["0.245482\\ldots", "0.364878\\ldots", "1.05094\\ldots"];
+        const [a, b, k] = [
+            "0.245482\\ldots",
+            "0.364878\\ldots",
+            "1.05094\\ldots",
+        ];
         await vi.waitFor(
             () =>
                 expect(shown()).toEqual([
@@ -220,10 +224,8 @@ describe("Computer algebra views", () => {
         const solutions = () =>
             (c.getObj("L") as expression_object).value as number[][];
         const f = (x: number) =>
-            evaluateFunction(
-                (c.getObj("f") as curve_object).formula,
-                [x],
-                () => c.formulaView(),
+            evaluateFunction((c.getObj("f") as curve_object).formula, [x], () =>
+                c.formulaView(),
             ) as number;
         await vi.waitFor(() => expect(solutions()).not.toBeNull(), {
             timeout: 20000,

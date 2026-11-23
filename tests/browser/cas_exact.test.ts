@@ -8,6 +8,7 @@ import { add, resolveWithSliders } from "../../src/editor/figure";
 import { isCommand } from "../../src/editor/catalog";
 import { parseLine } from "../../src/editor/text";
 import type { point_object } from "../../src/objects/point_object";
+import { answers } from "../../src/cas_view";
 
 disposeFigures();
 
@@ -32,6 +33,12 @@ async function figure(
         "D = (1, sqrt(2))",
         "I = Intersection(d, e, 1)",
         "s = Segment(A, B)",
+        "g = Circle(A, C)",
+        "J = Intersection(e, g, 1)",
+        "q = Polygon(A, B, C)",
+        "h = Perpendicular(A, Side(q, 2))",
+        "l = Perpendicular(B, Side(q, 3))",
+        "H = Intersection(h, l)",
     ].forEach((text) =>
         add(
             typed,
@@ -77,13 +84,14 @@ describe("Exact and numeric computer algebra lines", () => {
             "D",
             "I",
             "x(I) - x(A)",
+            "H",
             "s",
         ]);
         await vi.waitFor(
             () =>
                 expect(shown().slice(0, 5)).toEqual([
                     "\\left(x_{A}, y_{A}\\right)",
-                    "\\left(\\frac{1}{2} \\left(x_{A} + x_{B}\\right), \\frac{1}{2} \\left(y_{A} + y_{B}\\right)\\right)",
+                    "\\left(\\frac{x_{A} + x_{B}}{2}, \\frac{y_{A} + y_{B}}{2}\\right)",
                     "\\left(k_{P} \\left(-x_{A} + x_{B}\\right) + x_{A}, k_{P} \\left(-y_{A} + y_{B}\\right) + y_{A}\\right)",
                     "\\left(\\cos\\left(k_{Q}\\right) \\sqrt{\\left(x_{A} - x_{C}\\right)^{2} + \\left(y_{A} - y_{C}\\right)^{2}} + x_{C}, \\sin\\left(k_{Q}\\right) \\sqrt{\\left(x_{A} - x_{C}\\right)^{2} + \\left(y_{A} - y_{C}\\right)^{2}} + y_{C}\\right)",
                     "\\left(1, \\sqrt{2}\\right)",
@@ -91,22 +99,76 @@ describe("Exact and numeric computer algebra lines", () => {
             wait,
         );
         await vi.waitFor(() => expect(shown()[6]).toContain("x_{C}"), wait);
+        // An orthocenter, by the sides of a polygon, which read its points.
+        await vi.waitFor(() => expect(shown()[7]).toContain("y_{C}"), wait);
+        expect(shown()[7]).not.toContain("\\ldots");
         // A segment, not written by its construction: by its value, marked.
-        expect(classes()).toEqual(["", "", "", "", "", "", "", "f"]);
+        expect(classes()).toEqual(["", "", "", "", "", "", "", "", "f"]);
         // A free point dragged: the same requests, Giac not asked again.
         const requests = [...c.views[1].cas!.requests];
         const A = c.getObj("A") as point_object;
         A.coords = [-11, 5, 0];
         c.invalidateGeometry(A);
         c.flush();
-        expect(c.views[1].cas!.requests.slice(0, -1)).toEqual(
-            requests.slice(0, -1),
+        expect(c.views[1].cas!.requests.slice(0, -3)).toEqual(
+            requests.slice(0, -3),
         );
         c.dispose();
     }, 40000);
 
+    it("compute numerically a line too long or too hard exactly", async () => {
+        const typed = createConstruction([800, 600]);
+        readDgo(typed, { dgo: 1, v: VIEW, o: [] });
+        [
+            "A = (-7.16, 5.25)",
+            "B = (-15.61, 0.81)",
+            "C = (-14.1261, 5.1962)",
+            "a = Line(B, A)",
+            "D = (-6.1579, 0.9285)",
+            "b = Line(C, D)",
+            "E = Intersection(a, b)",
+            "c = Circle(E, C)",
+            "F = Intersection(c, a, 2)",
+        ].forEach((text) =>
+            add(
+                typed,
+                resolveWithSliders(
+                    typed,
+                    parseLine(text, isCommand),
+                    undefined,
+                    [],
+                ),
+            ),
+        );
+        typed.flush();
+        const described = await describeDgo(typed);
+        typed.dispose();
+        const c = createConstruction([800, 600]);
+        readDgo(c, { ...described, vs: [{ t: "c", l: ["A", "E", "F"] }] });
+        c.reveal();
+        c.flush();
+        await vi.waitFor(() => expect(shown()[2] || "").not.toBe(""), {
+            timeout: 20000,
+            interval: 100,
+        });
+        // F, which Giac doesn't simplify within its time, numerically; E,
+        // shorter, exactly.
+        expect(shown()[2]).toBe(
+            "\\left(-14.1404\\ldots, 1.58219\\ldots\\right)",
+        );
+        expect(shown()[1]).toContain("x_{D}");
+        expect(classes()).toEqual(["", "", "n f x"]);
+        // Too long to be shown, copied.
+        const row = document.querySelectorAll(".docgeo-cas > div")[2];
+        expect(answers.get(row)!.exact!.tex.length).toBeGreaterThan(1200);
+        c.dispose();
+    }, 40000);
+
     it("write approximate values in a numeric line, exact ones kept", async () => {
-        const c = await figure(["A", "M", "D", "I", "A"], { n: 1, fp: [4] });
+        const c = await figure(["A", "M", "D", "I", "A", "J"], {
+            n: 1,
+            fp: [4],
+        });
         await vi.waitFor(
             () =>
                 expect(shown()).toEqual([
@@ -115,10 +177,14 @@ describe("Exact and numeric computer algebra lines", () => {
                     "\\left(1, \\sqrt{2}\\right)",
                     "\\left(2.37262\\ldots, 14.9122\\ldots\\right)",
                     "\\left(x_{A}, y_{A}\\right)",
+                    "\\left(-7.87599\\ldots, -8.80572\\ldots\\right)",
                 ]),
             wait,
         );
-        expect(classes()).toEqual(["n", "n", "n", "n", ""]);
+        expect(classes()).toEqual(["n", "n", "n", "n", "", "n"]);
+        // Written by its value, not by its construction with floats, which
+        // long and deeply nested crashes Giac.
+        expect(c.views[1].cas!.requests[5].length).toBeLessThan(300);
         const saved = await describeDgo(c);
         expect(saved.vs![0]).toMatchObject({ n: 1, fp: [4] });
         c.dispose();
