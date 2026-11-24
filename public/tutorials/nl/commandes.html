@@ -802,6 +802,53 @@
                             <td>hoek met hoekpunt O, van [OA) naar [OB)</td>
                         </tr>
                         <tr>
+                            <td rowspan="4">
+                                <i data-t="Curve"></i> <strong>Kromme</strong
+                                ><br /><small>Curve</small>
+                            </td>
+                            <td class="syntax">
+                                <code>Kromme((cos(t), sin(t)), t, 0, 360)</code>
+                            </td>
+                            <td>
+                                parameterkromme: het punt met deze coördinaten
+                                wanneer t van 0 tot 360 gaat, in de hoekeenheid
+                                van de figuur (van 0 tot 2π in radialen); de
+                                variabele mag anders heten. Men zet er een punt
+                                op, tekent er een raaklijn aan, een rechte of
+                                een andere kromme snijdt haar, een transformatie
+                                geeft haar beeld
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="syntax">
+                                <code
+                                    >Kromme((cos(t), sin(t), t/360), t, 0,
+                                    720)</code
+                                >
+                            </td>
+                            <td>
+                                dezelfde, in de ruimte, met drie coördinaten
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="syntax">
+                                <code>Kromme((1 + cos(t); t), t, 0, 360)</code>
+                            </td>
+                            <td>
+                                in poolcoördinaten: straal en hoek gescheiden
+                                door een puntkomma
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="syntax">
+                                <code>Kromme(A + t*(B - A), t, 0, 1)</code>
+                            </td>
+                            <td>
+                                een punt gegeven door een formule; ook de
+                                grenzen mogen formules zijn
+                            </td>
+                        </tr>
+                        <tr>
                             <td rowspan="3">
                                 <i data-t="Locus"></i>
                                 <strong>MeetkundigePlaats</strong><br /><small

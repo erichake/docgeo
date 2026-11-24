@@ -256,6 +256,28 @@ export const SHOTS = [
         },
     },
     {
+        // A curve put by the tool, its definition changed in the properties.
+        file: "courbe.webp",
+        page: "editor.html",
+        run: async ({ page, button, command, t }) => {
+            await button("palette");
+            await page.waitForTimeout(400);
+            await page.click(
+                `.dge-palette-grid button[aria-label="${await command("Curve")}"]`,
+            );
+            await page.mouse.click(560, 400);
+            await page.waitForTimeout(800);
+            await page.fill(
+                ".dge-properties textarea",
+                "Curve((4cos(3t) - 6, 5sin(2t)), t, 0, 360)",
+            );
+            await page
+                .getByRole("button", { name: await t("apply"), exact: true })
+                .click();
+            await page.waitForTimeout(800);
+        },
+    },
+    {
         // A checkbox showing the circle, a menu, a field and a slider, beside
         // their family in the palette.
         file: "controles.webp",

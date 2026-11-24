@@ -790,6 +790,53 @@
                             <td>angle de sommet O, de [OA) à [OB)</td>
                         </tr>
                         <tr>
+                            <td rowspan="4">
+                                <i data-t="Curve"></i> <strong>Courbe</strong
+                                ><br /><small>Curve</small>
+                            </td>
+                            <td class="syntax">
+                                <code>Courbe((cos(t), sin(t)), t, 0, 360)</code>
+                            </td>
+                            <td>
+                                courbe paramétrée : le point de ces coordonnées
+                                quand t va de 0 à 360, dans l’unité d’angle de
+                                la figure (de 0 à 2π en radians) ; la variable
+                                peut porter un autre nom. Un point s’y pose, une
+                                tangente s’y mène, une droite ou une autre
+                                courbe la coupe, une transformation en donne
+                                l’image
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="syntax">
+                                <code
+                                    >Courbe((cos(t), sin(t), t/360), t, 0,
+                                    720)</code
+                                >
+                            </td>
+                            <td>
+                                la même, dans l’espace, de trois coordonnées
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="syntax">
+                                <code>Courbe((1 + cos(t); t), t, 0, 360)</code>
+                            </td>
+                            <td>
+                                en coordonnées polaires : rayon et angle séparés
+                                par un point-virgule
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="syntax">
+                                <code>Courbe(A + t*(B - A), t, 0, 1)</code>
+                            </td>
+                            <td>
+                                un point donné par une formule ; les bornes
+                                aussi peuvent être des formules
+                            </td>
+                        </tr>
+                        <tr>
                             <td rowspan="3">
                                 <i data-t="Locus"></i> <strong>Lieu</strong
                                 ><br /><small>Locus</small>

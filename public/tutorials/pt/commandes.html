@@ -789,6 +789,50 @@
                             <td>ângulo de vértice O, de [OA) a [OB)</td>
                         </tr>
                         <tr>
+                            <td rowspan="4">
+                                <i data-t="Curve"></i> <strong>Curva</strong
+                                ><br /><small>Curve</small>
+                            </td>
+                            <td class="syntax">
+                                <code>Curva((cos(t), sin(t)), t, 0, 360)</code>
+                            </td>
+                            <td>
+                                curva paramétrica: o ponto dessas coordenadas
+                                quando t vai de 0 a 360, na unidade de ângulo da
+                                figura (de 0 a 2π em radianos); a variável pode
+                                ter outro nome. Põe-se um ponto sobre ela,
+                                traça-se uma tangente, uma reta ou outra curva a
+                                corta, uma transformação dá sua imagem
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="syntax">
+                                <code
+                                    >Curva((cos(t), sin(t), t/360), t, 0,
+                                    720)</code
+                                >
+                            </td>
+                            <td>a mesma, no espaço, com três coordenadas</td>
+                        </tr>
+                        <tr>
+                            <td class="syntax">
+                                <code>Curva((1 + cos(t); t), t, 0, 360)</code>
+                            </td>
+                            <td>
+                                em coordenadas polares: raio e ângulo separados
+                                por ponto e vírgula
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="syntax">
+                                <code>Curva(A + t*(B - A), t, 0, 1)</code>
+                            </td>
+                            <td>
+                                um ponto dado por uma fórmula; os limites também
+                                podem ser fórmulas
+                            </td>
+                        </tr>
+                        <tr>
                             <td rowspan="3">
                                 <i data-t="Locus"></i>
                                 <strong>LugarGeométrico</strong><br /><small

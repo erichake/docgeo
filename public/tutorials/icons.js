@@ -52,6 +52,8 @@ window.DG_ICONS = {
         play_steps: '<path d="M8 5.5v13l10-6.5Z" fill="currentColor"/>',
         pause_steps: '<path d="M9 6v12M15 6v12" stroke-width="2.6"/>',
         pin: '<g transform="rotate(45 12 12)"><path d="M8 2.5h8M9.5 2.5v6L6 12.5h12l-3.5-4v-6M12 12.5v9"/></g>',
+        cas_copy:
+            '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
     },
     tools: {
         Point: [
@@ -238,6 +240,11 @@ window.DG_ICONS = {
             185,
             1,
             '<g class="dge-construction-icon" transform="scale(.75)"><path d="M3 23C7-2 25 4 29 22" stroke="var(--dge-icon-red, #e3473c)" stroke-width="1.7" /><path d="M3 28h25" stroke="var(--dge-icon-ink, #202d40)" stroke-width="1.1" /><path d="M20.8555 28V8.324625" stroke="var(--dge-icon-guide, #7d8795)" stroke-width="0.9" stroke-dasharray="1.7 2.1"/><circle cx="20.8555" cy="28" r="2.25" stroke="var(--dge-icon-ink, #202d40)" stroke-width="1.05" fill="var(--dge-icon-blue, #3574e8)"/><circle cx="20.8555" cy="8.324625" r="2.25" stroke="var(--dge-icon-ink, #202d40)" stroke-width="1.05" fill="var(--dge-icon-blue, #3574e8)"/></g>',
+        ],
+        Curve: [
+            185,
+            1,
+            '<g class="dge-construction-icon" transform="scale(.75)"><path d="M4 27C18 25 29 14 25 7 21 1 8 2 8 10c0 8 11 16 20 17" stroke="var(--dge-icon-red, #e3473c)" stroke-width="1.7" /><circle cx="4" cy="27" r="2.25" stroke="var(--dge-icon-ink, #202d40)" stroke-width="1.05" fill="var(--dge-icon-blue, #3574e8)"/><circle cx="28" cy="27" r="2.25" stroke="var(--dge-icon-ink, #202d40)" stroke-width="1.05" fill="var(--dge-icon-blue, #3574e8)"/><text x="14" y="13" fill="var(--dge-icon-ink, #202d40)" stroke="none" font-family="Georgia,serif" font-size="11" font-style="italic">t</text></g>',
         ],
         RegularPolygon: [
             185,

@@ -814,6 +814,51 @@
                             <td>angolo di vertice O, da [OA) a [OB)</td>
                         </tr>
                         <tr>
+                            <td rowspan="4">
+                                <i data-t="Curve"></i> <strong>Curva</strong
+                                ><br /><small>Curve</small>
+                            </td>
+                            <td class="syntax">
+                                <code>Curva((cos(t), sin(t)), t, 0, 360)</code>
+                            </td>
+                            <td>
+                                curva parametrica: il punto di queste coordinate
+                                quando t va da 0 a 360, nell’unità di angolo
+                                della figura (da 0 a 2π in radianti); la
+                                variabile può avere un altro nome. Vi si mette
+                                un punto, se ne traccia la tangente, una retta o
+                                un’altra curva la interseca, una trasformazione
+                                ne dà l’immagine
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="syntax">
+                                <code
+                                    >Curva((cos(t), sin(t), t/360), t, 0,
+                                    720)</code
+                                >
+                            </td>
+                            <td>la stessa, nello spazio, con tre coordinate</td>
+                        </tr>
+                        <tr>
+                            <td class="syntax">
+                                <code>Curva((1 + cos(t); t), t, 0, 360)</code>
+                            </td>
+                            <td>
+                                in coordinate polari: raggio e angolo separati
+                                da un punto e virgola
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="syntax">
+                                <code>Curva(A + t*(B - A), t, 0, 1)</code>
+                            </td>
+                            <td>
+                                un punto dato da una formula; anche gli estremi
+                                possono essere formule
+                            </td>
+                        </tr>
+                        <tr>
                             <td rowspan="3">
                                 <i data-t="Locus"></i> <strong>Luogo</strong
                                 ><br /><small>Locus</small>

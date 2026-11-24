@@ -723,6 +723,49 @@
                             <td>angle with vertex O, from [OA) to [OB)</td>
                         </tr>
                         <tr>
+                            <td rowspan="4">
+                                <i data-t="Curve"></i> <strong>Curve</strong>
+                            </td>
+                            <td class="syntax">
+                                <code>Curve((cos(t), sin(t)), t, 0, 360)</code>
+                            </td>
+                            <td>
+                                parametric curve: the point of these coordinates
+                                as t goes from 0 to 360, in the figure’s angle
+                                unit (from 0 to 2π in radians); the variable may
+                                have another name. A point can be put on it, a
+                                tangent drawn to it, a line or another curve
+                                crosses it, a transformation gives its image
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="syntax">
+                                <code
+                                    >Curve((cos(t), sin(t), t/360), t, 0,
+                                    720)</code
+                                >
+                            </td>
+                            <td>the same, in space, with three coordinates</td>
+                        </tr>
+                        <tr>
+                            <td class="syntax">
+                                <code>Curve((1 + cos(t); t), t, 0, 360)</code>
+                            </td>
+                            <td>
+                                in polar coordinates: radius and angle separated
+                                by a semicolon
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="syntax">
+                                <code>Curve(A + t*(B - A), t, 0, 1)</code>
+                            </td>
+                            <td>
+                                a point given by a formula; the bounds may be
+                                formulas too
+                            </td>
+                        </tr>
+                        <tr>
                             <td rowspan="3">
                                 <i data-t="Locus"></i> <strong>Locus</strong>
                             </td>

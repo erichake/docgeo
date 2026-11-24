@@ -814,6 +814,51 @@
                             <td>Winkel mit Scheitel O, von [OA) nach [OB)</td>
                         </tr>
                         <tr>
+                            <td rowspan="4">
+                                <i data-t="Curve"></i> <strong>Kurve</strong
+                                ><br /><small>Curve</small>
+                            </td>
+                            <td class="syntax">
+                                <code>Kurve((cos(t), sin(t)), t, 0, 360)</code>
+                            </td>
+                            <td>
+                                Parameterkurve: der Punkt mit diesen
+                                Koordinaten, wenn t von 0 bis 360 läuft, in der
+                                Winkeleinheit der Figur (von 0 bis 2π im
+                                Bogenmaß); die Variable darf anders heißen. Man
+                                kann einen Punkt auf sie setzen, eine Tangente
+                                an sie legen, sie mit einer Geraden oder einer
+                                anderen Kurve schneiden und sie abbilden
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="syntax">
+                                <code
+                                    >Kurve((cos(t), sin(t), t/360), t, 0,
+                                    720)</code
+                                >
+                            </td>
+                            <td>dasselbe im Raum, mit drei Koordinaten</td>
+                        </tr>
+                        <tr>
+                            <td class="syntax">
+                                <code>Kurve((1 + cos(t); t), t, 0, 360)</code>
+                            </td>
+                            <td>
+                                in Polarkoordinaten: Radius und Winkel, durch
+                                ein Semikolon getrennt
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="syntax">
+                                <code>Kurve(A + t*(B - A), t, 0, 1)</code>
+                            </td>
+                            <td>
+                                ein durch eine Formel gegebener Punkt; auch die
+                                Grenzen dürfen Formeln sein
+                            </td>
+                        </tr>
+                        <tr>
                             <td rowspan="3">
                                 <i data-t="Locus"></i> <strong>Ortslinie</strong
                                 ><br /><small>Locus</small>

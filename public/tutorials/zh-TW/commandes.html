@@ -675,6 +675,42 @@
                             <td>以 O 為頂點、從 [OA) 到 [OB) 的角</td>
                         </tr>
                         <tr>
+                            <td rowspan="4">
+                                <i data-t="Curve"></i> <strong>曲線</strong
+                                ><br /><small>Curve</small>
+                            </td>
+                            <td class="syntax">
+                                <code>曲線((cos(t), sin(t)), t, 0, 360)</code>
+                            </td>
+                            <td>
+                                參數曲線：當 t 從 0 變到 360
+                                時具有這些座標的點，按圖形的角度單位（弧度時從 0
+                                到
+                                2π）；變數可以用別的名稱。可以在其上放點、作切線，直線或另一條曲線可與它相交，變換給出它的像
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="syntax">
+                                <code
+                                    >曲線((cos(t), sin(t), t/360), t, 0,
+                                    720)</code
+                                >
+                            </td>
+                            <td>同上，在空間中，有三個座標</td>
+                        </tr>
+                        <tr>
+                            <td class="syntax">
+                                <code>曲線((1 + cos(t); t), t, 0, 360)</code>
+                            </td>
+                            <td>用極座標：半徑和角度用分號隔開</td>
+                        </tr>
+                        <tr>
+                            <td class="syntax">
+                                <code>曲線(A + t*(B - A), t, 0, 1)</code>
+                            </td>
+                            <td>由公式給出的點；上下限也可以是公式</td>
+                        </tr>
+                        <tr>
                             <td rowspan="3">
                                 <i data-t="Locus"></i> <strong>軌跡</strong
                                 ><br /><small>Locus</small>
