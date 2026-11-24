@@ -45,8 +45,9 @@ function embeddedRef(
     object: construction_object,
     index: (object: construction_object) => number,
 ): DgoRef {
-    const [tag, parameters] = object.dgo({
+    const [tag, parameters] = objectEntry(object, {
         index: (other) => objectIndex(other, index),
+        screen: (position) => position,
     } as DgoContext) as [string, unknown[]];
     return [tag, tag === "Fp" || tag === "Fl" ? parameters[0] : parameters];
 }
@@ -54,7 +55,9 @@ function embeddedRef(
 export const UNBUILT = ["Pt", "VecF", "Btn", "Evt", "Html", "Img"];
 
 // Never written in another's definition: what is moved, edited, shown or
-// applied by itself.
+// applied by itself. But in what a Sequence repeats, where it may apply a
+// macro (see sequence_object.ts).
+export const REPEATED = ["Ex", "Mac", "Out"];
 export const UNEMBEDDED = [...UNBUILT, "On", "Ex", "Txt", "Mac", "Out"];
 
 // Written in the definition of the object it is given to (see embedded).
@@ -288,9 +291,11 @@ export class construction_object {
     addParents(...parents: construction_object[]): void {
         parents.forEach((parent) => {
             if (parent.embedded) {
-                // Its own first, which it computes after.
-                this.addParents(...(parent.embeds ?? []));
-                (this.embeds ??= []).push(parent);
+                // Its own first, which it computes after. A macro's final
+                // is computed by its application.
+                const node = parent.output?.node;
+                this.addParents(...(node ? [node] : (parent.embeds ?? [])));
+                if (!node) (this.embeds ??= []).push(parent);
                 return this.addParents(...parent.parents);
             }
             parent = parent.reference?.owner ?? parent;

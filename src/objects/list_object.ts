@@ -36,8 +36,9 @@ import {
 
 // "polygon": the points, in turn, bound a filled region; "polygons": each
 // run of defined points bounds one; "circle": a center, a radius and, in a
-// Sequence, maybe an axis direction; "conic", in a Sequence: five points of
-// a horizontal plane.
+// Sequence, maybe an axis direction; in a Sequence, "conic": five points of
+// a horizontal plane, "ray": its origin and another point, "arc": Béziers'
+// points, then maybe its sector's center.
 export type ListNature =
     | "point"
     | "segment"
@@ -46,7 +47,9 @@ export type ListNature =
     | "polygon"
     | "polygons"
     | "circle"
-    | "conic";
+    | "conic"
+    | "ray"
+    | "arc";
 
 // point/segment/line results are folded into a single <path>, so this only
 // bounds computation (mirrors locus_object's MAX_SAMPLES); label results
@@ -400,13 +403,20 @@ export class list_object extends construction_object {
                                       : "",
                               )
                               .join("");
+                if (this.nature === "arc") {
+                    const [start, ...curve] = points;
+                    if (!points.length || !points.every(Boolean)) return "";
+                    const center = curve.length % 3 ? curve.pop() : null;
+                    return `M${start!.join(" ")}C${curve.join(" ")}${center ? `L${center.join(" ")}Z` : ""}`;
+                }
                 const [p1, p2] = points;
                 if (!p1 || !p2) return "";
                 if (this.nature === "segment")
                     return `M${p1[0]} ${p1[1]} L${p2[0]} ${p2[1]}`;
                 const extended = this.extendLine(p1, p2);
                 if (!extended) return "";
-                const [e1, e2] = extended;
+                const [e1, e2] =
+                    this.nature === "ray" ? [p1, extended[1]] : extended;
                 return `M${e1[0]} ${e1[1]} L${e2[0]} ${e2[1]}`;
             })
             .join(" ");
@@ -467,7 +477,7 @@ export class list_object extends construction_object {
             .stl(
                 t.nature === "point"
                     ? `fill:${t.fill_color};stroke:${t.shape === "cross" ? t.stroke_color : "none"};stroke-width:2`
-                    : `fill:${t.nature === "segment" || t.nature === "line" ? "none" : t.fill_color};fill-opacity:${t.opacity ?? 0};stroke:${t.stroke_color};stroke-width:${t.size}`,
+                    : `fill:${["segment", "line", "ray"].includes(t.nature) ? "none" : t.fill_color};fill-opacity:${t.opacity ?? 0};stroke:${t.stroke_color};stroke-width:${t.size}`,
             );
         return dom.add(t.path);
     }

@@ -934,6 +934,13 @@ la corde d'un dix-millième de sa longueur, invisible.
   le nœud. Un initial balayé par un lieu du corps relit ensuite l'objet de
   la figure.
 
+- 2026-11-24 : une suite répète l'application d'une macro
+  (`Séquence(DroiteH(Hz, A, (n, 1)), n, 0, 3)`), étape 6 de `LIEUX.md`.
+  C'est le seul endroit où une application s'écrit dans la définition d'un
+  autre objet : son nœud y est calculé par la suite (`keep`), ses initiaux
+  peuvent être écrits dans la ligne, et la macro est une référence de plus
+  à suivre quand l'indice d'une macro change (`mapApplied`, `macro.ts`).
+
 ## Reste à faire
 
 Dans l'ordre que choisira l'auteur :

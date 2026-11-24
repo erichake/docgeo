@@ -354,6 +354,40 @@ function finalTypes(
 const slotCount = (initials: MacroMethod["initials"]): number =>
     initials.reduce((sum, [type]) => sum + (SUB_OBJECTS[type] ?? 0) + 1, 0);
 
+// The parameters of an entry, the macro of each application in it, its own
+// or those of what a Sequence repeats, replaced.
+export function mapApplied(
+    tag: unknown,
+    parameters: unknown,
+    replace: (macro: unknown) => unknown,
+): unknown {
+    const within = (value: unknown): unknown =>
+        Array.isArray(value)
+            ? value[0] === "Mac" && Array.isArray(value[1])
+                ? ["Mac", applied(value[1])]
+                : value.map(within)
+            : value;
+    const applied = ([macro, ...rest]: unknown[]) => [
+        replace(macro),
+        ...rest.map(within),
+    ];
+    return tag === "Mac"
+        ? applied(parameters as unknown[])
+        : tag === "Seq" && (parameters as unknown[])[0] === "object"
+          ? [
+                ...(parameters as unknown[]).slice(0, 2),
+                within((parameters as unknown[])[2]),
+            ]
+          : parameters;
+}
+
+// The macros the entry applies.
+export function appliedBy([tag, , parameters]: unknown[]): unknown[] {
+    const found: unknown[] = [];
+    mapApplied(tag, parameters, (macro) => found.push(macro));
+    return found;
+}
+
 // What saving the method under this name does: a new macro, a method added
 // to the macro of that name, one of its methods replaced, or nothing, and
 // why.
@@ -383,9 +417,8 @@ export function savingOf(
     // A method uses only the macros before its own.
     const index = macros.indexOf(macro);
     if (
-        method.body.some(
-            ([tag, , parameters]) =>
-                tag === "Mac" && (parameters as number[])[0] >= index,
+        method.body.some((entry) =>
+            appliedBy(entry).some((applied) => (applied as number) >= index),
         )
     )
         return { kind: "later", macro };

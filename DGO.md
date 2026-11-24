@@ -478,7 +478,8 @@ prend dépend directement de ce qu'il lit. Ses parties ne se désignent pas :
 ni `["side", ["Poly", …], k]`, ni le point d'une liste écrite ainsi. Sont
 exclus les types que l'on déplace, édite, montre ou applique pour
 eux-mêmes : `Pt`, `VecF`, `On`, `Ex`, `Txt`, `Html`, `Img`, `Btn`, `Evt`,
-`Mac`, `Out`. Un tableau de deux éléments dont le second n'est pas un objet
+`Mac`, `Out` (ces deux derniers et `Ex` permis dans une suite, note 22).
+Un tableau de deux éléments dont le second n'est pas un objet
 JSON n'est donc jamais une formule `[texte, {nom: indice}]`, ce qui
 distingue, dans `Tra`, un vecteur écrit dans la définition d'une formule.
 
@@ -947,6 +948,19 @@ alignement]]` police, `[30, url, l, h, zoom, opacité, u]` image (largeur
     ajoutée le 2026-11-15). Au plus 100 000 tours en tout. Lue par son nom, une suite de
     points vaut la liste de ses points, une liste par tour de chaque
     boucle extérieure (un point indéfini y vaut `NaN`).
+    Nature `object` (ajoutée le 2026-11-24, `LIEUX.md`, étape 6) : à la
+    place des formules, une référence à un objet écrit dans la définition
+    (« Références »), recalculé à chaque tour, par exemple
+    `["object", [["n", "1", "5"]], ["TC", [["Fp", P], 1, 2, 4]]]`, où P est
+    la formule `["[n, 0]", {"n": ["var", "n"]}]`. La référence
+    `["var", nom]` y désigne la variable d'une boucle, un nombre. `Mac` et
+    `Out` y sont permis (`["Out", [["Mac", [macro, méthode, initiaux]],
+    rang]]`, le final d'une application), ainsi que `Ex`, un initial nombre
+    qui lit une variable. L'objet est un point, un nombre ou un angle (une
+    suite de points ou de nombres), un segment, une droite, une
+    demi-droite, un cercle, un arc, un secteur, une conique ou un polygone.
+    Au plus 10 000 tours. À chaque tour, une intersection suivie reprend la
+    branche enregistrée, sans mémoire des tours précédents.
 23. `min` et `max` : nombre, `null` (bord de la fenêtre) ou formule d'autres
     objets, comme `a*c/d`.
 24. Programme « onchange » de DGPad (`BLK`) : quand la valeur de

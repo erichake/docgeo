@@ -120,6 +120,7 @@ import {
     applyMacroLine,
     openBox,
     resolveMacro,
+    sequenceLines,
     nextName,
     valueText,
     rebuild,
@@ -273,6 +274,7 @@ import "./properties.css";
 import { macroPanel, type MacroState } from "./macro_panel";
 import { macro_object, type Macro } from "../objects/macro_object";
 import {
+    mapApplied,
     applyMacro,
     boxOf,
     completes,
@@ -2462,12 +2464,25 @@ async function enterLine(
     const cyclic = new Set(cycles.keys());
     try {
         const line = parseLine(text, isCall);
-        // A library's macro, copied into the figure to be applied.
-        const call =
-            line.definition?.kind === "call"
-                ? libraryMacro(line.definition.command)
-                : null;
-        if (call) {
+        // A library's macros, copied into the figure to be applied: in a
+        // Sequence, those its item names.
+        const called =
+            line.definition?.kind !== "call"
+                ? []
+                : findCommand(line.definition.command)?.name === "Sequence"
+                  ? line.definition.args.flatMap((arg) =>
+                        arg.kind === "formula"
+                            ? [
+                                  ...arg.source.matchAll(
+                                      /([\p{L}_][\p{L}\p{M}\p{N}_]*)\s*\(/gu,
+                                  ),
+                              ].map(([, name]) => name)
+                            : [],
+                    )
+                  : [line.definition.command];
+        for (const name of called) {
+            const call = libraryMacro(name);
+            if (!call) continue;
             c.macros = merge(
                 figureLibrary(),
                 call.library,
@@ -2478,6 +2493,15 @@ async function enterLine(
         }
         const target =
             object ?? (line.name ? (c.getObj(line.name) ?? null) : null);
+        const lines = sequenceLines(c, line);
+        if (lines) {
+            const specs = lines.map((line) =>
+                resolveWithSliders(c, line, undefined, sliders),
+            );
+            const made = specs.map((spec) => add(c, spec));
+            done(made.at(-1));
+            return true;
+        }
         // A macro applied, or its application redefined.
         const spec = resolveMacro(c, line);
         if (spec) {
@@ -4891,9 +4915,12 @@ async function rewriteMacros(
                 (style) => styles.push(style) - 1,
             );
             const o = figure.o.map(([tag, name, parameters, ...style]) => {
-                if (tag !== "Mac") return [tag, name, parameters, ...style];
-                const [index, ...rest] = parameters as number[];
-                return [tag, name, [indices[index], ...rest], ...style];
+                const moved = mapApplied(
+                    tag,
+                    parameters,
+                    (index) => indices[index as number],
+                );
+                return [tag, name, moved, ...style];
             });
             try {
                 await reframe({}, undefined, {

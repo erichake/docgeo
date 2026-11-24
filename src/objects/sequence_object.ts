@@ -11,8 +11,21 @@ import {
     type FormulaValue,
     type ScriptValue,
 } from "../import/dgp_formula";
+import { angle_object } from "./angle_object";
+import { conic_arc_object } from "./conic_arc_object";
 import type { construction_object, DgoContext } from "./construction_object";
+import { expression_object } from "./expression_object";
+import { intersection_object } from "./intersection_object";
 import { list_object, MAX_LIST_COUNT, type ListNature } from "./list_object";
+import { isRay, macro_object } from "./macro_object";
+import { point_object } from "./point_object";
+import { polygon_object } from "./polygon_object";
+import { primitive_arc_object } from "./primitive_arc_object";
+import { primitive_circle_object } from "./primitive_circle_object";
+import { primitive_line_object } from "./primitive_line_object";
+import { primitive_quadric_object } from "./primitive_quadric_object";
+import { segment_object } from "./segment_object";
+import { vAdd } from "../vec";
 
 export const SEQUENCE_VARIABLE = new RegExp(
     `^${IDENTIFIER_START.source}${IDENTIFIER_PART.source}*$`,
@@ -41,6 +54,74 @@ export interface SequenceLoop {
     step: FormulaNode | null;
 }
 
+// A variable of a Sequence that repeats an object, as that object reads it.
+export class sequence_variable extends expression_object {
+    constructor(c: construction, name: string) {
+        super(c, name, "", NaN, null, null, [0, 0]);
+        // Though an object of the figure has it.
+        this.name = name;
+    }
+
+    dgo(): [string, unknown] {
+        return ["var", this.name];
+    }
+}
+
+// The nature of a Sequence that repeats the object, and its items, the
+// object being as it is now: null for an object none draws.
+export function repeated(
+    object: construction_object,
+    vec3: boolean,
+): [ListNature, () => unknown[][]] | null {
+    const one = (
+        nature: ListNature,
+        read: () => unknown[],
+    ): [ListNature, () => unknown[][]] => [nature, () => [read()]];
+    if (
+        object instanceof point_object ||
+        object instanceof expression_object ||
+        object instanceof angle_object
+    )
+        return one("point", () => [object.scriptValue(vec3)]);
+    if (object instanceof primitive_line_object) {
+        const { P1 } = object;
+        return object instanceof segment_object
+            ? one("segment", () => [P1.coords, object.P2.coords])
+            : one(isRay(object) ? "ray" : "line", () => [
+                  P1.coords,
+                  vAdd(P1.coords, object.VEC),
+              ]);
+    }
+    if (object instanceof primitive_arc_object)
+        return one("arc", () => object.bezier());
+    if (object instanceof primitive_circle_object)
+        return one("circle", () => [object.CENTER, object.R, object.NORMAL]);
+    if (
+        object instanceof primitive_quadric_object &&
+        !(object instanceof conic_arc_object)
+    )
+        return one("conic", () => object.fivePoints());
+    if (object instanceof polygon_object && !object.plane)
+        return [
+            "polygons",
+            () => [...object.points.map(({ coords }) => [coords]), [null]],
+        ];
+    return null;
+}
+
+// Those it computes, in applications of macros too.
+const intersections = (objects: construction_object[]): intersection_object[] =>
+    objects.flatMap((object) =>
+        object instanceof macro_object
+            ? intersections(object.objects)
+            : object instanceof intersection_object
+              ? [object]
+              : [],
+    );
+
+// What computing an object costs beside a formula.
+const MAX_REPEATED = 10000;
+
 // Its count is its loops'.
 const NO_COUNT = parseFormula("0");
 
@@ -50,6 +131,12 @@ const NO_COUNT = parseFormula("0");
 // undefined point.
 export class sequence_object extends list_object {
     loops: SequenceLoop[];
+    // The object it repeats, if not formulas, out of the figure (see
+    // embedded), reading the variables of its loops.
+    readonly item: construction_object | null;
+    private variables: Map<string, sequence_variable>;
+    private read: (() => unknown[][]) | null;
+    private found: intersection_object[];
     // Read by name, its points, in lists for nested Sequences.
     private values: ScriptValue[] = [];
 
@@ -61,9 +148,18 @@ export class sequence_object extends list_object {
         formulas: FormulaNode[],
         refs: Map<string, construction_object>,
         vec3 = false,
+        item: construction_object | null = null,
+        variables = new Map<string, sequence_variable>(),
     ) {
         super(c, name, nature, NO_COUNT, formulas, refs, vec3);
         this.loops = loops;
+        this.item = item;
+        this.variables = variables;
+        this.read = item && repeated(item, vec3)![1];
+        if (item) this.addParents(item);
+        const embeds = this.embeds ?? [];
+        this.found = intersections(embeds);
+        this.readsView ||= embeds.some(({ readsView }) => readsView);
         this.readsView ||= loops.some(({ from, to, step }) =>
             [from, to, step ?? NO_COUNT].some(usesView),
         );
@@ -73,18 +169,31 @@ export class sequence_object extends list_object {
         return [
             "Seq",
             [
-                this.nature,
+                this.item ? "object" : this.nature,
                 this.loops.map(({ variable, from, to, step }) => [
                     variable,
                     ...[from, to, ...(step ? [step] : [])].map((formula) =>
                         this.dgoFormula(formula, context),
                     ),
                 ]),
-                ...this.formulas.map((formula) =>
-                    this.dgoFormula(formula, context),
-                ),
+                ...(this.item
+                    ? [context.index(this.item)]
+                    : this.formulas.map((formula) =>
+                          this.dgoFormula(formula, context),
+                      )),
             ],
         ];
+    }
+
+    // Its items for the values its variables have, each intersection taken
+    // as at first, whatever it was for the previous ones.
+    private repeat(): (FormulaValue | null)[][] {
+        this.C.OBJS.frame++;
+        this.found.forEach((point) => (point.defined = false));
+        this.embeds!.forEach((object) => object.computeGeometry());
+        return this.item!.defined
+            ? (this.read!() as (FormulaValue | null)[][])
+            : [[null]];
     }
 
     computeGeometry(): void {
@@ -108,11 +217,20 @@ export class sequence_object extends list_object {
             if (a === null || b === null || !s) return values;
             // With a margin for the bounds' rounding errors, as GeoGebra.
             const count = Math.floor((b - a) / s + 1.000001);
-            for (let n = 0; n < count && turns < MAX_LIST_COUNT; n++) {
+            const most = this.item ? MAX_REPEATED : MAX_LIST_COUNT;
+            for (let n = 0; n < count && turns < most; n++) {
                 turns++;
                 bound.set(variable, a + n * s);
+                const read = this.variables.get(variable);
+                if (read) read.value = a + n * s;
                 if (depth + 1 < this.loops.length) {
                     values.push(run(depth + 1));
+                    continue;
+                }
+                if (this.item) {
+                    const repeated = this.repeat();
+                    items.push(...repeated);
+                    values.push(repeated[0][0] ?? NaN);
                     continue;
                 }
                 const item = this.formulas.map((formula) =>
@@ -126,6 +244,7 @@ export class sequence_object extends list_object {
             return values;
         };
         this.values = run(0);
+        this.found.forEach((point) => (point.branch = null));
         this.items = items;
         this.count = items.length;
         this.defined = this.count > 0;
@@ -144,8 +263,20 @@ export function createSequence(
     formulas: FormulaNode[],
     refs: Map<string, construction_object>,
     vec3 = false,
+    item: construction_object | null = null,
+    variables?: Map<string, sequence_variable>,
 ): sequence_object {
     return c.add(
-        new sequence_object(c, name, nature, loops, formulas, refs, vec3),
+        new sequence_object(
+            c,
+            name,
+            nature,
+            loops,
+            formulas,
+            refs,
+            vec3,
+            item,
+            variables,
+        ),
     );
 }

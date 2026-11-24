@@ -1,5 +1,13 @@
 import type { construction } from "../construction";
-import { geometryTolerance, vAdd, vScale, type Vec2, type Vec3 } from "../vec";
+import {
+    geometryTolerance,
+    vAdd,
+    vCross,
+    vScale,
+    vSub,
+    type Vec2,
+    type Vec3,
+} from "../vec";
 import type { construction_object } from "./construction_object";
 import { primitive_circle_object } from "./primitive_circle_object";
 import { pointsDrag } from "./drag_points";
@@ -54,6 +62,34 @@ export abstract class primitive_arc_object extends primitive_circle_object {
         const tolerance = geometryTolerance(this.R) / this.R;
         const alpha = normalizeAngle(this.alphaOf(point) - from + tolerance);
         return alpha <= normalizeAngle(to - from) + 2 * tolerance;
+    }
+
+    // Béziers' points along it, then its sector's center.
+    bezier(): Vec3[] {
+        const from = this.sweepFlag ? this.startAlpha : this.endAlpha;
+        const to = this.sweepFlag ? this.endAlpha : this.startAlpha;
+        const span = normalizeAngle(to - from);
+        const count = Math.max(1, Math.ceil((span * 4) / Math.PI));
+        const step = span / count;
+        const pull = (4 / 3) * Math.tan(step / 4);
+        const at = (alpha: number, along: number) => {
+            const radius = vSub(super.pointAt(alpha), this.CENTER);
+            return vAdd(
+                this.CENTER,
+                vAdd(radius, vScale(vCross(this.NORMAL, radius), along)),
+            );
+        };
+        return [
+            at(from, 0),
+            ...Array.from({ length: count }, (_, k) => k * step + from).flatMap(
+                (alpha) => [
+                    at(alpha, pull),
+                    at(alpha + step, -pull),
+                    at(alpha + step, 0),
+                ],
+            ),
+            ...(this.sector ? [this.CENTER] : []),
+        ];
     }
 
     // GeoGebra's DrawConicPart: beside its middle.

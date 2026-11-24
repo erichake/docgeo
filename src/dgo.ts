@@ -15,6 +15,7 @@ import {
     type FormulaNode,
     type Program,
     withObjects,
+    withVariables,
     type ScriptValue,
 } from "./import/dgp_formula";
 import { FUNCTION_VARIABLES } from "./import/dgp_expression";
@@ -45,6 +46,7 @@ import {
     isDash,
     objectEntry,
     objectIndex,
+    REPEATED,
     UNBUILT,
     UNEMBEDDED,
     type DgoContext,
@@ -113,7 +115,9 @@ import { createLocus, locus_object } from "./objects/locus_object";
 import { createAlgebraic } from "./objects/algebraic_object";
 import {
     createSequence,
+    repeated,
     SEQUENCE_VARIABLE,
+    sequence_variable,
     sequenceShape,
 } from "./objects/sequence_object";
 import { createMidpoint } from "./objects/midpoint_object";
@@ -1464,6 +1468,8 @@ export interface Scope {
     macros: Macro[];
     images: Record<string, Json>;
     offset: Vec2;
+    // Those of the Sequence repeating the object being read.
+    variables?: Map<string, sequence_variable>;
 }
 
 // What reads entries after `objects`, which their indices go on from.
@@ -1480,11 +1486,20 @@ function entryReader(
         value: Json,
         ...classes: C
     ): Instance<C[number]> => {
-        if (!Array.isArray(value) || !own(BUILDERS, value[0] as string))
+        const { variables } = scope;
+        const bound = Array.isArray(value) && value[0] === "var";
+        if (
+            !bound &&
+            (!Array.isArray(value) || !own(BUILDERS, value[0] as string))
+        )
             return indexed(value, ...classes);
         const [tag, parameters] = list(value, 2) as [string, Json];
         let object: construction_object;
-        if (tag === "Fp")
+        if (bound) {
+            const variable = variables?.get(parameters as string);
+            check(variable !== undefined);
+            object = variable!;
+        } else if (tag === "Fp")
             object = embeddedPoint(c, ...pointFormula(parameters), vec3);
         else if (tag === "Fl") {
             const { source, refs } = formula(parameters, construction_object);
@@ -1492,7 +1507,10 @@ function entryReader(
             checkNames(formulaIdentifiers(node), refs);
             object = embeddedList(c, node, refs, vec3);
         } else {
-            check(!UNEMBEDDED.includes(tag));
+            check(
+                !UNEMBEDDED.includes(tag) ||
+                    (variables !== undefined && REPEATED.includes(tag)),
+            );
             // Built as in the figure, without being added to it.
             const built = Object.assign(Object.create(c) as construction, {
                 add: <T>(object: T) => object,
@@ -1512,6 +1530,8 @@ function entryReader(
         formula,
         pointFormula,
         vec3,
+        repeating: (variables) =>
+            entryReader({ ...scope, variables }, objects)(name),
     });
     const points = (values: Json, count: number): point_object[] =>
         list(values, count).map((value) => at(value, point_object));
@@ -1551,11 +1571,19 @@ function entryReader(
 export const readEmbedded = (
     c: construction,
     value: Json,
+    variables?: Map<string, sequence_variable>,
 ): construction_object => {
     const objects = figureObjects(c);
     return withObjects(new Set(objects.map(({ name }) => name)), () =>
         entryReader(
-            { c, root: c, macros: c.macros, images: {}, offset: [0, 0] },
+            {
+                c,
+                root: c,
+                macros: c.macros,
+                images: {},
+                offset: [0, 0],
+                variables,
+            },
             objects,
         )("").at(value, construction_object),
     );
@@ -1630,6 +1658,8 @@ interface Reader extends Scope {
     ): { source: string; refs: Map<string, Instance<C[number]>> };
     pointFormula(value: Json): [Program, Map<string, construction_object>];
     vec3: boolean;
+    // What reads the object a Sequence of these variables repeats.
+    repeating(variables: Map<string, sequence_variable>): Reader;
 }
 
 // What builds an application's body: its objects stay out of the figure.
@@ -2906,8 +2936,11 @@ const BUILDERS: Record<string, Builder> = {
     // Each variable read by the loops inside its own and the formulas.
     Seq: (parameters, reader) => {
         const [nature, loops, ...formulas] = list(parameters, 3, Infinity);
+        const whole = nature === "object";
         check(
-            sequenceShape(nature, formulas.length) &&
+            (whole
+                ? formulas.length === 1
+                : sequenceShape(nature, formulas.length)) &&
                 Array.isArray(loops) &&
                 loops.length > 0,
         );
@@ -2931,6 +2964,30 @@ const BUILDERS: Record<string, Builder> = {
             variables.push(variable);
             return bounds;
         });
+        if (whole) {
+            const own = new Map(
+                variables.map((variable) => [
+                    variable,
+                    embed(new sequence_variable(reader.c, variable)),
+                ]),
+            );
+            const item = withVariables(variables, () =>
+                reader.repeating(own).at(formulas[0], construction_object),
+            );
+            const drawn = repeated(item, reader.vec3);
+            check(drawn !== null && item.embedded === true);
+            return createSequence(
+                reader.c,
+                reader.name,
+                drawn![0],
+                parsed,
+                [],
+                refs,
+                reader.vec3,
+                item,
+                own,
+            );
+        }
         return createSequence(
             reader.c,
             reader.name,
@@ -3224,6 +3281,10 @@ const BUILDERS: Record<string, Builder> = {
         };
         final.name = name;
         final.parents = [];
+        if (node.embedded) {
+            node.keep(final);
+            return final;
+        }
         final.addParents(node);
         // But along its support, where it was moved to.
         if (final instanceof point_on_object) {

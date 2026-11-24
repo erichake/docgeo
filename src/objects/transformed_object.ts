@@ -306,22 +306,7 @@ function pointsOf(
         );
     }
     const conic = source as primitive_quadric_object;
-    return [0, 1, 2, 3, 4].map((k) => () => {
-        if (conic.KIND === "ellipse") {
-            const t = (k * 2 * Math.PI) / 5;
-            return vAdd(
-                conic.CENTER,
-                vAdd(
-                    vScale(conic.AXIS_U, Math.cos(t)),
-                    vScale(conic.AXIS_V, Math.sin(t)),
-                ),
-            );
-        }
-        if (conic.KIND === "hyperbola")
-            return conic.BRANCHES[k < 3 ? 0 : 1]([-1, 0, 1, -1, 1][k]);
-        const [vertex, focal] = conic.frame();
-        return conic.BRANCHES[0]((k - 2) * (vNorm(vSub(focal, vertex)) || 1));
-    });
+    return [0, 1, 2, 3, 4].map((k) => () => conic.fivePoints()[k]);
 }
 
 // The image of an object by a transformation, `map` making the image of a

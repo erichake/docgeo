@@ -8,6 +8,7 @@ import {
     vCross,
     vDot,
     vIsFinite,
+    vNorm,
     vScale,
     vSub,
     type Vec2,
@@ -286,6 +287,28 @@ export abstract class primitive_quadric_object extends construction_object {
 
     frame(): Vec3[] {
         return this.axes;
+    }
+
+    // Five of its points, which define it.
+    fivePoints(): Vec3[] {
+        return [0, 1, 2, 3, 4].map((k) => {
+            if (this.KIND === "ellipse") {
+                const t = (k * 2 * Math.PI) / 5;
+                return vAdd(
+                    this.CENTER,
+                    vAdd(
+                        vScale(this.AXIS_U, Math.cos(t)),
+                        vScale(this.AXIS_V, Math.sin(t)),
+                    ),
+                );
+            }
+            if (this.KIND === "hyperbola")
+                return this.BRANCHES[k < 3 ? 0 : 1]([-1, 0, 1, -1, 1][k]);
+            const [vertex, focal] = this.frame();
+            return this.BRANCHES[0](
+                (k - 2) * (vNorm(vSub(focal, vertex)) || 1),
+            );
+        });
     }
 
     insideBounds(_point: Vec3): boolean {

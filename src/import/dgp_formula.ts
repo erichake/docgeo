@@ -765,6 +765,19 @@ export function withObjects<T>(names: ReadonlySet<string>, read: () => T): T {
     }
 }
 
+// The variables of the Sequence repeating the object being read.
+let repeated: Iterable<string> = [];
+
+export function withVariables<T>(names: Iterable<string>, read: () => T): T {
+    const outer = repeated;
+    repeated = names;
+    try {
+        return read();
+    } finally {
+        repeated = outer;
+    }
+}
+
 class FormulaParser {
     private readonly lexer: FormulaLexer;
     private current: Token;
@@ -785,7 +798,7 @@ class FormulaParser {
     private readonly unread = new Set<string>();
 
     constructor(source: string, variables: Iterable<string> = []) {
-        this.outer = [new Set(variables)];
+        this.outer = [new Set([...variables, ...repeated])];
         this.lexer = new FormulaLexer(source);
         this.current = this.lexer.next();
     }

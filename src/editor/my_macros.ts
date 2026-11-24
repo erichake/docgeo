@@ -6,7 +6,7 @@ import {
     shownMacros,
     type Library,
 } from "./library";
-import { nameProblem } from "./macro";
+import { appliedBy, nameProblem } from "./macro";
 import { message } from "./messages";
 import { formatName } from "./text";
 import type { Macro } from "../objects/macro_object";
@@ -86,10 +86,7 @@ export function manageMyMacros(options: {
         const { macros } = library;
         const users = macros.filter(({ methods }) =>
             methods.some(({ body }) =>
-                body.some(
-                    ([tag, , parameters]) =>
-                        tag === "Mac" && (parameters as number[])[0] === index,
-                ),
+                body.some((entry) => appliedBy(entry).includes(index)),
             ),
         );
         if (users.length)

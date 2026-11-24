@@ -1519,7 +1519,14 @@ chemin de création de l'éditeur.
   2026-11-15 pour les 250 coniques de Welschinger d'un utilisateur, dans
   un plan horizontal, nature `conic`) de formules,
   ou une autre `Séquence`, dont les bornes lisent k (suites
-  triangulaires). La ligne se relit telle qu'écrite ; une variable déjà
+  triangulaires). Depuis le 2026-11-24 (`LIEUX.md`, étape 6), f peut aussi
+  être toute commande qui construit un objet, ou l'application d'une macro,
+  dont les arguments lisent k : `Séquence(Orthocentre((n, 0), B, C), n, 1,
+5)`, `Séquence(Élément(DroiteSimson(A, B, (n, 1)), 3), n, 1, 5)` (le
+  troisième final ; sans `Élément`, le premier), `c, _, s =
+Séquence(DroiteSimson(A, B, (n, 1)), n, 1, 5)` (une ligne par final
+  nommé). Pour la lire, `repeatedObject` (`figure.ts`) ajoute un instant la
+  variable à la figure. La ligne se relit telle qu'écrite ; une variable déjà
   prise par une suite qui l'entoure, ou f d'une autre forme, est refusée.
   Une liste de points se lit dans une formule par son nom, comme une
   liste de DGPad (`L[k-1]`, `L[j-1][i-1]` pour des suites imbriquées,

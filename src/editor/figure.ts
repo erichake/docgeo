@@ -33,6 +33,7 @@ import {
     programTargets,
     turtleList,
     withObjects,
+    withVariables,
     type FormulaNode,
 } from "../import/dgp_formula";
 import { angle_object } from "../objects/angle_object";
@@ -85,7 +86,9 @@ import {
     type ListTree,
 } from "../objects/point_list_object";
 import {
+    repeated,
     SEQUENCE_VARIABLE,
+    sequence_variable,
     sequenceShape,
     type sequence_object,
 } from "../objects/sequence_object";
@@ -133,10 +136,11 @@ import {
     finalStyle,
     imageVerdict,
     macroIndex,
+    mapsPoints,
     typedNumber,
     type Picked,
 } from "./macro";
-import type { macro_object } from "../objects/macro_object";
+import { macro_object } from "../objects/macro_object";
 
 // The figure being edited, as .dgo entries: see EDITOR.md.
 
@@ -285,6 +289,19 @@ export const formatArg = (arg: Arg): string =>
 // An object written in a definition, as typed: a point's coordinates or
 // formula, another's line without its name.
 function embeddedText(object: construction_object): string {
+    if (object instanceof sequence_variable) return formatName(object.name);
+    // A macro's final, in a Sequence.
+    if (object.output) {
+        const { macro, initials } = object.output.node as macro_object;
+        const call = `${formatName(macro.name)}(${initials
+            .map((initial) =>
+                typeof initial === "string" ? initial : formatArg(initial),
+            )
+            .join(", ")})`;
+        return macro.finals.length > 1
+            ? `${commandName(findCommand("Element")!)}(${call}, ${object.output.rank})`
+            : call;
+    }
     if (object instanceof formula_point_object) return pointText(object, true);
     const objects = figureObjects(object.C);
     const line = lineOf(object, figureIndex(object.C), objects)!;
@@ -523,11 +540,18 @@ export function lineOf(
     const name = formatName(object.name);
     if (tag === "Out")
         return applicationLine(object.output!.node as macro_object);
+    // Written in its definition, the finals of macros in a Sequence too.
+    const written = (object.embeds ?? []).flatMap((inner) => [
+        inner,
+        ...(inner instanceof macro_object
+            ? inner.finals.filter(({ output }) => output?.node === inner)
+            : []),
+    ]);
     const at = (ref: DgoRef) =>
         typeof ref === "number"
             ? objects[ref]
             : ref.length === 2
-              ? object.embeds!.find(
+              ? written.find(
                     (point) =>
                         JSON.stringify(
                             objectIndex(point, (owner) => index.get(owner)!),
@@ -592,12 +616,13 @@ export function lineOf(
         return element && `${name} = ${element}`;
     }
     if (tag === "Seq") {
-        const { nature, loops, formulas } = object as sequence_object;
+        const { nature, loops, formulas, item } = object as sequence_object;
         const items = formulas.map(text).join(", ");
-        let body =
-            nature === "point"
-                ? items
-                : `${commandName(findCommand(ITEM_COMMANDS[nature]!)!)}(${items})`;
+        let body = item
+            ? embeddedText(item)
+            : nature === "point"
+              ? items
+              : `${commandName(findCommand(ITEM_COMMANDS[nature]!)!)}(${items})`;
         for (const { variable, from, to, step } of [...loops].reverse())
             body = `${commandName(findCommand("Sequence")!)}(${[
                 body,
@@ -767,7 +792,9 @@ export function resolve(
         }
         if (overload.tag === "Loc" || overload.tag === "LocE") {
             const [traced, driver] = args as construction_object[];
-            if (!descendants(driver).has(traced.reference?.owner ?? traced))
+            const moved = descendants(driver);
+            // An object written in the line, by what it reads.
+            if (!argObjects([traced]).some((object) => moved.has(object)))
                 throw new TextError("locus_still", formatName(driver.name));
         }
         if (overload.tag === "CyI" && args[2] !== 1 && args[2] !== 2)
@@ -874,9 +901,18 @@ export function resolveArgument(
         };
         const line = parseLine(
             arg.source,
-            (name) => isCommand(name) || !!listed(name),
+            (name) =>
+                isCommand(name) ||
+                !!listed(name) ||
+                (repeating && macroIndex(c, name) >= 0),
         );
         const call = line.definition;
+        if (
+            repeating &&
+            call?.kind === "call" &&
+            macroIndex(c, call.command) >= 0
+        )
+            return repeatedCall(c, call);
         if (call?.kind === "call") {
             const named = findCommand(call.command)?.name === "Element";
             const [list, ...ranks] = named
@@ -1811,9 +1847,8 @@ const ITEM_COMMANDS: Partial<Record<ListNature, string>> = {
 // Sequence(f, k, a, b, s): f for k from a to b by s, f being a point or a
 // number, Segment(P, Q), Line(P, Q), Circle(O, r), Circle(O, r, u) of axis
 // direction u, Polygon(A, B, C, …) or Conic(A, B, C, D, E) of formulas, or
-// another Sequence, whose
-// bounds read k (see
-// sequence_object.ts).
+// another Sequence, whose bounds read k, or an object, by a command or a
+// macro, whose arguments may read k (see sequence_object.ts).
 function sequence(
     c: construction,
     args: ArgText[],
@@ -1840,9 +1875,12 @@ function sequence(
             ),
         ]);
         variables.push(variable.name);
-        const inner = parseLine(argSource(expression), isCommand).definition!;
+        const inner = parseLine(
+            argSource(expression),
+            (name) => isCommand(name) || macroIndex(c, name) >= 0,
+        ).definition!;
         const command =
-            inner.kind === "call" ? findCommand(inner.command)!.name : "";
+            inner.kind === "call" ? findCommand(inner.command)?.name : "";
         if (command === "Sequence") {
             body = (inner as { args: ArgText[] }).args;
             continue;
@@ -1850,6 +1888,31 @@ function sequence(
         const nature = (Object.keys(ITEM_COMMANDS) as ListNature[]).find(
             (key) => ITEM_COMMANDS[key] === command,
         );
+        const parameter = (
+            { source, refs }: FormulaArg,
+            index: (object: construction_object) => DgoRef,
+        ) => formulaParameter(source, refs, index);
+        const encodeLoops = (index: (object: construction_object) => DgoRef) =>
+            loops.map(([name, ...range]) => [
+                name,
+                ...range.map((bound) => parameter(bound, index)),
+            ]);
+        const read = argObjects(loops.flatMap(([, ...range]) => range));
+        if (inner.kind === "call" && repeats(c, inner.args, nature)) {
+            const { object, args } = repeatedObject(c, inner, loops);
+            return {
+                overload: {
+                    params: [],
+                    tag: "Seq",
+                    encode: (_, index) => [
+                        "object",
+                        encodeLoops(index),
+                        index(object),
+                    ],
+                },
+                args: [...read, ...args],
+            };
+        }
         const items =
             inner.kind === "call"
                 ? inner.args.map((arg) => item(argSource(arg)))
@@ -1857,29 +1920,228 @@ function sequence(
         if (!sequenceShape(nature ?? "point", items.length))
             throw new TextError("syntax", argSource(expression));
         const formulas = items.map((item) => formulaArg(c, item, variables));
-        const parameter = (
-            { source, refs }: FormulaArg,
-            index: (object: construction_object) => DgoRef,
-        ) => formulaParameter(source, refs, index);
         return {
             overload: {
                 params: [],
                 tag: "Seq",
                 encode: (_, index) => [
                     nature ?? "point",
-                    loops.map(([name, ...range]) => [
-                        name,
-                        ...range.map((bound) => parameter(bound, index)),
-                    ]),
+                    encodeLoops(index),
                     ...formulas.map((formula) => parameter(formula, index)),
                 ],
             },
-            args: argObjects([
-                ...loops.flatMap(([, ...range]) => range),
-                ...formulas,
-            ]),
+            args: [...read, ...argObjects(formulas)],
         };
     }
+}
+
+// `a, b = Sequence(M(…), n, 1, 5)`: a line for each of the macro's finals
+// named, null if the line isn't so written.
+export function sequenceLines(c: construction, line: Line): Line[] | null {
+    const call = line.definition;
+    if (
+        !line.names ||
+        call?.kind !== "call" ||
+        findCommand(call.command)?.name !== "Sequence"
+    )
+        return null;
+    const [item, ...loop] = call.args;
+    const source = item ? argSource(item) : "";
+    const inner = parseLine(
+        source,
+        (name) => macroIndex(c, name) >= 0,
+    ).definition;
+    const macro =
+        inner?.kind === "call" ? c.macros[macroIndex(c, inner.command)] : null;
+    if (!macro) throw new TextError("macro_unknown");
+    if (line.names.length !== macro.finals.length)
+        throw new TextError("macro_names", String(macro.finals.length));
+    return line.names.flatMap((name, rank) => {
+        if (name === "_") return [];
+        if (c.getObj(name) || line.names!.indexOf(name) !== rank)
+            throw new TextError("macro_taken", formatName(name));
+        const element = `${commandName(findCommand("Element")!)}(${source}, ${rank + 1})`;
+        return [
+            {
+                name,
+                definition: {
+                    ...call,
+                    args: [{ kind: "formula", source: element }, ...loop],
+                },
+            } as Line,
+        ];
+    });
+}
+
+// Whether a Sequence's item is an object, no formulas giving it: by a macro
+// or a command Sequences have no formulas for, of objects themselves
+// written in the line, or a circle through a point.
+function repeats(
+    c: construction,
+    args: ArgText[],
+    nature: ListNature | undefined,
+): boolean {
+    const parsed = (arg: ArgText) =>
+        arg.kind === "formula"
+            ? parseLine(
+                  arg.source,
+                  (name) => isCommand(name) || macroIndex(c, name) >= 0,
+              ).definition?.kind
+            : arg.kind === "name" && c.getObj(arg.name) instanceof point_object
+              ? "point"
+              : null;
+    return (
+        !nature ||
+        args.some((arg) => parsed(arg) === "call") ||
+        (nature === "circle" &&
+            args.length === 2 &&
+            ["point", "pointFormula"].includes(parsed(args[1]) ?? ""))
+    );
+}
+
+// Whether what is read is in what a Sequence repeats, which applies macros.
+let repeating = false;
+
+// The object a Sequence of these loops repeats, and what it reads: read in
+// the figure, where its variables are objects meanwhile.
+function repeatedObject(
+    c: construction,
+    call: Extract<Definition, { kind: "call" }>,
+    loops: [string, ...FormulaArg[]][],
+): { object: construction_object; args: construction_object[] } {
+    const hidden: construction_object[] = [];
+    const variables: sequence_variable[] = [];
+    const outer = repeating;
+    repeating = true;
+    try {
+        return withVariables(
+            loops.map(([name]) => name),
+            () => {
+                loops.forEach(([name, from]) => {
+                    const value = probe(c, from.source);
+                    const shadowed = c.getObj(name);
+                    if (shadowed) {
+                        shadowed.name = `‧${name}`;
+                        hidden.push(shadowed);
+                    }
+                    const variable = new sequence_variable(c, name);
+                    variable.hidden = 2;
+                    variable.value = typeof value === "number" ? value : 1;
+                    variables.push(c.add(variable));
+                });
+                const object = repeatedCall(c, call);
+                if (!object.embedded || !repeated(object, c.space))
+                    throw new TextError("arguments", call.command);
+                return {
+                    object,
+                    args: object.parents.filter(
+                        (parent) => !variables.includes(parent as never),
+                    ),
+                };
+            },
+        );
+    } finally {
+        repeating = outer;
+        variables.forEach((variable) => {
+            c.removeObject(variable);
+            variable.embedded = true;
+        });
+        hidden.forEach((object) => {
+            object.name = object.name.slice(1);
+            c.OBJS.O[object.name] = object;
+        });
+    }
+}
+
+// Written in the definition: a command's object, or a macro's final, its
+// first one unless Element says which.
+function repeatedCall(
+    c: construction,
+    call: Extract<Definition, { kind: "call" }>,
+): construction_object {
+    const refused = new TextError("arguments", call.command);
+    const index = figureIndex(c);
+    const ref = (object: construction_object) =>
+        objectIndex(object, (owner) => index.get(owner)!);
+    const [list, rank] = call.args;
+    const element =
+        findCommand(call.command)?.name === "Element" && list.kind === "formula"
+            ? parseLine(list.source, (name) => macroIndex(c, name) >= 0)
+                  .definition
+            : null;
+    const applied = element?.kind === "call" ? element : call;
+    const at = macroIndex(c, applied.command);
+    if (at < 0 || isCommand(applied.command)) {
+        if (findCommand(call.command)?.name === "Element") {
+            const point = resolveArgument(c, {
+                kind: "formula",
+                source: `${call.command}(${call.args.map(argSource).join(", ")})`,
+            });
+            return point as construction_object;
+        }
+        const { overload, args } = resolve(c, {
+            name: null,
+            definition: call,
+        } as Line);
+        if (UNEMBEDDED.includes(overload.tag)) throw refused;
+        return readEmbedded(
+            c,
+            [overload.tag, overload.encode(args, ref)],
+            new Map(),
+        );
+    }
+    const macro = c.macros[at];
+    const initials = applied.args.map((arg): Picked => {
+        const value = resolveArgument(c, arg);
+        if (typeof value === "number") return String(value);
+        if (value instanceof construction_object) return value;
+        if (!(value instanceof FormulaArg)) throw refused;
+        const typed = value.refs.size ? null : typedNumber(value.source);
+        if (typed !== null) return typed;
+        const { overload, args } = expression(c, value.source);
+        return readEmbedded(
+            c,
+            [overload.tag, overload.encode(args, ref)],
+            new Map(),
+        );
+    });
+    const { complete } = designation(macro, initials, c.macros);
+    const final =
+        applied === call ? 1 : rank?.kind === "number" ? rank.value : 0;
+    const last = initials.at(-1)!;
+    if (
+        complete === null ||
+        !Number.isInteger(final) ||
+        final < 1 ||
+        final > macro.finals.length ||
+        // The image of an object, by a macro that maps points.
+        (typeof last !== "string" &&
+            !(last instanceof point_object) &&
+            mapsPoints(c.macros, macro.methods[complete]))
+    )
+        throw refused;
+    return readEmbedded(
+        c,
+        [
+            "Out",
+            [
+                [
+                    "Mac",
+                    [
+                        at,
+                        complete,
+                        initials.map((initial) =>
+                            typeof initial === "string"
+                                ? initial
+                                : ref(initial),
+                        ),
+                    ],
+                ],
+                final,
+            ],
+        ],
+        new Map(),
+    );
 }
 
 // IterationList(f, z, s, n): s, f(s), f(f(s))…, f a formula of z (see

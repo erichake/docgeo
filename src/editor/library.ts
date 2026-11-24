@@ -1,6 +1,7 @@
 import { describeMacros, dgoJson, imageKey, readMacros } from "../dgo";
 import { LANG } from "../i18n";
 import type { Macro } from "../objects/macro_object";
+import { appliedBy, mapApplied } from "./macro";
 
 // Macros kept out of a figure: the library shipped with DocGeo and the
 // user's own (see MACROS.md, « Bibliothèque », and DGO.md).
@@ -127,16 +128,16 @@ function named(macros: Macro[], macro: Macro): Macro {
         ...macro,
         methods: macro.methods.map((method) => ({
             ...method,
-            body: method.body.map((entry) => {
-                if (entry[0] !== "Mac") return entry;
-                const [index, ...rest] = entry[2] as unknown[];
-                return [
-                    entry[0],
-                    entry[1],
-                    [macros[index as number].name, ...rest],
-                    ...entry.slice(3),
-                ];
-            }),
+            body: method.body.map(([tag, name, parameters, ...style]) => [
+                tag,
+                name,
+                mapApplied(
+                    tag,
+                    parameters,
+                    (index) => macros[index as number].name,
+                ),
+                ...style,
+            ]),
         })),
     };
 }
@@ -144,9 +145,7 @@ function named(macros: Macro[], macro: Macro): Macro {
 // The names of the macros its bodies apply.
 const applied = (macro: Macro): string[] =>
     macro.methods.flatMap(({ body }) =>
-        body.flatMap(([tag, , parameters]) =>
-            tag === "Mac" ? [(parameters as unknown[])[0] as string] : [],
-        ),
+        body.flatMap((entry) => appliedBy(entry) as string[]),
     );
 
 export const sameMacro = (
@@ -235,16 +234,14 @@ export function merge(
             ...macro,
             methods: macro.methods.map((method) => ({
                 ...method,
-                body: method.body.map((entry) => {
-                    if (entry[0] !== "Mac") return entry;
-                    const [ref, ...rest] = entry[2] as unknown[];
-                    return [
-                        entry[0],
-                        entry[1],
-                        [position.get(ref as string), ...rest],
-                        ...entry.slice(3),
-                    ];
-                }),
+                body: method.body.map(([tag, name, parameters, ...style]) => [
+                    tag,
+                    name,
+                    mapApplied(tag, parameters, (ref) =>
+                        position.get(ref as string),
+                    ),
+                    ...style,
+                ]),
             })),
         };
         const original = into.macros[at];

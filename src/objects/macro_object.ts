@@ -217,6 +217,11 @@ export class macro_object extends construction_object {
         this.bodyBranches = this.branches;
     }
 
+    // A final it computes itself, out of the figure.
+    keep(final: construction_object): void {
+        if (!this.computed.includes(final)) this.computed.push(final);
+    }
+
     get branches(): unknown[] {
         return this.branched.map((object) =>
             object instanceof macro_object
