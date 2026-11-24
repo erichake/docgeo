@@ -276,6 +276,7 @@ vitest.browser.config.ts`, `npm run build` (poids des cinq morceaux
 | 2026-11-22 | 332 / 460 (72 %)   | moteur +0,7 Ko | item 93 (branche `cas`) : `Derivative`, primitive `Integral`, `IFactor`, `CSolve`, lignes `symbolic` par Giac (+0, un écart corrigé) |
 | 2026-11-22 | 333 / 460 (72 %)   | moteur +0,05 Ko | item 94 (branche `cas`) : cellules de la vue CAS, lignes `symbolic` à variables libres dans une vue CAS (+1) |
 | 2026-11-22 | 333 / 460 (72 %)   | moteur +1,1 Ko | item 95 (branche `cas`) : `Sum` symbolique, `Limit`, intégrale définie, `TaylorPolynomial` ; toutes les lignes `symbolic` dans la vue CAS (+0) |
+| 2026-11-24 | 333 / 460 (72 %)   | moteur +3,8 Ko (tout le chantier `PARAMETRIQUES.md`) | item 98 : `CurveCartesian` en courbes paramétrées (+0, un écart et deux éléments gagnés) |
 
 ## À faire, par rapport gain / coût
 
@@ -1916,3 +1917,21 @@ objet2)` d'objets (arcs, secteurs, coniques…) que rien d'autre ne lit :
       décidé par Giac. **+0 figure** (aucune n'emploie ces commandes,
       étude de l'étape 8 ; corpus non remesuré). Importeur GeoGebra
       106,3 → 106,9 Ko.
+- [x] **98. Courbes paramétrées (étape 4 de `PARAMETRIQUES.md`)** :
+      `CurveCartesian`, du plan ou de l'espace, de coordonnées ou d'un
+      point (`CurveCartesian(A + u (B - A), u, 0, 1)`), devient la courbe
+      paramétrée du moteur (`PCur`, commande DGP `ParametricCurve`), sans
+      plus de fonction ni de point cachés, sa variable gardée. `Point(c)`
+      prend le paramètre que GeoGebra enregistre (`curveParam`), sûr en un
+      point double ; `Tangent(P, c)`, `Intersect` avec une droite, un
+      cercle, une conique, une fonction, un lieu ou une autre courbe,
+      `Mirror(c, cercle)` et l'appel `c(2)` (formule, ou argument :
+      `Segment(A, c(1))`) sont traduits. **+0 figure** (333 / 460), aucune
+      perdue, aucune ligne `= …` : VytdxwXH n'a plus d'écart (son point M
+      sur une courbe et deux points qui en dépendent), asKZaARp gagne
+      `Intersect(t, a_1)`, byznkvu2 le polygone sur `a(n)` et `b(n)` ;
+      pringles inchangée. Restent : `Sequence` de courbes et `Translate`
+      d'une courbe (VytdxwXH), `Surface` paramétrée (byznkvu2), `Point(c,
+      t)`, absent du corpus. npEHF4Pz tire ses nombres au hasard : ses
+      écarts changent à chaque mesure. Importeur GeoGebra 106,9 →
+      107,1 Ko.

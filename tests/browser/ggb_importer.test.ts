@@ -27,6 +27,7 @@ import { iteration_object } from "../../src/objects/iteration_object";
 import { list_object } from "../../src/objects/list_object";
 import { box_plot_object } from "../../src/objects/box_plot_object";
 import { figureIndex, lineOf } from "../../src/editor/figure";
+import { parametric_curve_object } from "../../src/objects/parametric_curve_object";
 import { locus_object } from "../../src/objects/locus_object";
 import { parabola_object } from "../../src/objects/parabola_object";
 import { point_on_object } from "../../src/objects/point_on_object";
@@ -5608,9 +5609,54 @@ if ((!az ? 1 : 0) == 0) {
         expect(circle.space).toBe(true);
         expect(circle.R).toBeCloseTo(4, 12);
         expect(c.getObj("v")).toBeInstanceOf(vector_object);
-        expect(c.getObj("m")).toBeInstanceOf(locus_object);
+        expect(c.getObj("m")).toBeInstanceOf(parametric_curve_object);
         // Of the graphics view only: on screen, not in space.
         expect(c.getObj("t")).toBeInstanceOf(expression_object);
+    });
+
+    it("draws parametric curves, with their points, tangents and intersections", () => {
+        const c = createConstruction();
+        const xml = `<geogebra><construction>
+<element type="numeric" label="r"><value val="2"/><slider min="0" max="5"/></element>
+<element type="point" label="A"><coords x="-3" y="0.5" z="1"/></element>
+<element type="point" label="B"><coords x="3" y="0.5" z="1"/></element>
+<command name="Line"><input a0="A" a1="B"/><output a0="t"/></command>
+<element type="line" label="t"/>
+<command name="CurveCartesian"><input a0="r * cos(t)" a1="sin(2 * t)" a2="t" a3="0" a4="2 * π"/><output a0="c"/></command>
+<element type="curvecartesian" label="c"/>
+<command name="Point"><input a0="c"/><output a0="P"/></command>
+<element type="point" label="P"><curveParam t="4.71238898038469"/><coords x="0" y="0" z="1"/></element>
+<command name="Tangent"><input a0="P" a1="c"/><output a0="d"/></command>
+<element type="line" label="d"/>
+<command name="Intersect"><input a0="t" a1="c"/><output a0="I" a1="J"/></command>
+<element type="point" label="I"><coords x="1.9318516525781366" y="0.5" z="1"/></element>
+<element type="point" label="J"><coords x="0.5176380902050415" y="0.5" z="1"/></element>
+<command name="Segment"><input a0="A" a1="c(1)"/><output a0="s"/></command>
+<element type="segment" label="s"/>
+<command name="CurveCartesian"><input a0="A + u * (B - A)" a1="u" a2="0" a3="1"/><output a0="e"/></command>
+<element type="curvecartesian" label="e"/>
+</construction></geogebra>`;
+        expect(importGgb(c, xml)).toEqual([]);
+        c.flush();
+        const point = (name: string) => (c.getObj(name) as point_object).coords;
+        // Twice at the origin, its saved parameter tells which.
+        const p = c.getObj("P") as point_on_object;
+        expect(p.alpha).toBeCloseTo(4.71238898038469, 12);
+        const [x, y] = (c.getObj("d") as primitive_line_object).VEC;
+        expect(y / x).toBeCloseTo(-1, 6);
+        [point("I"), point("J")].forEach(([, y]) =>
+            expect(y).toBeCloseTo(0.5, 9),
+        );
+        expectClose(
+            [...(c.getObj("s") as segment_object).P2.coords],
+            [2 * Math.cos(1), Math.sin(2), 0],
+        );
+        expect(c.getObj("e")!.defined).toBe(true);
+        const index = figureIndex(c);
+        const objects = figureObjects(c);
+        expect(lineOf(c.getObj("c")!, index, objects)).toBe(
+            "c = Curve((r * cos(t), sin(2 * t)), t, 0, 2 * π)",
+        );
     });
 
     it("reads hidden functions of x and y, segments cut by a cylinder and their images in space", async () => {
@@ -5639,7 +5685,7 @@ ${point("K", 3, 0, 0)}${point("L", 0, 3, 0)}${point("M", 0, 0, 1)}
 </construction></geogebra>`;
         expect(importGgb(c, xml)).toEqual([]);
         expectSavedPoints(c, xml);
-        expect(c.getObj("m")).toBeInstanceOf(locus_object);
+        expect(c.getObj("m")).toBeInstanceOf(parametric_curve_object);
         // Called: the hidden function of x and y as a surface, the
         // cylinder by meet.
         expect(c.getObj("pr")).toBeInstanceOf(surface_object);

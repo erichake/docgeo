@@ -163,7 +163,7 @@ ligne 15801), et `NotPacked/Sandbox/Interpreter.js` (commandes `Curvus`,
       - Figure `.dgo` de test dans `tests/` (cercle, astroïde, Lissajous
         animée par un curseur, hélice en 3D).
 
-- [ ] **2. Éditeur : commande et outil ensemble.**
+- [x] **2. Éditeur : commande et outil ensemble.** (2026-11-24, voir « Avancement »)
       - Commande sur le modèle de GeoGebra : `Curve` en anglais, `Courbe`
         en français, noms dans les 12 langues (`src/editor/lang/`, en
         reprenant le nom GeoGebra de chaque langue quand il existe).
@@ -203,7 +203,7 @@ ligne 15801), et `NotPacked/Sandbox/Interpreter.js` (commandes `Curvus`,
         la courbe paramétrée y figure.
       - `EDITOR.md` mis à jour (section propre + « Avancement »).
 
-- [ ] **3. Import DGPad.**
+- [x] **3. Import DGPad.** (2026-11-24, voir « Avancement »)
       - `Curvus` (et `ParametricFunction`, `CartesianFunction` s'ils
         apparaissent dans des `.dgp`) : formule qui rend un tableau →
         `PCur` ; variable : la première de `x`, `y`, `z`, `t` présente,
@@ -214,7 +214,7 @@ ligne 15801), et `NotPacked/Sandbox/Interpreter.js` (commandes `Curvus`,
         local.
       - Vérifier que la figure passe (`AGENTS.md`) : objet sur une ligne.
 
-- [ ] **4. Import GeoGebra.**
+- [x] **4. Import GeoGebra.** (2026-11-24, voir « Avancement »)
       - `CurveCartesian` (plan et espace) → `PCur`, sans plus de fonction
         ni de point cachés ; `Point(c, t)`, `Tangent`, `Intersect` sur
         une telle courbe si le corpus en a.
@@ -223,7 +223,7 @@ ligne 15801), et `NotPacked/Sandbox/Interpreter.js` (commandes `Curvus`,
         régressions ; nouvel item dans `GGB_IMPORT.md` avec gain, taille
         du build.
 
-- [ ] **5. Transformations.** L'image d'une `PCur` par une isométrie,
+- [x] **5. Transformations.** (2026-11-24, voir « Avancement ») L'image d'une `PCur` par une isométrie,
       une homothétie, une similitude ou une inversion est une `PCur`
       exacte (formule composée), au lieu d'un lieu. **À proposer à
       l'auteur** : faire de même pour l'image d'une `Cur` (y = f(x)), qui
@@ -231,7 +231,7 @@ ligne 15801), et `NotPacked/Sandbox/Interpreter.js` (commandes `Curvus`,
       d'une conique, d'une courbe de fonction »). Mettre à jour
       `TRANSFORMATIONS.md`.
 
-- [ ] **6. Manuel** — seulement quand l'auteur le dit. À couvrir : la
+- [x] **6. Manuel** (2026-11-24, voir « Avancement ») — seulement quand l'auteur le dit. À couvrir : la
       commande dans `commandes.html` (12 langues), l'outil dans la page de
       la palette, une capture (`tools/manual/shots.mjs`), puis
       `npm run manual`.
@@ -281,3 +281,59 @@ changé.
   `tests/dgo/helice.dgo` ouvertes sans erreur dans le lecteur et l'éditeur
   construits. Dans l'éditeur, leurs courbes sont encore des lignes `nom = …`
   jusqu'à l'étape 2 : ne pas diffuser de figure avec `PCur` avant elle.
+
+**Étapes 2 à 6 — 2026-11-24**, enchaînées à la demande de l'auteur, absent :
+les choix qui attendaient sa validation suivent la proposition de ce mémo.
+Réponses de l'auteur le même jour :
+- outil : une lemniscate plutôt qu'un cercle, qui « tranche » mieux :
+  `(2cos(t), sin(2t))`, d'environ 75 pixels de demi-largeur, arrondis à un
+  chiffre, son point double à l'endroit cliqué ; cliquée sur un point, elle
+  le suit ; une hélice dans l'espace ; les propriétés s'ouvrent, où la
+  définition se change ;
+- noms de la commande : le mot « courbe » de chaque langue, validé
+  (`EDITOR.md`, « Langues », interdit de reprendre les traductions de
+  GeoGebra) ;
+- image exacte d'une `Cur` : pas pour l'instant (`TRANSFORMATIONS.md`,
+  « Questions ouvertes »).
+
+**Étape 2.** `PCur` prend un quatrième paramètre, sa variable, absent pour
+`t`. `Courbe((x, y), t, a, b)`, trois coordonnées, polaires, formule de
+point, forme `Courbe(x, y, t, a, b)` ; objet imbriqué ; si un objet lu prend
+le nom de la variable, la ligne la renomme (`t1`). Point, aimant,
+intersections, tangente (`plotted`), lecture par les formules, filtres. Les
+objets des deux figures `tests/dgo` s'écrivent tous en une ligne. Outil à
+côté de « Lieu ».
+
+**Étape 3.** `Curvus` dont la formule rend un point → `PCur`, variable gardée
+(première de x, y, z, t), bornes 0 et 1 par défaut. La nature est lue dans la
+formule (tableau, point nommé, fonction appelée), la figure n'étant pas
+encore calculée. Un point posé dessus y a pour paramètre le rang d'un des
+1000 échantillons : converti en t. Trouvé en chemin : `y = f(t)` (ou y, z),
+refusé jusqu'ici, devient une fonction de x. Figure
+`tests/dgp/parametrique.dgp`, comparée à DGPad servi en local : mêmes
+courbes, même point. `ParametricFunction` et `CartesianFunction` n'existent
+dans aucun `.dgp` : DGPad enregistre `Curvus`.
+
+**Étape 4.** `GGB_IMPORT.md`, item 98 : 333 / 460, aucune figure gagnée ni
+perdue, VytdxwXH sans écart, deux éléments gagnés. pringles et byznkvu2
+regardées ; la vue 3D de GeoGebra ne s'ouvre pas dans l'outil de comparaison.
+
+**Étape 5.** `image_curve_object` : image exacte d'une `PCur` par toutes les
+transformations, inversion et macros comprises, dans l'espace aussi
+(`TRANSFORMATIONS.md`). Sa tangente est calculée par différences.
+
+**Étape 6.** `commandes.html` et `menu-outils.html` dans les 12 langues,
+capture `courbe.webp`, icônes et `palette.webp` régénérées, contrôle passé.
+Les autres captures ne sont pas refaites. Traductions non relues par un
+locuteur.
+
+Poids (octets non compressés), depuis l'étape 1 : moteur 399 670 →
+**400 361** (+691 ; tout le chantier **+3 842**, sous les 4 Ko) ; lecteur
+16 345 → **16 345** ; éditeur 346 178 → **347 774** ; à la demande :
+`import-*` 50 206 → 51 387, `ggb_importer-*` 106 879 → 107 088.
+
+Navigateur 1655 sur 1655 (`--no-file-parallelism`), unitaires 310 sur 310,
+`tsc` ; aller-retour des lignes dans `tests/browser/parametric_lines.test.ts`
+(il faut le moteur, donc pas dans `editor_text`). Pages construites : `.dgo`,
+`.dgp` et `.ggb` ouverts sans erreur dans le lecteur et l'éditeur, outil
+essayé dans le plan et dans l'espace. Rien n'est committé.

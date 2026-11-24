@@ -1,0 +1,29 @@
+// Coordinates System :
+SetCoords(400,285.5,40,false,1092,650);
+
+
+// Geometry :
+a=Expression("a","","0","5","3","2","5");
+A=Point("A",5,3);
+B=Point("B",8,5);
+E1=Expression("E1","","","","[t*cos(t)/180,t*sin(t)/180]","-9","5");
+p1=Curvus("p1","0","360","[a*cos(t),2*sin(t)]");
+p2=Curvus("p2","0","90*a","[6+2*cos(x)^3,-3+2*sin(x)^3]");
+p3=Curvus("p3","","","A+t*(B-A)");
+p4=Curvus("p4","0","720","E1(t)");
+f1=Curvus("f1","-9","-5","0.2*x^2-9");
+M=PointOn("M",p1,125);
+
+
+// Styles :
+STL(a,"c:#7d0c13;s:7;f:24;p:2;cL:200");
+STL(A,"c:#8755d2;o:1;s:6;sn:true;f:30");
+STL(B,"c:#8755d2;o:1;s:6;sn:true;f:30");
+STL(p1,"c:#7d0c13;s:2;f:30;p:0");
+STL(p2,"c:#0d7c13;s:2;f:30;p:0");
+STL(p3,"c:#0d0c73;s:2;f:30;p:0");
+STL(p4,"c:#0d0c13;s:2;f:30;p:0");
+STL(f1,"c:#7d0c73;s:2;f:30;p:0");
+STL(M,"c:#e74405;o:1;s:6;sn:true;f:30");
+SetCoordsStyle("isAxis:true;isGrid:true;isOx:true;isOy:true;isLockOx:false;isLockOy:false;centerZoom:false;onlyPositive:false;color:#111111;fontSize:18;axisWidth:1;gridWidth:0.1");
+SetGeneralStyle("background-color:#F8F8F8;degree:true;dragmoveable:true");

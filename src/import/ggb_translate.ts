@@ -1147,6 +1147,7 @@ export function translateGgb(
     const spheres = new Set<string>();
     // The surfaces z = f(x, y).
     const surfaces = new Set<string>();
+    const parametrics = new Set<string>();
     const vectors = new LazyMap<[string, string]>();
     // A point of each line, where it is known.
     const lineStarts = new Map<string, string>();
@@ -1607,7 +1608,7 @@ export function translateGgb(
                                   drawFormula(word, a, b, locals)
                             : functions.has(word)
                               ? kinds.length > 0 && objects.get(word)!.variable
-                              : surfaces.has(word)
+                              : surfaces.has(word) || parametrics.has(word)
                                 ? kinds.length > 0 &&
                                   objects.get(word)!.variable
                                 : twoVariables.has(word)
@@ -3626,6 +3627,11 @@ export function translateGgb(
         const kind = kindOf(support);
         const pair = kind === "polygon" || kind === "quadric";
         const element = elements.get(label);
+        // Its parameter on a parametric curve, whose points may be met twice.
+        const t =
+            parametrics.has(support) && element
+                ? attribute(element, "curveParam", "t")
+                : undefined;
         define(
             label,
             "pointOn",
@@ -3638,12 +3644,12 @@ export function translateGgb(
                           type: "array",
                           items: (pair ? [0, 0] : [1, 0, 0]).map(literal),
                       }
-                    : literal(0),
+                    : literal(Number(t ?? 0)),
             ],
             element &&
                 `${objectStyle(element, "pointOn")}${boundary ? ";sb:true" : ""}`,
         );
-        target(label);
+        if (t === undefined) target(label);
         animate(label);
         return true;
     };
@@ -3990,9 +3996,12 @@ export function translateGgb(
                 ? straight
                     ? "line"
                     : "circle"
-                : is(source, ["quadric", "curve", "locus"])
-                  ? "locus"
-                  : null;
+                : parametrics.has(source)
+                  ? "curve"
+                  : is(source, ["quadric", "curve", "locus"])
+                    ? "locus"
+                    : null;
+        if (kind === "curve") parametrics.add(label);
         return (
             kind !== null &&
             define(label, kind, "Inversion", [
@@ -4351,6 +4360,8 @@ export function translateGgb(
                 return true;
             }
             const kinds: Kind[] = ["line", "circle", "quadric"];
+            if (parametrics.has(first) || parametrics.has(second))
+                kinds.push("curve", "locus");
             const withCurve =
                 (is(first, ["curve"]) && is(second, kinds)) ||
                 (is(first, kinds) && is(second, ["curve"]));
@@ -5611,6 +5622,11 @@ export function translateGgb(
                     ref(curve),
                 ]);
             }
+            if (points(p) && parametrics.has(curve))
+                return define(outputs[0], "line", "Tangent", [
+                    ref(p),
+                    ref(curve),
+                ]);
             if (!points(p) || !is(curve, ["circle", "quadric"])) return false;
             outputs.forEach(
                 (output, index) =>
@@ -5738,37 +5754,43 @@ export function translateGgb(
             );
             return true;
         },
-        // CurveCartesian(x(t), y(t), t, a, b): the locus of (x(t), y(t)),
-        // t being the abscissa of a point on a hidden y = 0 from a to b.
-        // In space, CurveCartesian(x(t), y(t), z(t), t, a, b), or
-        // CurveCartesian((x(t), y(t), z(t)), t, a, b).
+        // CurveCartesian(x(t), y(t), t, a, b), CurveCartesian(x(t), y(t),
+        // z(t), t, a, b) or CurveCartesian((x(t), y(t)), t, a, b).
         CurveCartesian: (args, [label]) => {
+            const coords = args.slice(0, -3);
+            const [t, ...bounds] = args.slice(-3);
+            if (!coords.length || coords.length > 3) return false;
+            const variable = IDENTIFIER.test(t) ? t : freeVariable();
+            const locals = new Map([[t, variable]]);
             const tuple =
-                args.length === 4 && /^\(.*\)$/.test(args[0])
-                    ? splitArguments(args[0].slice(1, -1))
-                    : null;
-            if (tuple) args = [...tuple, ...args.slice(1)];
-            const coords = args.slice(0, is3D ? 3 : 2);
-            const [t, a, b, extra] = args.slice(coords.length);
-            if (b === undefined || extra !== undefined) return false;
-            const [min, max] = [a, b].map((bound) =>
+                coords.length === 1 && /^\(.*\)$/.test(coords[0])
+                    ? (splitArguments(coords[0].slice(1, -1)) ?? coords)
+                    : coords;
+            const values = tuple.map((f) =>
+                formula(
+                    f,
+                    tuple.length > 1
+                        ? VALUE_KINDS
+                        : [...VALUE_KINDS, ...POINT_KINDS],
+                    locals,
+                ),
+            );
+            const [min, max] = bounds.map((bound) =>
                 formula(bound, VALUE_KINDS),
             );
-            if (min === null || max === null) return false;
-            const path = auxiliary();
-            defineFunction(path, "0", min, max);
-            const driver = auxiliary();
-            pointOn(driver, path, false);
-            const locals = new Map([
-                [t, `x(${objects.get(driver)!.variable})`],
-            ]);
-            const values = coords.map((f) => formula(f, VALUE_KINDS, locals));
-            return (
-                !values.includes(null) &&
-                define(label, "locus", "Locus", [
-                    ref(formulaPoint(`[${values.join(",")}]`)),
-                    ref(driver),
-                ])
+            if (values.includes(null) || min === null || max === null)
+                return false;
+            parametrics.add(label);
+            return define(
+                label,
+                "curve",
+                "ParametricCurve",
+                [
+                    values.length > 1 ? `[${values.join(", ")}]` : values[0]!,
+                    variable,
+                    min,
+                    max,
+                ].map(literal),
             );
         },
         // Of a point on a path, or of a slider.
@@ -7330,12 +7352,14 @@ export function translateGgb(
             (part.match(LABEL_WORDS) ?? []).some(
                 (word) => word === "ί" || is(word, POINT_KINDS),
             );
-        // An item of a list of points is a point.
+        // An item of a list of points is a point, as a parametric curve's
+        // value.
         for (let match; (match = INNERMOST.exec(rest));)
             rest = `${rest.slice(0, match.index)}${
                 (!match[1] && (/[,;]/.test(match[2]) || point(match[2]))) ||
                 (match[1]?.trim() === "Element" &&
-                    pointLists.has(match[2].split(",")[0].trim()))
+                    pointLists.has(match[2].split(",")[0].trim())) ||
+                parametrics.has(match[1]?.trim())
                     ? "⊙"
                     : "0"
             }${rest.slice(match.index + match[0].length)}`;

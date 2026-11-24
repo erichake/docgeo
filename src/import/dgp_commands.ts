@@ -58,6 +58,10 @@ import {
     type curve_object,
     type CurveBound,
 } from "../objects/curve_object";
+import {
+    createParametricCurve,
+    type parametric_curve_object,
+} from "../objects/parametric_curve_object";
 import { createButton, type button_object } from "../objects/button_object";
 import { createEvent, runInits } from "../objects/event_object";
 import { createCylinderIntersection } from "../objects/cylinder_intersection_object";
@@ -162,6 +166,7 @@ import {
 import { createVector } from "../objects/vector_object";
 import type { Vec2, Vec3 } from "../vec";
 import {
+    FormulaLexer,
     blocklySource,
     evaluateFormula,
     formulaIdentifiers,
@@ -182,6 +187,7 @@ import {
 import {
     expressionContent,
     parseVectorLiteral,
+    FUNCTION_VARIABLES,
     STYLE_NUMBER,
     type ExpressionContent,
 } from "./dgp_expression";
@@ -257,6 +263,10 @@ interface CommandContext {
     // (see SetCoords' execute) and can keep changing afterward (e.g. on
     // window resize).
     labelOrigin: Vec2;
+    // DGPad's parametric curves, and the points on them, whose parameter is
+    // the rank of one of their 1000 samples.
+    curves: Set<construction_object>;
+    sampled: point_on_object[];
 }
 
 interface CommandDefinition {
@@ -388,6 +398,88 @@ function functionReferences(
     const names = formulaIdentifiers(formulaNode);
     functionVariables.forEach((name) => names.delete(name));
     return names;
+}
+
+// A curve's variable, as DGPad's: the first of x, y, z and t in its formula,
+// an object's name never being one.
+function curveVariable(
+    node: FormulaNode,
+    objects: { has(name: string): boolean },
+): string {
+    const names = formulaIdentifiers(node);
+    return (
+        FUNCTION_VARIABLES.find(
+            (name) => names.has(name) && !objects.has(name),
+        ) ?? "x"
+    );
+}
+
+function renameVariable(source: string, from: string, to: string): string {
+    const lexer = new FormulaLexer(source);
+    let text = "";
+    let end = 0;
+    for (let token = lexer.next(); token.type !== "eof"; token = lexer.next())
+        if (token.type === "identifier" && token.value === from) {
+            text += source.slice(end, lexer.index - from.length) + to;
+            end = lexer.index;
+        }
+    return text + source.slice(end);
+}
+
+function curveFormula(
+    source: string,
+    variables: string[],
+    context: CommandContext,
+): ExpressionFormula {
+    const node = parseFormula(source);
+    return {
+        node,
+        source,
+        variables,
+        refs: formulaRefs(
+            functionReferences(node, variables),
+            context.variables,
+        ),
+        vec3: context.is3D,
+    };
+}
+
+const curveBound = (source: string, context: CommandContext): CurveBound =>
+    source === ""
+        ? null
+        : STYLE_NUMBER.test(source)
+          ? Number(source)
+          : curveFormula(source, [], context);
+
+// Whether the formula's value is a point, its curve a parametric one, which
+// the figure, not computed yet, can't tell by its value.
+function givesPoint(
+    node: FormulaNode,
+    objects: ReadonlyMap<string, construction_object>,
+): boolean {
+    switch (node.kind) {
+        case "vector":
+            return true;
+        case "identifier":
+            return objects.get(node.name) instanceof point_object;
+        case "userCall": {
+            const formula = (
+                objects.get(node.name) as
+                    { formula?: ExpressionFormula | null } | undefined
+            )?.formula;
+            return !!formula && givesPoint(formula.node, formula.refs);
+        }
+        case "unary":
+            return givesPoint(node.operand, objects);
+        case "binary":
+            return (
+                givesPoint(node.left, objects) ||
+                givesPoint(node.right, objects)
+            );
+        case "conditional":
+            return givesPoint(node.then, objects);
+    }
+    return false;
 }
 
 // The objects a formula reads by name: those with a value (see
@@ -1855,6 +1947,7 @@ const COMMANDS = new Map<string, CommandDefinition>([
                 );
                 if (support instanceof circle3pts_object && support.space)
                     point.dgpadSample = alpha as number;
+                if (context.curves.has(support)) context.sampled.push(point);
                 return point;
             },
         },
@@ -3346,6 +3439,44 @@ const COMMANDS = new Map<string, CommandDefinition>([
         },
     ],
     [
+        // DocGeo's: GeoGebra's CurveCartesian, a formula of a variable
+        // whose value is a point, between two bounds.
+        "ParametricCurve",
+        {
+            parameters: [string, string, string, string, string],
+            result: "curve",
+            validate: (args, lineNumber, variables) => {
+                const [source, variable, ...bounds] = args
+                    .slice(1)
+                    .map(literalString);
+                [source, ...bounds].forEach((text, index) => {
+                    const node = tryParseFormula(text);
+                    if (!node)
+                        throw new Error(
+                            `Invalid DGP curve at line ${lineNumber}`,
+                        );
+                    validateReferences(
+                        functionReferences(node, index ? [] : [variable]),
+                        variables,
+                        lineNumber,
+                    );
+                });
+            },
+            execute: (context, args) => {
+                const [name, source, variable, ...bounds] = args as string[];
+                return createParametricCurve(
+                    context.construction,
+                    name,
+                    curveFormula(source, [variable], context),
+                    ...(bounds.map((bound) => curveBound(bound, context)) as [
+                        CurveBound,
+                        CurveBound,
+                    ]),
+                );
+            },
+        },
+    ],
+    [
         // DocGeo's: where a formula of x and y holds, GeoGebra's
         // inequality of two variables.
         "Region",
@@ -3484,7 +3615,9 @@ const COMMANDS = new Map<string, CommandDefinition>([
                     );
                 }
                 validateReferences(
-                    functionReferences(formulaNode, ["x"]),
+                    functionReferences(formulaNode, [
+                        curveVariable(formulaNode, variables),
+                    ]),
                     variables,
                     lineNumber,
                 );
@@ -3492,40 +3625,34 @@ const COMMANDS = new Map<string, CommandDefinition>([
             execute: (context, args) => {
                 const min = args[1] as string;
                 const max = args[2] as string;
-                const source = args[3] as string;
-                const node = parseFormula(source);
-                const formula: ExpressionFormula = {
-                    node,
-                    source,
-                    variables: ["x"],
-                    refs: formulaRefs(
-                        functionReferences(node, ["x"]),
-                        context.variables,
-                    ),
-                    vec3: context.is3D,
-                };
-                const bound = (source: string): CurveBound => {
-                    if (source === "") return null;
-                    if (STYLE_NUMBER.test(source)) return Number(source);
-                    const node = parseFormula(source);
-                    return {
-                        node,
-                        source,
-                        variables: [],
-                        refs: formulaRefs(
-                            formulaIdentifiers(node),
-                            context.variables,
-                        ),
-                        vec3: context.is3D,
-                    };
-                };
-                return createCurve(
-                    context.construction,
-                    args[0] as string,
+                const typed = args[3] as string;
+                const read = parseFormula(typed);
+                const parametric = givesPoint(read, context.variables);
+                const typedVariable = curveVariable(read, context.variables);
+                // y = f(x) is of x.
+                const variable = parametric ? typedVariable : "x";
+                const source = renameVariable(typed, typedVariable, variable);
+                const formula = curveFormula(source, [variable], context);
+                const bound = (source: string) => curveBound(source, context);
+                const name = args[0] as string;
+                const { construction } = context;
+                if (!parametric)
+                    return createCurve(
+                        construction,
+                        name,
+                        formula,
+                        bound(min),
+                        bound(max),
+                    );
+                const curve = createParametricCurve(
+                    construction,
+                    name,
                     formula,
-                    bound(min),
-                    bound(max),
+                    bound(min) ?? 0,
+                    bound(max) ?? 1,
                 );
+                context.curves.add(curve);
+                return curve;
             },
         },
     ],
@@ -4537,6 +4664,8 @@ function executeCalls(
         is3D: is3D ?? false,
         origin3DAssigned: is3D ?? false,
         labelOrigin: [0, 0],
+        curves: new Set(),
+        sampled: [],
     };
 
     c.beginBatch();
@@ -4579,6 +4708,11 @@ function executeCalls(
     }
     if (context.gridChanged) c.views.forEach(({ grid }) => grid.createSVG());
     c.endBatch();
+    context.sampled.forEach((point) => {
+        const { min, max } = point.support as parametric_curve_object;
+        point.alpha = min + ((point.alpha as number) / 1000) * (max - min);
+        c.invalidateGeometry(point);
+    });
     runInits(c);
     if (context.projectionChanged) c.invalidateProjection();
     return { variables: context.variables, unsupported };
