@@ -146,6 +146,8 @@
                 La variable v es x, y, z o t, por defecto la primera que lee la
                 expresión. Una función de la figura se escribe por su nombre:
                 <code>g(x) = Derivada(f)</code>.
+                <code>g = Derivada(f)</code> también la define en la
+                Construcción, y <code>g := Derivada(f)</code> en la vista CAS.
             </p>
             <ul>
                 <li>
@@ -463,12 +465,37 @@
                 Como en GeoGebra, es la ecuación entera, con todas sus ramas, y
                 no solo la parte recorrida: <code>EcuaciónLugar</code> de un
                 punto que recorre un segmento da la recta. Mientras se espera a
-                Giac, o para una construcción que no traduce (macros,
-                bisectrices, circunferencia inscrita, deslizador como motor,
-                espacio), es el lugar recorrido de
+                Giac, o para una construcción que no traduce (bisectrices,
+                circunferencia inscrita, puntos dados por una fórmula,
+                deslizador como motor, espacio), es el lugar recorrido de
                 <a href="commandes.html">LugarGeométrico</a>.
             </p>
-
+            <p>
+                Ejemplos: con dos puntos O y A, la cardioide, lugar de los pies
+                de las perpendiculares trazadas desde A a las tangentes de la
+                circunferencia:
+            </p>
+            <ol>
+                <li><code>c = Circunferencia(O, A)</code></li>
+                <li><code>M = Punto(c, 1)</code></li>
+                <li>
+                    <code
+                        >C = Intersección(Paralela(A, Recta(O, M)),
+                        Perpendicular(M, Recta(O, M)))</code
+                    >
+                </li>
+                <li><code>f = EcuaciónLugar(C, M)</code></li>
+            </ol>
+            <p>
+                y, con tres puntos A, B y C, la deltoide, envolvente de las
+                rectas de Simson, con la
+                <a href="macros.html#bibliotheque">macro</a>
+                <code>RectaSimson</code>:
+            </p>
+            <ol>
+                <li><code>c, P, s = RectaSimson(A, B, C)</code></li>
+                <li><code>h = Envolvente(s, P)</code></li>
+            </ol>
             <h2 id="prouver">Demostrar</h2>
             <p>
                 Seis predicados, cuyos argumentos son nombres de objetos, dicen

@@ -140,6 +140,32 @@
                     construction.
                 </li>
             </ul>
+            <h2 id="suites-lieux">Suites et lieux</h2>
+            <ul>
+                <li>
+                    <code>Séquence(DroiteSimson(A, B, (n, 1)), n, 1, 5)</code>
+                    répète la macro dans une
+                    <a href="expressions.html#suites">suite</a>. Si elle a
+                    plusieurs finaux, c’est le premier ;
+                    <code
+                        >Séquence(Élément(DroiteSimson(A, B, (n, 1)), 3), n, 1,
+                        5)</code
+                    >
+                    prend le troisième, et
+                    <code
+                        >c, _, s = Séquence(DroiteSimson(A, B, (n, 1)), n, 1,
+                        5)</code
+                    >
+                    crée une suite par final nommé.
+                </li>
+                <li>
+                    Un final qui est un point sur objet peut être le point
+                    mobile d’un lieu : après
+                    <code>c, P, s = DroiteSimson(A, B, C)</code>,
+                    <code>Enveloppe(s, P)</code> est la deltoïde, enveloppe des
+                    droites de Simson.
+                </li>
+            </ul>
             <h2 id="ouvrir-la-boite">Ouvrir la boîte</h2>
             <ul>
                 <li>

@@ -140,6 +140,32 @@
                     construcción.
                 </li>
             </ul>
+            <h2 id="suites-lieux">Secuencias y lugares</h2>
+            <ul>
+                <li>
+                    <code>Secuencia(RectaSimson(A, B, (n, 1)), n, 1, 5)</code>
+                    repite la macro en una
+                    <a href="expressions.html#suites">secuencia</a>. Si tiene
+                    varios finales, se toma el primero;
+                    <code
+                        >Secuencia(Elemento(RectaSimson(A, B, (n, 1)), 3), n, 1,
+                        5)</code
+                    >
+                    toma el tercero, y
+                    <code
+                        >c, _, s = Secuencia(RectaSimson(A, B, (n, 1)), n, 1,
+                        5)</code
+                    >
+                    crea una secuencia por cada final nombrado.
+                </li>
+                <li>
+                    Un final que es un punto sobre un objeto puede ser el punto
+                    móvil de un lugar: tras
+                    <code>c, P, s = RectaSimson(A, B, C)</code>,
+                    <code>Envolvente(s, P)</code> es la deltoide, envolvente de
+                    las rectas de Simson.
+                </li>
+            </ul>
             <h2 id="ouvrir-la-boite">Abrir la caja</h2>
             <ul>
                 <li>

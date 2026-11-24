@@ -145,6 +145,8 @@
                 La variabile v è x, y, z o t, per impostazione predefinita la
                 prima che l’espressione legge. Una funzione della figura si
                 scrive con il suo nome: <code>g(x) = Derivata(f)</code>.
+                <code>g = Derivata(f)</code> la definisce anche nella
+                Costruzione, e <code>g := Derivata(f)</code> nella vista CAS.
             </p>
             <ul>
                 <li>
@@ -457,11 +459,35 @@
                 Come in GeoGebra, è l’equazione intera, con tutti i suoi rami, e
                 non solo la parte percorsa: <code>EquazioneLuogo</code> di un
                 punto che percorre un segmento dà la retta. In attesa di Giac, o
-                per una costruzione che non traduce (macro, bisettrici,
-                circonferenza inscritta, cursore come motore, spazio), è il
-                luogo percorso di <a href="commandes.html">Luogo</a>.
+                per una costruzione che non traduce (bisettrici, circonferenza
+                inscritta, punti dati da una formula, cursore come motore,
+                spazio), è il luogo percorso di
+                <a href="commandes.html">Luogo</a>.
             </p>
-
+            <p>
+                Esempi: con due punti O e A, la cardioide, luogo dei piedi delle
+                perpendicolari condotte da A alle tangenti della circonferenza:
+            </p>
+            <ol>
+                <li><code>c = Circonferenza(O, A)</code></li>
+                <li><code>M = Punto(c, 1)</code></li>
+                <li>
+                    <code
+                        >C = Intersezione(Parallela(A, Retta(O, M)),
+                        Perpendicolare(M, Retta(O, M)))</code
+                    >
+                </li>
+                <li><code>f = EquazioneLuogo(C, M)</code></li>
+            </ol>
+            <p>
+                e, con tre punti A, B e C, la deltoide, inviluppo delle rette di
+                Simson, con la <a href="macros.html#bibliotheque">macro</a>
+                <code>RettaSimson</code>:
+            </p>
+            <ol>
+                <li><code>c, P, s = RettaSimson(A, B, C)</code></li>
+                <li><code>h = Inviluppo(s, P)</code></li>
+            </ol>
             <h2 id="prouver">Dimostrare</h2>
             <p>
                 Sei predicati, i cui argomenti sono nomi di oggetti, dicono se

@@ -206,6 +206,16 @@
                 <code>Circunferencia(O, r, u)</code>.
             </p>
             <p>
+                El elemento también puede ser lo que construye otro comando, o
+                una <a href="macros.html#suites-lieux">macro</a>, cuyos
+                argumentos leen la variable:
+                <code>Secuencia(Ortocentro((n, 0), B, C), n, 1, 5)</code>,
+                <code>Secuencia(Perpendicular((n, 1), d), n, 1, 5)</code>. Es
+                entonces un punto, un número, un segmento, una recta, una
+                semirrecta, una circunferencia, un arco, una cónica o un
+                polígono.
+            </p>
+            <p>
                 Una secuencia puede contener otra, cuyos límites leen la
                 variable de la primera:
                 <code>Secuencia(Secuencia((i, j), j, 1, i), i, 1, 4)</code>. En

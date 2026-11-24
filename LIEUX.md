@@ -1,8 +1,9 @@
 # Lieux, enveloppes et macros — mémo de chantier
 
 Ouvert le 2026-11-24, à partir des remarques d'un utilisateur sur
-`EquationLieu`, `Enveloppe` et les macros. Étapes 1 à 4
-faites.
+`EquationLieu`, `Enveloppe` et les macros. Étapes 1 à 8 faites :
+chantier terminé le 2026-11-24, hors validation par l'auteur de la
+conception de l'étape 6.
 
 Il emploie ces commandes correctement : les défauts viennent de DocGeo.
 
@@ -153,7 +154,7 @@ la bibliothèque), `j = Lieu(s, P)`, `h = Enveloppe(s, P)`.
       cocher ici quand `Courbe((1 + cos(t); t), t, 0, 2π)` fonctionne (point
       polaire `(r; θ)`, en plus du couple).
 
-- [ ] **6. Macros dans les séquences.** Demande de l'utilisateur, jugée
+- [x] **6. Macros dans les séquences.** Demande de l'utilisateur, jugée
       importante. `Séquence(Orthocentre((n, 0), B, C), n, 1, 5)` est refusé
       (« Écriture incomprise ») : une séquence (`Seq`,
       `src/objects/sequence_object.ts`, `sequence` de `src/editor/figure.ts`)
@@ -172,7 +173,7 @@ la bibliothèque), `j = Lieu(s, P)`, `h = Enveloppe(s, P)`.
       - les commandes intégrées sans équivalent dans les séquences
         (`Orthocentre` en est une) relèvent-elles du même mécanisme ?
 
-- [ ] **7. Traduire les macros pour Giac** (`locus_equation.ts`). Un final
+- [x] **7. Traduire les macros pour Giac** (`locus_equation.ts`). Un final
       d'application se construit depuis le corps de sa méthode, initiaux
       traduits comme des objets de la figure (doublures : `standIns`,
       `initialSlots`, `local` de `macro_object`), y compris quand le pilote
@@ -182,7 +183,7 @@ la bibliothèque), `j = Lieu(s, P)`, `h = Enveloppe(s, P)`.
       l'utilisateur veut explorer ; leurs droites brisées, qui ne sont pas
       algébriques, resteront hors de portée de Giac : le lui dire.
 
-- [ ] **8. Manuel** — seulement quand l'auteur le dit (12 langues). À
+- [x] **8. Manuel** — seulement quand l'auteur le dit (12 langues). À
       couvrir : dans la vue CAS, `g := Dérivée(f)` définit la fonction
       `g(x)`, et de même `g = Dérivée(f)` dans la Construction (commit
       `d6612ab9`) ; exemples de la cardioïde et de la deltoïde pour
@@ -316,3 +317,83 @@ deux des initiaux ne trace rien (hors chantier) ; `Prove` sur des finals
 (étape 7). Poids : moteur 396 301 → 396 519 octets ; `locus_equation-*`
 6 436 → 6 446. Suite complète : navigateur 1628 sur 1628, unitaires 310 sur
 310, `tsc`.
+
+**Étape 6 — 2026-11-24.** Faite en l'absence de l'auteur, qui a demandé de
+finir le chantier sans s'arrêter : **la conception ci-dessous a été arrêtée
+sans lui, elle reste à valider.** Revue à la capture dans l'éditeur et dans
+le lecteur compilé (Simson, orthocentres, droites hyperboliques,
+demi-droites, secteurs).
+- **Même mécanisme pour les macros et les commandes** : une suite répète un
+  objet écrit dans sa définition, dont les arguments lisent la variable
+  (`Séquence(Orthocentre((n, 0), B, C), n, 1, 5)`,
+  `Séquence(DroiteH(Hz, A, (n, 1)), n, 0, 3)`), à toute profondeur
+  (`Cercle(MaMacro(A, n), 1)`). Les suites de formules sont inchangées ;
+  `Cercle(O, P)` par un point, qui ne dessinait rien, est un tel objet.
+- **Initiaux** : objets de la figure, points écrits avec n, commandes et
+  macros imbriquées, éléments d'une liste (`Élément(L, n)`), nombres
+  (formules de n, pour un initial nombre).
+- **Finals** : un par suite. `Élément(Macro(…), k)` dit lequel ; sans lui,
+  le premier. `c, _, s = Séquence(Macro(…), n, 1, 5)` crée une suite par
+  final nommé, chacune sur sa ligne.
+- **Natures** : point, nombre, angle, segment, droite, cercle, conique,
+  polygone, et deux nouvelles, demi-droite et arc ou secteur. Le reste
+  (sphère, plan, courbe, lieu, texte) est refusé à la saisie.
+- **Calcul** : un seul exemplaire privé de l'objet, recalculé à chaque
+  terme ; 10 000 termes au plus. 100 droites de Simson : 0,7 ms par
+  glissement.
+- **Intersections** : chaque terme repart de la branche enregistrée, sans
+  mémoire des termes précédents ; la figure enregistrée ne dépend donc pas
+  de ce qui a été glissé.
+- **Format** : nature `object` de `Seq`, référence `["var", nom]`, `Mac`,
+  `Out` et `Ex` permis dans l'objet répété (`DGO.md`, note 22). Les macros
+  ainsi appliquées suivent dans les bibliothèques (`mapApplied`).
+- **Tests** : `sequences` (nouveau fichier, 7 tests).
+
+Restent : l'image d'un objet (autre qu'un point) par une macro de
+transformation n'est pas répétée ; un vecteur est dessiné comme un segment,
+sans flèche. Pas d'exception à ajouter dans `AGENTS.md` (celles de l'éditeur
+et des macros suffisent). Poids : moteur 400 361 (après les courbes
+paramétrées) → 403 061 octets (+2,7 Ko ; le budget n'avait pas été fixé) ;
+éditeur `main-*` 347,8 → 351,2 Ko. Suite complète : navigateur 1662 sur
+1662, unitaires 310 sur 310, `tsc`.
+
+**Étape 7 — 2026-11-24.** `Enveloppe(s, P)` de la macro DroiteSimson donne
+la deltoïde entière, la même équation que la construction sans macro ;
+revue à la capture.
+- **Finals** construits depuis le corps de leur méthode, macros emboîtées
+  comprises : une doublure d'un initial est l'objet de la figure qu'elle
+  double (`real`), et ce qui bouge avec le pilote est trouvé par les
+  arguments de chaque objet (`moves`), à travers les applications. Seul ce
+  que lit l'objet tracé est construit.
+- **Pilote** final d'une macro, ou initial d'une ou de plusieurs
+  applications. Un lieu dans le corps d'une macro se traduit comme avant.
+- **`Prove`** : mêmes finals. Un nombre tapé comme initial (`1/2`) est une
+  constante, un curseur non.
+- **Requêtes** des figures sans macro inchangées, texte compris (comparées à
+  l'ancien code sur 8 lieux et les points de 3 figures) : les réponses
+  enregistrées sont relues.
+- **Corrigé en chemin** : depuis l'étape 4, un objet écrit dans la ligne
+  (`EquationLieu(Milieu(A, M), M)`) était refusé comme ne dépendant pas du
+  point mobile.
+- **Tests** : `cas_locus` (Simson par deux macros et sans macro, macro
+  emboîtée, objet écrit dans la ligne), `cas_prove` (médianes par macro,
+  initial nombre), `macros`.
+
+Restent hors de portée de Giac : les macros dont le corps emploie des
+formules (points `Fp`), la plupart de celles de la bibliothèque
+(hyperboliques comprises), des arcs ou des bissectrices ; c'est alors le lieu
+balayé. À dire à l'utilisateur pour Moulton et Hilbert. Poids : moteur
+403 061 octets, inchangé ; `locus_equation-*` 6 446 → 6 886.
+
+**Étape 8 — 2026-11-24.** Manuel, 12 langues (l'auteur ayant demandé de
+finir tout le chantier) : `expressions.html` (suites de commandes et de
+macros), `commandes.html` (`Séquence`), `macros.html` (section « Suites et
+lieux », `#suites-lieux`), `calcul-formel.html` (`g = Dérivée(f)` et
+`g := Dérivée(f)`, cardioïde, deltoïde, ce que Giac ne traduit pas). Les
+exemples ont été tapés tels quels dans l'éditeur, dans chaque langue, sauf
+`g = …` (tapé en français) et `g := …` (que couvre `cas_editor`). `npm run manual -- check` sans
+remarque ; aucune capture refaite. Les traductions n'ont pas été relues par
+un locuteur.
+
+Suite complète à la fin du chantier : navigateur 1664 sur 1664, unitaires 310 sur 310,
+`tsc`.

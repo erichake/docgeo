@@ -203,6 +203,15 @@
                 to its plane: <code>Circle(O, r, u)</code>.
             </p>
             <p>
+                The item can also be what another command, or a
+                <a href="macros.html#suites-lieux">macro</a>, builds, its
+                arguments reading the variable:
+                <code>Sequence(Orthocenter((n, 0), B, C), n, 1, 5)</code>,
+                <code>Sequence(Perpendicular((n, 1), d), n, 1, 5)</code>. It is
+                then a point, a number, a segment, a line, a ray, a circle, an
+                arc, a conic or a polygon.
+            </p>
+            <p>
                 A sequence can contain another, whose bounds read the first
                 one’s variable:
                 <code>Sequence(Sequence((i, j), j, 1, i), i, 1, 4)</code>. In a

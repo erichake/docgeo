@@ -147,6 +147,9 @@
                 The variable v is x, y, z or t, by default the first one the
                 expression reads. A function of the figure is written by its
                 name: <code>g(x) = Derivative(f)</code>.
+                <code>g = Derivative(f)</code> also defines it in the
+                Construction, and <code>g := Derivative(f)</code> in the CAS
+                view.
             </p>
             <ul>
                 <li>
@@ -449,11 +452,35 @@
                 As in GeoGebra, it is the whole equation, all its branches, not
                 only the part run through: <code>LocusEquation</code> of a point
                 moving along a segment gives the line. While waiting for Giac,
-                or for a construction it doesn’t translate (macros, angle
-                bisectors, incircle, slider as driver, space), it is the locus
-                run through of <a href="commandes.html">Locus</a>.
+                or for a construction it doesn’t translate (angle bisectors,
+                incircle, points given by a formula, slider as driver, space),
+                it is the locus run through of
+                <a href="commandes.html">Locus</a>.
             </p>
-
+            <p>
+                Examples: with two points O and A, the cardioid, the locus of
+                the feet of the perpendiculars from A to the circle’s tangents:
+            </p>
+            <ol>
+                <li><code>c = Circle(O, A)</code></li>
+                <li><code>M = Point(c, 1)</code></li>
+                <li>
+                    <code
+                        >C = Intersection(Parallel(A, Line(O, M)),
+                        Perpendicular(M, Line(O, M)))</code
+                    >
+                </li>
+                <li><code>f = LocusEquation(C, M)</code></li>
+            </ol>
+            <p>
+                and, with three points A, B and C, the deltoid, the envelope of
+                Simson’s lines, by the <code>SimsonLine</code>
+                <a href="macros.html#bibliotheque">macro</a>:
+            </p>
+            <ol>
+                <li><code>c, P, s = SimsonLine(A, B, C)</code></li>
+                <li><code>h = Envelope(s, P)</code></li>
+            </ol>
             <h2 id="prouver">Proving</h2>
             <p>
                 Six predicates, each argument being the name of an object, tell

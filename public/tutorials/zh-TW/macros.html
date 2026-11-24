@@ -99,6 +99,28 @@
                 </li>
                 <li>在作圖中，初始物件必須位於套用之前。</li>
             </ul>
+            <h2 id="suites-lieux">序列與軌跡</h2>
+            <ul>
+                <li>
+                    <code>序列(西姆松線(A, B, (n, 1)), n, 1, 5)</code> 在<a
+                        href="expressions.html#suites"
+                        >序列</a
+                    >中重複該巨集。如果巨集有多個最終物件，則取第一個；<code
+                        >序列(元素(西姆松線(A, B, (n, 1)), 3), n, 1, 5)</code
+                    >
+                    取第三個，<code
+                        >c, _, s = 序列(西姆松線(A, B, (n, 1)), n, 1, 5)</code
+                    >
+                    為每個命名的最終物件建立一個序列。
+                </li>
+                <li>
+                    如果某個最終物件是物件上的點，它可以作為軌跡的動點：在
+                    <code>c, P, s = 西姆松線(A, B, C)</code> 之後，<code
+                        >包絡(s, P)</code
+                    >
+                    就是三尖瓣線，即西姆松線的包絡。
+                </li>
+            </ul>
             <h2 id="ouvrir-la-boite">打開盒子</h2>
             <ul>
                 <li>

@@ -136,6 +136,32 @@
                     construction.
                 </li>
             </ul>
+            <h2 id="suites-lieux">Sequences and loci</h2>
+            <ul>
+                <li>
+                    <code>Sequence(SimsonLine(A, B, (n, 1)), n, 1, 5)</code>
+                    repeats the macro in a
+                    <a href="expressions.html#suites">sequence</a>. If it has
+                    several finals, the first one is taken;
+                    <code
+                        >Sequence(Element(SimsonLine(A, B, (n, 1)), 3), n, 1,
+                        5)</code
+                    >
+                    takes the third one, and
+                    <code
+                        >c, _, s = Sequence(SimsonLine(A, B, (n, 1)), n, 1,
+                        5)</code
+                    >
+                    creates a sequence for each final named.
+                </li>
+                <li>
+                    A final that is a point on an object can be the moving point
+                    of a locus: after
+                    <code>c, P, s = SimsonLine(A, B, C)</code>,
+                    <code>Envelope(s, P)</code> is the deltoid, the envelope of
+                    Simson’s lines.
+                </li>
+            </ul>
             <h2 id="ouvrir-la-boite">Open the box</h2>
             <ul>
                 <li>

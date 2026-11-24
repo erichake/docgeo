@@ -136,6 +136,32 @@
                 </li>
                 <li>Os iniciais devem preceder a aplicação na construção.</li>
             </ul>
+            <h2 id="suites-lieux">Sequências e lugares</h2>
+            <ul>
+                <li>
+                    <code>Sequência(RetaSimson(A, B, (n, 1)), n, 1, 5)</code>
+                    repete a macro numa
+                    <a href="expressions.html#suites">sequência</a>. Se ela tem
+                    vários finais, é o primeiro;
+                    <code
+                        >Sequência(Elemento(RetaSimson(A, B, (n, 1)), 3), n, 1,
+                        5)</code
+                    >
+                    toma o terceiro, e
+                    <code
+                        >c, _, s = Sequência(RetaSimson(A, B, (n, 1)), n, 1,
+                        5)</code
+                    >
+                    cria uma sequência para cada final nomeado.
+                </li>
+                <li>
+                    Um final que é um ponto sobre um objeto pode ser o ponto
+                    móvel de um lugar: depois de
+                    <code>c, P, s = RetaSimson(A, B, C)</code>,
+                    <code>Envelope(s, P)</code> é a deltoide, envoltória das
+                    retas de Simson.
+                </li>
+            </ul>
             <h2 id="ouvrir-la-boite">Abrir a caixa</h2>
             <ul>
                 <li>

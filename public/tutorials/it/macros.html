@@ -142,6 +142,32 @@
                     costruzione.
                 </li>
             </ul>
+            <h2 id="suites-lieux">Successioni e luoghi</h2>
+            <ul>
+                <li>
+                    <code>Successione(RettaSimson(A, B, (n, 1)), n, 1, 5)</code>
+                    ripete la macro in una
+                    <a href="expressions.html#suites">successione</a>. Se ha più
+                    finali, si prende il primo;
+                    <code
+                        >Successione(Elemento(RettaSimson(A, B, (n, 1)), 3), n,
+                        1, 5)</code
+                    >
+                    prende il terzo, e
+                    <code
+                        >c, _, s = Successione(RettaSimson(A, B, (n, 1)), n, 1,
+                        5)</code
+                    >
+                    crea una successione per ogni finale nominato.
+                </li>
+                <li>
+                    Un finale che è un punto su oggetto può essere il punto
+                    mobile di un luogo: dopo
+                    <code>c, P, s = RettaSimson(A, B, C)</code>,
+                    <code>Inviluppo(s, P)</code> è la deltoide, inviluppo delle
+                    rette di Simson.
+                </li>
+            </ul>
             <h2 id="ouvrir-la-boite">Apri la scatola</h2>
             <ul>
                 <li>

@@ -147,6 +147,31 @@
                     staan.
                 </li>
             </ul>
+            <h2 id="suites-lieux">Rijen en meetkundige plaatsen</h2>
+            <ul>
+                <li>
+                    <code>Rij(SimsonLijn(A, B, (n, 1)), n, 1, 5)</code> herhaalt
+                    de macro in een <a href="expressions.html#suites">rij</a>.
+                    Heeft ze meerdere eindobjecten, dan wordt het eerste
+                    genomen;
+                    <code
+                        >Rij(Element(SimsonLijn(A, B, (n, 1)), 3), n, 1,
+                        5)</code
+                    >
+                    neemt het derde, en
+                    <code
+                        >c, _, s = Rij(SimsonLijn(A, B, (n, 1)), n, 1, 5)</code
+                    >
+                    maakt een rij voor elk benoemd eindobject.
+                </li>
+                <li>
+                    Een eindobject dat een punt op een object is, kan het
+                    bewegende punt van een meetkundige plaats zijn: na
+                    <code>c, P, s = SimsonLijn(A, B, C)</code> is
+                    <code>OmhullendeVergelijking(s, P)</code> de deltoïde, de
+                    omhullende van de rechten van Simson.
+                </li>
+            </ul>
             <h2 id="ouvrir-la-boite">Doos openen</h2>
             <ul>
                 <li>

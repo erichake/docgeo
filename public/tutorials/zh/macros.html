@@ -98,6 +98,28 @@
                 </li>
                 <li>在作图中，初始对象必须位于应用之前。</li>
             </ul>
+            <h2 id="suites-lieux">序列与轨迹</h2>
+            <ul>
+                <li>
+                    <code>序列(西姆松线(A, B, (n, 1)), n, 1, 5)</code> 在<a
+                        href="expressions.html#suites"
+                        >序列</a
+                    >中重复该宏。如果宏有多个最终对象，则取第一个；<code
+                        >序列(元素(西姆松线(A, B, (n, 1)), 3), n, 1, 5)</code
+                    >
+                    取第三个，<code
+                        >c, _, s = 序列(西姆松线(A, B, (n, 1)), n, 1, 5)</code
+                    >
+                    为每个命名的最终对象创建一个序列。
+                </li>
+                <li>
+                    如果某个最终对象是对象上的点，它可以作为轨迹的动点：在
+                    <code>c, P, s = 西姆松线(A, B, C)</code> 之后，<code
+                        >包络(s, P)</code
+                    >
+                    就是三尖瓣线，即西姆松线的包络。
+                </li>
+            </ul>
             <h2 id="ouvrir-la-boite">打开盒子</h2>
             <ul>
                 <li>

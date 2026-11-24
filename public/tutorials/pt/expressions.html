@@ -204,6 +204,15 @@
                 ao seu plano: <code>Círculo(O, r, u)</code>.
             </p>
             <p>
+                O elemento também pode ser o que outro comando, ou uma
+                <a href="macros.html#suites-lieux">macro</a>, constrói, com
+                argumentos que leem a variável:
+                <code>Sequência(Ortocentro((n, 0), B, C), n, 1, 5)</code>,
+                <code>Sequência(Perpendicular((n, 1), d), n, 1, 5)</code>. É
+                então um ponto, um número, um segmento, uma reta, uma semirreta,
+                um círculo, um arco, uma cônica ou um polígono.
+            </p>
+            <p>
                 Uma sequência pode conter outra, cujos limites leem a variável
                 da primeira:
                 <code>Sequência(Sequência((i, j), j, 1, i), i, 1, 4)</code>.

@@ -147,6 +147,8 @@
                 A variável v é x, y, z ou t, por padrão a primeira que a
                 expressão lê. Uma função da figura escreve-se pelo nome:
                 <code>g(x) = Derivada(f)</code>.
+                <code>g = Derivada(f)</code> também a define na Construção, e
+                <code>g := Derivada(f)</code> na vista CAS.
             </p>
             <ul>
                 <li>
@@ -455,11 +457,35 @@
                 e não só a parte percorrida:
                 <code>EquaçãoDoLugarGeométrico</code> de um ponto que percorre
                 um segmento dá a reta. Enquanto se espera o Giac, ou para uma
-                construção que ele não traduz (macros, bissetrizes, círculo
-                inscrito, controle deslizante como motor, espaço), é o lugar
-                percorrido de <a href="commandes.html">LugarGeométrico</a>.
+                construção que ele não traduz (bissetrizes, círculo inscrito,
+                pontos dados por uma fórmula, controle deslizante como motor,
+                espaço), é o lugar percorrido de
+                <a href="commandes.html">LugarGeométrico</a>.
             </p>
-
+            <p>
+                Exemplos: com dois pontos O e A, a cardioide, lugar dos pés das
+                perpendiculares traçadas de A às tangentes do círculo:
+            </p>
+            <ol>
+                <li><code>c = Círculo(O, A)</code></li>
+                <li><code>M = Ponto(c, 1)</code></li>
+                <li>
+                    <code
+                        >C = Interseção(Paralela(A, Reta(O, M)),
+                        Perpendicular(M, Reta(O, M)))</code
+                    >
+                </li>
+                <li><code>f = EquaçãoDoLugarGeométrico(C, M)</code></li>
+            </ol>
+            <p>
+                e, com três pontos A, B e C, a deltoide, envoltória das retas de
+                Simson, com a <a href="macros.html#bibliotheque">macro</a>
+                <code>RetaSimson</code>:
+            </p>
+            <ol>
+                <li><code>c, P, s = RetaSimson(A, B, C)</code></li>
+                <li><code>h = Envelope(s, P)</code></li>
+            </ol>
             <h2 id="prouver">Provar</h2>
             <p>
                 Seis predicados, cujos argumentos são nomes de objetos, dizem se

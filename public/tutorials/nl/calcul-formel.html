@@ -148,6 +148,9 @@
                 De variabele v is x, y, z of t, standaard de eerste die de
                 uitdrukking leest. Een functie van de figuur schrijf je met haar
                 naam: <code>g(x) = Afgeleide(f)</code>.
+                <code>g = Afgeleide(f)</code> definieert ze ook in de
+                Constructie, en <code>g := Afgeleide(f)</code> in de
+                CAS-weergave.
             </p>
             <ul>
                 <li>
@@ -472,12 +475,37 @@
                 takken, en niet alleen het doorlopen deel:
                 <code>VergelijkingMP</code> van een punt dat een lijnstuk
                 doorloopt, geeft de rechte. In afwachting van Giac, of voor een
-                constructie die het niet vertaalt (macro’s, bissectrices,
-                ingeschreven cirkel, schuifknop als aandrijving, ruimte), is het
-                de doorlopen meetkundige plaats van
+                constructie die het niet vertaalt (bissectrices, ingeschreven
+                cirkel, punten gegeven door een formule, schuifknop als
+                aandrijving, ruimte), is het de doorlopen meetkundige plaats van
                 <a href="commandes.html">MeetkundigePlaats</a>.
             </p>
-
+            <p>
+                Voorbeelden: met twee punten O en A de cardioïde, de meetkundige
+                plaats van de voetpunten van de loodlijnen uit A op de
+                raaklijnen van de cirkel:
+            </p>
+            <ol>
+                <li><code>c = Cirkel(O, A)</code></li>
+                <li><code>M = Punt(c, 1)</code></li>
+                <li>
+                    <code
+                        >C = Snijpunt(Evenwijdige(A, Rechte(O, M)), Loodlijn(M,
+                        Rechte(O, M)))</code
+                    >
+                </li>
+                <li><code>f = VergelijkingMP(C, M)</code></li>
+            </ol>
+            <p>
+                en, met drie punten A, B en C, de deltoïde, de omhullende van de
+                rechten van Simson, met de
+                <a href="macros.html#bibliotheque">macro</a>
+                <code>SimsonLijn</code>:
+            </p>
+            <ol>
+                <li><code>c, P, s = SimsonLijn(A, B, C)</code></li>
+                <li><code>h = OmhullendeVergelijking(s, P)</code></li>
+            </ol>
             <h2 id="prouver">Bewijzen</h2>
             <p>
                 Zes predicaten, waarvan elk argument de naam van een object is,

@@ -145,6 +145,32 @@
                     Anwendung stehen.
                 </li>
             </ul>
+            <h2 id="suites-lieux">Folgen und Ortslinien</h2>
+            <ul>
+                <li>
+                    <code>Folge(SimsonGerade(A, B, (n, 1)), n, 1, 5)</code>
+                    wiederholt das Makro in einer
+                    <a href="expressions.html#suites">Folge</a>. Hat es mehrere
+                    Endobjekte, wird das erste genommen;
+                    <code
+                        >Folge(Element(SimsonGerade(A, B, (n, 1)), 3), n, 1,
+                        5)</code
+                    >
+                    nimmt das dritte, und
+                    <code
+                        >c, _, s = Folge(SimsonGerade(A, B, (n, 1)), n, 1,
+                        5)</code
+                    >
+                    erzeugt eine Folge für jedes benannte Endobjekt.
+                </li>
+                <li>
+                    Ein Endobjekt, das ein Punkt auf einem Objekt ist, kann der
+                    bewegliche Punkt einer Ortslinie sein: Nach
+                    <code>c, P, s = SimsonGerade(A, B, C)</code> ist
+                    <code>Einhüllende(s, P)</code> die Deltoide, die Einhüllende
+                    der Simson-Geraden.
+                </li>
+            </ul>
             <h2 id="ouvrir-la-boite">Box öffnen</h2>
             <ul>
                 <li>

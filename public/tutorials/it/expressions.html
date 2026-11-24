@@ -210,6 +210,15 @@
                 <code>Circonferenza(O, r, u)</code>.
             </p>
             <p>
+                L’elemento può essere anche ciò che costruisce un altro comando,
+                o una <a href="macros.html#suites-lieux">macro</a>, i cui
+                argomenti leggono la variabile:
+                <code>Successione(Ortocentro((n, 0), B, C), n, 1, 5)</code>,
+                <code>Successione(Perpendicolare((n, 1), d), n, 1, 5)</code>. È
+                allora un punto, un numero, un segmento, una retta, una
+                semiretta, una circonferenza, un arco, una conica o un poligono.
+            </p>
+            <p>
                 Una successione può contenerne un’altra, i cui estremi leggono
                 la variabile della prima:
                 <code>Successione(Successione((i, j), j, 1, i), i, 1, 4)</code>.

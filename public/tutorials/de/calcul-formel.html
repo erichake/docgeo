@@ -150,6 +150,9 @@
                 Die Variable v ist x, y, z oder t, standardmäßig die erste, die
                 der Ausdruck liest. Eine Funktion der Figur wird mit ihrem Namen
                 geschrieben: <code>g(x) = Ableitung(f)</code>.
+                <code>g = Ableitung(f)</code> definiert sie ebenfalls in der
+                Konstruktion, und <code>g := Ableitung(f)</code> in der
+                CAS-Ansicht.
             </p>
             <ul>
                 <li>
@@ -473,12 +476,36 @@
                 nicht nur der durchlaufene Teil:
                 <code>Ortsliniengleichung</code> eines Punktes, der eine Strecke
                 durchläuft, ergibt die Gerade. Bis Giac antwortet, oder für eine
-                Konstruktion, die es nicht übersetzt (Makros, Winkelhalbierende,
-                Inkreis, Schieberegler als Antrieb, Raum), ist es die
-                durchlaufene Ortslinie von
+                Konstruktion, die es nicht übersetzt (Winkelhalbierende,
+                Inkreis, durch eine Formel gegebene Punkte, Schieberegler als
+                Antrieb, Raum), ist es die durchlaufene Ortslinie von
                 <a href="commandes.html">Ortslinie</a>.
             </p>
-
+            <p>
+                Beispiele: mit zwei Punkten O und A die Kardioide, der Ort der
+                Fußpunkte der Lote von A auf die Tangenten des Kreises:
+            </p>
+            <ol>
+                <li><code>c = Kreis(O, A)</code></li>
+                <li><code>M = Punkt(c, 1)</code></li>
+                <li>
+                    <code
+                        >C = Schnittpunkt(Parallele(A, Gerade(O, M)),
+                        Senkrechte(M, Gerade(O, M)))</code
+                    >
+                </li>
+                <li><code>f = Ortsliniengleichung(C, M)</code></li>
+            </ol>
+            <p>
+                und, mit drei Punkten A, B und C, die Deltoide, die Einhüllende
+                der Simson-Geraden, mit dem
+                <a href="macros.html#bibliotheque">Makro</a>
+                <code>SimsonGerade</code>:
+            </p>
+            <ol>
+                <li><code>c, P, s = SimsonGerade(A, B, C)</code></li>
+                <li><code>h = Einhüllende(s, P)</code></li>
+            </ol>
             <h2 id="prouver">Beweisen</h2>
             <p>
                 Sechs Prädikate, deren Argumente Namen von Objekten sind, sagen,
