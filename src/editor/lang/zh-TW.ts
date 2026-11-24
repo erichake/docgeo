@@ -412,6 +412,7 @@ const zh_TW: Texts = {
         designate_faceted: "選取一個多邊形或多面體",
         designate_tangible: "選取一個圓或二次曲線",
         designate_graph: "選取一個函數的圖形",
+        designate_plotted: "選取一條曲線",
         designate_touchable: "選取圓、二次曲線或函數的圖形",
         designate_circle: "選取一個圓",
         designate_crossable:
@@ -577,6 +578,7 @@ const zh_TW: Texts = {
         Section: "截面",
         Net: "展開圖",
         NetVertex: "展開圖頂點",
+        Curve: "曲線",
         Locus: "軌跡",
         LocusEquation: "軌跡方程",
         Envelope: "包絡",

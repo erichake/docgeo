@@ -2776,6 +2776,7 @@ STL(E4,"p:-1");`,
                 ["Polygon", "Poly"],
                 ["Angle", "Ang"],
                 ["Locus", "Loc"],
+                ["Curve", "PCur"],
                 ["RegularPolygon", "RegP"],
             ],
             [

@@ -2,6 +2,7 @@ import type { construction } from "../construction";
 import type { FormulaValue } from "../import/dgp_formula";
 import { vNorm, vSub, type Vec3 } from "../vec";
 import type { DgoContext } from "./construction_object";
+import type { point_object } from "./point_object";
 import { plotted_object, type CurveBound } from "./curve_object";
 import type { ExpressionFormula } from "./expression_object";
 
@@ -13,7 +14,14 @@ export class parametric_curve_object extends plotted_object {
     declare max: number;
 
     dgo(context: DgoContext): [string, unknown] {
-        return ["PCur", this.parameters(context)];
+        const [variable] = this.formula.variables;
+        return [
+            "PCur",
+            [
+                ...this.parameters(context),
+                ...(variable === "t" ? [] : [variable]),
+            ],
+        ];
     }
 
     computeGeometry(): void {
@@ -64,6 +72,37 @@ export class parametric_curve_object extends plotted_object {
             else low += third;
         }
         return (low + high) / 2;
+    }
+}
+
+// The image of a parametric curve by a map of points, `image` being that of
+// `driver`, which runs along it.
+export class image_curve_object extends parametric_curve_object {
+    constructor(
+        c: construction,
+        name: string | null | undefined,
+        private readonly source: parametric_curve_object,
+        private readonly driver: point_object,
+        private readonly image: point_object,
+    ) {
+        // Without a formula of its own.
+        super(c, name, null as never, 0, 0);
+    }
+
+    computeGeometry(): void {
+        this.min = this.source.min;
+        this.max = this.source.max;
+        this.defined = this.source.defined;
+    }
+
+    at(t: number): Vec3 | null {
+        const point = this.source.at(t);
+        if (!point) return null;
+        this.driver.coords = point;
+        // Macro intersections cache their solutions per frame.
+        this.C.OBJS.frame++;
+        this.image.computeGeometry();
+        return this.image.defined ? this.image.coords : null;
     }
 }
 

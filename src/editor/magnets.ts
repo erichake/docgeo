@@ -2,7 +2,7 @@ import type { construction } from "../construction";
 import { figureObjects } from "../dgo";
 import { $, type DOMElement } from "../dom";
 import type { construction_object } from "../objects/construction_object";
-import { curve_object } from "../objects/curve_object";
+import { plotted_object } from "../objects/curve_object";
 import { list_object } from "../objects/list_object";
 import { point_object, type magnet_target } from "../objects/point_object";
 import { point_on_object } from "../objects/point_on_object";
@@ -42,7 +42,7 @@ export const attracts = (
         primitive_circle_object,
         primitive_quadric_object,
         list_object,
-        curve_object,
+        plotted_object,
     ].some((type) => object instanceof type) && !descendants(point).has(object);
 
 export const reachOf = (point: point_object, target: magnet_target): number =>

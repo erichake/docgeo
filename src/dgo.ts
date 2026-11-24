@@ -1846,14 +1846,14 @@ function threePoints(
 
 // A curve's formula of a variable, and its bounds.
 function plotted(
-    parameters: Json,
+    parameters: Json[],
     variable: string,
     { formula, vec3 }: Reader,
 ): [ExpressionFormula, CurveBound, CurveBound] {
-    const [value, min, max] = list(parameters, 3);
+    const [value, min, max] = parameters;
     const read = (value: Json, variables: string[]): ExpressionFormula => {
         const { source, refs } = formula(value, construction_object);
-        const node = parseFormula(source);
+        const node = parseFormula(source, variables);
         checkNames(formulaIdentifiers(node), refs, variables);
         return { node, source, variables, refs, vec3 };
     };
@@ -2110,7 +2110,7 @@ const TRANSFORMABLE = [
     primitive_circle_object,
     polygon_object,
     primitive_quadric_object,
-    curve_object,
+    plotted_object,
     locus_object,
     sphere_object,
     polyhedron_object,
@@ -2810,9 +2810,16 @@ const BUILDERS: Record<string, Builder> = {
         return expression;
     },
     Cur: (parameters, reader) =>
-        createCurve(reader.c, reader.name, ...plotted(parameters, "x", reader)),
+        createCurve(
+            reader.c,
+            reader.name,
+            ...plotted(list(parameters, 3), "x", reader),
+        ),
     PCur: (parameters, reader) => {
-        const [formula, min, max] = plotted(parameters, "t", reader);
+        const read = list(parameters, 3, 4);
+        const variable = read[3] ?? "t";
+        check(typeof variable === "string" && SEQUENCE_VARIABLE.test(variable));
+        const [formula, min, max] = plotted(read, variable as string, reader);
         check(min !== null && max !== null);
         return createParametricCurve(reader.c, reader.name, formula, min, max);
     },

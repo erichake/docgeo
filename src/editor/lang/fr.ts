@@ -427,6 +427,7 @@ const fr: Texts = {
         designate_faceted: "Désignez un polygone ou un polyèdre",
         designate_tangible: "Désignez un cercle ou une conique",
         designate_graph: "Désignez la courbe d'une fonction",
+        designate_plotted: "Désignez une courbe",
         designate_touchable:
             "Désignez un cercle, une conique ou la courbe d'une fonction",
         designate_circle: "Désignez un cercle",
@@ -611,6 +612,7 @@ const fr: Texts = {
         Section: "Section",
         Net: "Patron",
         NetVertex: "SommetPatron",
+        Curve: "Courbe",
         Locus: "Lieu",
         LocusEquation: "EquationLieu",
         Envelope: "Enveloppe",

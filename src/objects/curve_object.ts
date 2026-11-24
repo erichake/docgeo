@@ -168,7 +168,8 @@ export abstract class plotted_object extends construction_object {
         );
     }
 
-    private at(t: number, view = this.window): Vec3 | null {
+    // Its point of parameter t, its bounds apart.
+    at(t: number, view = this.window): Vec3 | null {
         return this.vector(t, evaluateFunction(this.formula, [t], view));
     }
 
@@ -184,12 +185,9 @@ export abstract class plotted_object extends construction_object {
     tangentAt(t: number): [Vec3, Vec3] | null {
         const point = this.pointAt(t);
         if (!point) return null;
-        const [variable] = this.formula.variables;
         const exact = this.vector(
             1,
-            callFunction(new Map([["f", this]]), "f", [t], this.window, [
-                variable,
-            ]),
+            callFunction(new Map([["f", this]]), "f", [t], this.window, ["'"]),
         );
         if (exact) return [point, exact];
         const h = 1e-6 * Math.max(1, Math.abs(t));

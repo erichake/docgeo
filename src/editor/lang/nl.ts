@@ -432,6 +432,7 @@ const nl: Texts = {
         designate_faceted: "Selecteer een veelhoek of een veelvlak",
         designate_tangible: "Selecteer een cirkel of een kegelsnede",
         designate_graph: "Selecteer de grafiek van een functie",
+        designate_plotted: "Selecteer een kromme",
         designate_touchable:
             "Selecteer een cirkel, een kegelsnede of de grafiek van een functie",
         designate_circle: "Selecteer een cirkel",
@@ -616,6 +617,7 @@ const nl: Texts = {
         Section: "Doorsnede",
         Net: "Uitslag",
         NetVertex: "HoekpuntUitslag",
+        Curve: "Kromme",
         Locus: "MeetkundigePlaats",
         LocusEquation: "VergelijkingMP",
         Envelope: "OmhullendeVergelijking",

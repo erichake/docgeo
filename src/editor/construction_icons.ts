@@ -279,6 +279,11 @@ export const CONSTRUCTION_ICONS = {
             dash("M20.8555 28V8.324625") +
             dots([20.8555, 28], [20.8555, 8.324625]),
     ),
+    Curve: icon(
+        p("M4 27C18 25 29 14 25 7 21 1 8 2 8 10c0 8 11 16 20 17", red, 1.7) +
+            dots([4, 27], [28, 27]) +
+            letter(14, 13, "t", ink, 11),
+    ),
     RegularPolygon: icon(
         fill(
             "M9 27h14l4.326-13.315L16 5.456 4.674 13.685Z",

@@ -3231,7 +3231,7 @@ function intersections(a: construction_object, b: construction_object) {
         (object) => accepts(object, "line") || accepts(object, "plane"),
     )
         ? 1
-        : !both.some((object) => accepts(object, "graph")) &&
+        : !both.some((object) => accepts(object, "plotted")) &&
             (both.some((object) => accepts(object, "line")) ||
                 both.every((object) => accepts(object, "circle")))
           ? 2
@@ -4290,7 +4290,50 @@ function designateControl(screen: Vec2, hits: Hit[], client: Vec2): void {
         });
         if (widget) return toggleRevealed(widget);
     }
+    if (tool.command.name === "Curve") return placeCurve(screen, hits);
     placeControl(tool, screen);
+}
+
+// A lemniscate, its node at the point there, or a helix around it in space,
+// whose line the properties edit.
+function placeCurve(at: Vec2, hits: Hit[]): void {
+    const c = scene();
+    const radius = Number((75 / c.GRID.UNIT[0]).toPrecision(1));
+    const decimals = Math.max(0, 2 - Math.floor(Math.log10(radius)));
+    const point = hits[0]?.object;
+    const center =
+        point instanceof point_object
+            ? ["x", "y", "z"].map(
+                  (axis) => `${axis}(${formatName(point.name)})`,
+              )
+            : freeCoords(at)?.map((value) => Number(value.toFixed(decimals)));
+    // Seen along the ground, where no point can be made.
+    if (!center) return;
+    const coordinate = (index: number, factor: number, term: string) => {
+        const scaled = factor === 1 ? term : factor + term;
+        return center[index] ? `${center[index]} + ${scaled}` : scaled;
+    };
+    const [turn, turns] = c.degrees ? ["360", "720"] : ["(2π)", "4π"];
+    const coordinates = [
+        coordinate(0, radius, "cos(t)"),
+        ...(vec3()
+            ? [
+                  coordinate(1, radius, "sin(t)"),
+                  coordinate(2, radius, `t/${turn}`),
+              ]
+            : [coordinate(1, radius / 2, "sin(2t)")]),
+    ].join(", ");
+    const end = vec3() ? turns : c.degrees ? turn : "2π";
+    cancel();
+    showPlaced(
+        add(
+            c,
+            resolve(
+                c,
+                parseLine(`Curve((${coordinates}), t, 0, ${end})`, isCommand),
+            ),
+        ),
+    );
 }
 
 const CONTROLS: Record<string, () => Line["definition"] | null> = {

@@ -2,7 +2,7 @@ import { LINE_COMMANDS } from "../import/cas_names";
 import type { DgoRef } from "../objects/construction_object";
 import { angle_object } from "../objects/angle_object";
 import type { construction_object } from "../objects/construction_object";
-import { curve_object } from "../objects/curve_object";
+import { curve_object, plotted_object } from "../objects/curve_object";
 import { expression_object } from "../objects/expression_object";
 import { box_plot_object } from "../objects/box_plot_object";
 import { integral_object } from "../objects/integral_object";
@@ -85,10 +85,11 @@ export type Param =
     | "revolution"
     // A sphere, a cylinder, a cone or a polyhedron.
     | "solid"
-    // A circle or a conic, and a function's curve.
+    // A circle or a conic, a function's curve, and that or a parametric one.
     | "tangible"
     | "graph"
-    // Either: what the tangent tool takes.
+    | "plotted"
+    // A circle, a conic or such a curve: what the tangent tool takes.
     | "touchable"
     | "intersectable"
     // Intersectable, but not a line.
@@ -190,7 +191,7 @@ export function kindOf(object: construction_object): Kind {
     if (object instanceof polygon_object) return "polygon";
     if (object instanceof sphere_object) return "sphere";
     if (
-        object instanceof curve_object ||
+        object instanceof plotted_object ||
         object instanceof locus_object ||
         object instanceof list_object
     )
@@ -257,8 +258,10 @@ export function accepts(arg: Arg, param: Param): boolean {
             return kind === "circle" || kind === "conic";
         case "graph":
             return arg instanceof curve_object;
+        case "plotted":
+            return arg instanceof plotted_object;
         case "touchable":
-            return accepts(arg, "tangible") || accepts(arg, "graph");
+            return accepts(arg, "tangible") || accepts(arg, "plotted");
         case "faceted":
             return kind === "polygon" || arg instanceof polyhedron_object;
         case "planar":
@@ -285,7 +288,7 @@ export function accepts(arg: Arg, param: Param): boolean {
                 kind === "line" ||
                 kind === "circle" ||
                 kind === "conic" ||
-                arg instanceof curve_object ||
+                arg instanceof plotted_object ||
                 arg instanceof locus_object
             );
         case "curved":
@@ -326,7 +329,7 @@ export function accepts(arg: Arg, param: Param): boolean {
                 ["point", "line", "circle", "polygon", "conic"].includes(
                     kind,
                 ) ||
-                arg instanceof curve_object ||
+                arg instanceof plotted_object ||
                 arg instanceof locus_object
             );
         case "readable":
@@ -360,7 +363,7 @@ export const meet = (a: construction_object, b: construction_object) =>
 
 // What a formula reads by name (see READABLE in dgp_commands.ts).
 export const readable = (object: construction_object): boolean =>
-    object instanceof curve_object ||
+    object instanceof plotted_object ||
     // Called: a surface as a function of x and y, a solid by meet.
     accepts(object, "meetable") ||
     (object instanceof list_object && object.nature === "point") ||
@@ -717,7 +720,7 @@ export const TANGENT_TOOL: Overload = {
     encode: ([point, support], index) => [
         index(point as construction_object),
         index(support as construction_object),
-        ...(support instanceof curve_object ? [] : [0]),
+        ...(support instanceof plotted_object ? [] : [0]),
     ],
 };
 
@@ -1036,7 +1039,7 @@ export const COMMANDS: Command[] = [
                         : [at(point), at(curve), branch + 1];
                 },
             },
-            objects("Tan", ["point", "graph"]),
+            objects("Tan", ["point", "plotted"]),
             {
                 params: ["real", "graph"],
                 tag: "TanX",
@@ -1059,7 +1062,7 @@ export const COMMANDS: Command[] = [
                     (n as number) - 1,
                 ],
             },
-            objects("Tan", ["graph", "point"], [1, 0]),
+            objects("Tan", ["plotted", "point"], [1, 0]),
         ],
     },
     {
@@ -1409,6 +1412,17 @@ export const COMMANDS: Command[] = [
                     : null;
             },
         })),
+    },
+    // A point of t, for t from a to b: see parametricCurve in figure.ts.
+    {
+        name: "Curve",
+        overloads: [
+            {
+                params: ["readable", "number", "real", "real"],
+                tag: "PCur",
+                encode: () => null,
+            },
+        ],
     },
     {
         name: "Locus",

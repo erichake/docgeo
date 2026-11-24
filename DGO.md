@@ -501,8 +501,8 @@ fixe), son aire (polygone), ses points (liste de nature `point`, `Lst` ou
 est indéfini. Dans une figure
 3D, un point y a ses trois coordonnées, dans toute formule (sauf les objets
 2D d'une figure à `f2`). Une expression
-de fonction (`"f"`) ou une courbe (`Cur`, `PCur`, dont la valeur est un point)
-s'appelle par son nom : `f(2)`, et
+de fonction (`"f"`) ou une courbe (`Cur`, `PCur` ou
+son image, dont la valeur est un point) s'appelle par son nom : `f(2)`, et
 sa dérivée par rapport à l'une de ses variables, comme dans DGPad, par
 `f.dx(…)`, `f.dy(…)`, `f.dz(…)` ou `f.dt(…)`, ou par rapport à sa première
 variable, comme dans GeoGebra, par `f'(…)` (`f''(…)` pour la dérivée
@@ -680,7 +680,7 @@ pour une seule valeur (2026-11-17).
 | `LocE`  | équation du lieu de P (point) ou de l'enveloppe de P (droite), M sur objet  | `[P, M]` (39)                                            |
 | `Ex`    | expression                                                                  | objet (6)                                                |
 | `Cur`   | courbe y = f(x)                                                             | `[formule, min, max]` (23)                               |
-| `PCur`  | courbe t ↦ (x(t), y(t)) ou (x(t), y(t), z(t)), t de a à b                   | `[formule, a, b]` (40)                                   |
+| `PCur`  | courbe t ↦ (x(t), y(t)) ou (x(t), y(t), z(t)), t de a à b                   | `[formule, a, b, v]` (40)                                |
 | `Reg`   | région du plan où une formule de x et y est vraie (33)                      | `formule`                                                |
 | `Surf`  | surface z = f(x, y), f une formule de x et y (34)                           | `[formule, taille]`                                      |
 | `Box`   | boîte à moustaches d'une liste autour de y, de hauteur 2s (36)              | `[y, s, liste]`, trois formules                          |
@@ -997,7 +997,9 @@ alignement]]` police, `[30, url, l, h, zoom, opacité, u]` image (largeur
     de son point et de ce point plus son vecteur directeur ; cercle, le
     cercle passant par les images de trois de ses points ; arc ou secteur,
     celui qui passe par les images de ses extrémités et de son milieu,
-    parcouru dans le sens qu'elles donnent ; conique (pas un arc de
+    parcouru dans le sens qu'elles donnent ; courbe paramétrée (`PCur`,
+    ou son image), la courbe des images de ses points, de même paramètre
+    (depuis le 2026-11-24, par `Inv` aussi) ; conique (pas un arc de
     conique), la conique passant par les images de cinq de ses points ;
     dans l'espace, plan, le plan passant par les images de trois de ses
     points ; sphère, celle de centre l'image du sien passant par l'image
@@ -1013,8 +1015,8 @@ alignement]]` police, `[30, url, l, h, zoom, opacité, u]` image (largeur
     conique, et par
     `Inv` demi-droite, vecteur ou conique), le lieu de l'image d'un point
     qui parcourt l'objet. Son style par défaut est celui de sa nature
-    (`Seg`, `Vec`, `Ray`, `Line`, `Poly`, `Cir`, `Arc`, `Quad`, `Loc`,
-    `Pl`, `Sph`, `Cube`). Un point se pose sur une image comme sur tout
+    (`Seg`, `Vec`, `Ray`, `Line`, `Poly`, `Cir`, `Arc`, `Quad`, `PCur`,
+    `Loc`, `Pl`, `Sph`, `Cube`). Un point se pose sur une image comme sur tout
     objet (`On`) ; une image ne se glisse pas.
 29. Ajoutés le 2026-11-11, comme les listes de GeoGebra. `Pts` : un point
     par formule, dans l'ordre (coordonnées, point nommé ou formule de
@@ -1113,8 +1115,9 @@ n)` et `UpperSum(f, a, b, n)` de GeoGebra : a, b et n sont des nombres
     par ses coordonnées arrondies à 6 chiffres ; sa réponse est gardée dans
     `cas`. Sans réponse (Giac absent, pas encore arrivée, ou construction
     que la traduction ne connaît pas), c'est le lieu balayé de `Loc`.
-40. Depuis le 2026-11-24. `formule` de t (trigonométrie dans l'unité d'angle de
-    la figure) dont la valeur est un couple, un triplet, ou un nombre (point de
+40. Depuis le 2026-11-24. `formule` de la variable `v`, absente pour `"t"`
+    (un nom, comme la variable de `Seq` ; trigonométrie dans l'unité d'angle de
+    la figure), dont la valeur est un couple, un triplet, ou un nombre (point de
     l'axe des abscisses) ; `a` et `b` : nombre ou formule d'autres objets,
     obligatoires, comme `min` et `max` (23) ; indéfinie si a ≥ b. Le paramètre
     d'un point `On` est t, le point indéfini hors de [a, b]. Dans l'espace, une
@@ -1311,7 +1314,7 @@ Application (note 25 des objets) :
   paramètre, à la place de `branches`, est la nature
   trouvée par l'éditeur à l'application (droite, cercle, conique ou lieu),
   enregistrée pour qu'une figure rouverte ailleurs garde la sienne : `Line`,
-  `Ray`, `Seg`, `Vec`, `Cir`, `Arc`, `Poly`, `Quad` ou `Loc`, parmi celles
+  `Ray`, `Seg`, `Vec`, `Cir`, `Arc`, `Poly`, `Quad`, `PCur` ou `Loc`, parmi celles
   que peut avoir l'image de cet objet (note 28) ; pour un polygone, `Poly`
   (côtés droits, sur les images de ses sommets) ou `Loc` (le polygone des
   images de 32 points de chacun de ses côtés). Chacun des points privés de

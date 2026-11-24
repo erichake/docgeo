@@ -15,7 +15,11 @@ import { arc3pts_object } from "./arc3pts_object";
 import { circle3pts_object } from "./circle3pts_object";
 import { conic_arc_object } from "./conic_arc_object";
 import type { construction_object } from "./construction_object";
-import type { curve_object } from "./curve_object";
+import type { plotted_object } from "./curve_object";
+import {
+    image_curve_object,
+    parametric_curve_object,
+} from "./parametric_curve_object";
 import { locus_object } from "./locus_object";
 import { isRay } from "./macro_object";
 import { point_on_object } from "./point_on_object";
@@ -39,7 +43,7 @@ export type transformable =
     | primitive_circle_object
     | polygon_object
     | primitive_quadric_object
-    | curve_object
+    | plotted_object
     | locus_object
     | sphere_object
     | polyhedron_object;
@@ -132,6 +136,7 @@ export function imageLook(source: transformable, straight?: boolean): string {
     if (source instanceof polygon_object) return "Poly";
     if (source instanceof sphere_object) return "Sph";
     if (source instanceof polyhedron_object) return "Cube";
+    if (source instanceof parametric_curve_object) return "PCur";
     return source instanceof primitive_quadric_object &&
         !(source instanceof conic_arc_object) &&
         !bends
@@ -250,7 +255,7 @@ function pointsOf(
     if (source instanceof polyhedron_object) return source.vertices;
     if (source instanceof polygon_object)
         return look === "Loc" || pole ? [] : source.vertices;
-    if (look === "Loc") return [];
+    if (look === "Loc" || look === "PCur") return [];
     if (source instanceof segment_object)
         return look === "Arc"
             ? [
@@ -387,6 +392,17 @@ export function createTransformed(
         });
         object = new locus_object(body, name, target, driver);
         object.C = c;
+    } else if (look === "PCur") {
+        const driver = new point_object(c, null, [0, 0, 0]);
+        const image = map(driver);
+        points.push(driver, image);
+        object = new image_curve_object(
+            c,
+            name,
+            source as parametric_curve_object,
+            driver,
+            image,
+        );
     } else if (look === "Vec") object = new vector_object(c, name, p, q);
     else if (look === "Seg") object = new segment_object(c, name, p, q);
     else if (look === "Ray") object = new ray_line_object(c, name, p, q);

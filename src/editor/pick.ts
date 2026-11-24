@@ -9,7 +9,7 @@ import {
 } from "../objects/expression_object";
 import { plane_intersection_object } from "../objects/plane_intersection_object";
 import { intersection_object } from "../objects/intersection_object";
-import { curve_object } from "../objects/curve_object";
+import { plotted_object } from "../objects/curve_object";
 import { fixed_angle_object } from "../objects/fixed_angle_object";
 import { list_object } from "../objects/list_object";
 import { locus_object } from "../objects/locus_object";
@@ -118,7 +118,7 @@ export function nearest(
         return inPlane && object.projectPoint(inPlane);
     }
     if (
-        object instanceof curve_object ||
+        object instanceof plotted_object ||
         object instanceof locus_object ||
         object instanceof list_object
     ) {

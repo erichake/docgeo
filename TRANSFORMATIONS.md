@@ -103,6 +103,13 @@ deux suivent les mêmes règles et la même interface.
   deux sur l'autre ; parabole : de part et d'autre du sommet), la nature
   (ellipse, hyperbole, parabole) relue à chaque calcul. Seulement dans un
   plan horizontal, comme `Quad`.
+- Courbe paramétrée (`PARAMETRIQUES.md`, étape 5) : `image_curve_object`
+  (`src/objects/parametric_curve_object.ts`), une courbe paramétrée dont le
+  point de paramètre t est l'image de celui de l'objet, calculée par un point
+  privé et son image, sans formule : exacte, par toute transformation,
+  inversion et macro comprises (nature `PCur`). Un point, une tangente
+  (dérivée par différences), une intersection, un lieu, un appel par son nom
+  (`c1(2)`) et l'image de l'image la traitent comme une autre.
 - Repli en lieu (étape 3) : un `point_on_object` privé sur l'objet, son
   image, et un `locus_object` construit dans une construction privée dont
   `OBJS.V` ne contient qu'eux (là où le lieu cherche ce qui les relie),
@@ -219,7 +226,13 @@ Idées à garder, sans recopier le code :
 - **Image d'une conique, d'une courbe de fonction** : par une
   transformation affine, une conique reste une conique (équation
   transformée) ; une courbe de fonction n'est en général plus une courbe
-  de fonction (lieu ou courbe paramétrée).
+  de fonction (lieu ou courbe paramétrée). Écarté pour
+  l'instant par l'auteur (2026-11-24) : l'image d'une `Cur` par `image_curve_object`, comme celle
+  d'une `PCur`. Le calcul est prêt, mais la nature de l'image changerait :
+  dans une figure déjà enregistrée, un point `On` sur elle a pour paramètre
+  un rang du lieu, les rangs de ses intersections ceux du lieu. Il faudrait
+  donc une marque dans l'entrée (comme le `1` d'`Inv`), absente des figures
+  existantes, qui gardent leur lieu.
 - **3D**, reste : cylindres et cônes (leur rayon, nombre ou formule,
   n'est pas l'image d'un point), coniques hors d'un plan horizontal
   (`Quad` y est limité), rotation autour d'un axe à l'outil et au clavier
@@ -332,3 +345,7 @@ Idées à garder, sans recopier le code :
   avant toute saturation mémoire en cas de régression, ainsi que les
   occultations 3D par un grand polygone, dans et hors des cases indexées.
   Moteur 383 428 → 383 556 octets (+128 octets).
+- 2026-11-24 : image exacte d'une courbe paramétrée (`PARAMETRIQUES.md`,
+  étape 5). Tests « Images of parametric curves »
+  (`tests/browser/parametric_lines.test.ts`) et « maps objects by a macro
+  that maps points » (`macros.test.ts`). Moteur +0,7 Ko avec les étapes 2 à 4 de ce chantier.

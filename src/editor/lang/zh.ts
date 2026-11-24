@@ -412,6 +412,7 @@ const zh: Texts = {
         designate_faceted: "选择一个多边形或多面体",
         designate_tangible: "选择一个圆或圆锥曲线",
         designate_graph: "选择一个函数的图像",
+        designate_plotted: "选择一条曲线",
         designate_touchable: "选择圆、圆锥曲线或函数的图像",
         designate_circle: "选择一个圆",
         designate_crossable:
@@ -576,6 +577,7 @@ const zh: Texts = {
         Section: "截面",
         Net: "展开图",
         NetVertex: "展开图顶点",
+        Curve: "曲线",
         Locus: "轨迹",
         LocusEquation: "轨迹方程",
         Envelope: "包络",

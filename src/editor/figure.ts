@@ -45,7 +45,8 @@ import {
     type PartKind,
 } from "../objects/construction_object";
 import { partOf } from "../objects/polygon_part";
-import type { curve_object } from "../objects/curve_object";
+import type { CurveBound, curve_object } from "../objects/curve_object";
+import type { parametric_curve_object } from "../objects/parametric_curve_object";
 import type { region_object } from "../objects/region_object";
 import { surface_object } from "../objects/surface_object";
 import {
@@ -84,6 +85,7 @@ import {
     type ListTree,
 } from "../objects/point_list_object";
 import {
+    SEQUENCE_VARIABLE,
     sequenceShape,
     type sequence_object,
 } from "../objects/sequence_object";
@@ -472,6 +474,12 @@ export function expressionSource({
         : programSource(program!);
 }
 
+// A curve's bound.
+const boundText = (bound: CurveBound) =>
+    typeof bound === "object" && bound
+        ? oneLine(renamed(bound.source, bound.refs))
+        : bound;
+
 // On one line, the grammar reading no line break.
 const oneLine = (source: string): string => source.replace(/\s*\n\s*/g, " ");
 
@@ -538,16 +546,25 @@ export function lineOf(
     }
     if (tag === "Cur") {
         const { formula, bounds } = object as curve_object;
-        const [min, max] = bounds.map((bound) =>
-            typeof bound === "object" && bound
-                ? oneLine(renamed(bound.source, bound.refs))
-                : bound,
-        );
+        const [min, max] = bounds.map(boundText);
         const body = `${name}(x) = ${oneLine(renamed(formula.source, formula.refs))}`;
         // As GeoGebra writes a function on an interval.
         return min === null && max === null
             ? body
             : `${body}, (${min === null ? "" : `${min} ≤ `}x${max === null ? "" : ` ≤ ${max}`})`;
+    }
+    if (tag === "PCur") {
+        const { formula, bounds } = object as parametric_curve_object;
+        // Renamed if an object it reads took its name.
+        const own = new Set(formula.variables);
+        const read = (source: string) =>
+            oneLine(renamed(source, formula.refs, own));
+        const source = read(formula.source);
+        return `${name} = ${commandName(findCommand("Curve")!)}(${[
+            coordinatesText(source, true) ?? source,
+            ...formula.variables.map(read),
+            ...bounds.map(boundText),
+        ].join(", ")})`;
     }
     if (tag === "Reg") {
         const { source, refs } = (object as region_object).formula;
@@ -687,6 +704,8 @@ export function resolve(
         ({ overload, args } = sequence(c, definition!.args));
     else if (findCommand(definition!.command)?.name === "IterationList")
         ({ overload, args } = iterationList(c, definition!.args));
+    else if (findCommand(definition!.command)?.name === "Curve")
+        ({ overload, args } = parametricCurve(c, definition!.args));
     else {
         const call = definition!;
         const command = findCommand(call.command);
@@ -2033,14 +2052,27 @@ function curve(
     const parts = [source!, min, max].map((part, index) =>
         part === undefined
             ? null
-            : index && /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(part)
-              ? Number(part)
-              : formulaArg(c, part, index ? [] : ["x"]),
+            : index
+              ? bound(c, part)
+              : formulaArg(c, part, ["x"]),
     );
+    return plotted("Cur", parts);
+}
+
+const bound = (c: construction, text: string): number | FormulaArg =>
+    /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(text)
+        ? Number(text)
+        : formulaArg(c, text);
+
+const plotted = (
+    tag: string,
+    parts: (FormulaArg | number | string | null)[],
+): { overload: Overload; args: Arg[] } => {
+    const formulas = parts.filter((part) => part instanceof FormulaArg);
     return {
         overload: {
             params: [],
-            tag: "Cur",
+            tag,
             encode: (_, index) =>
                 parts.map((part) =>
                     part instanceof FormulaArg
@@ -2048,15 +2080,40 @@ function curve(
                         : part,
                 ),
         },
-        args: [
-            ...new Set(
-                parts.flatMap((part) =>
-                    part instanceof FormulaArg ? [...part.refs.values()] : [],
-                ),
-            ),
-        ],
+        args: [...new Set(argObjects(formulas))],
     };
+};
+
+// Curve((x(t), y(t)), t, a, b), the point's formula or coordinates, polar
+// ones too, or its coordinates apart, as in GeoGebra.
+function parametricCurve(
+    c: construction,
+    args: ArgText[],
+): { overload: Overload; args: Arg[] } {
+    const point = args.slice(0, -3).map(argSource);
+    const [variable, min, max] = args.slice(-3);
+    if (
+        !point.length ||
+        point.length > 3 ||
+        variable.kind !== "name" ||
+        !SEQUENCE_VARIABLE.test(variable.name)
+    )
+        throw new TextError("arguments", commandName(findCommand("Curve")!));
+    return plotted("PCur", [
+        formulaArg(
+            c,
+            point.length > 1 ? `[${point.join(", ")}]` : item(point[0]),
+            [variable.name],
+        ),
+        bound(c, boundSource(min)),
+        bound(c, boundSource(max)),
+        ...(variable.name === "t" ? [] : [variable.name]),
+    ]);
 }
+
+// As typed, a number unrounded.
+const boundSource = (arg: ArgText): string =>
+    arg.kind === "number" ? String(arg.value) : argSource(arg);
 
 const INTERVAL =
     /^(.*),\s*\(\s*(?:(.+?)\s*(?:≤|<=)\s*)?x\s*(?:(?:≤|<=)\s*(.+?)\s*)?\)$/;

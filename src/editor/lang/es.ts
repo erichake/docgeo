@@ -428,6 +428,7 @@ const es: Texts = {
         designate_faceted: "Selecciona un polígono o un poliedro",
         designate_tangible: "Selecciona una circunferencia o una cónica",
         designate_graph: "Selecciona la gráfica de una función",
+        designate_plotted: "Selecciona una curva",
         designate_touchable:
             "Selecciona una circunferencia, una cónica o la gráfica de una función",
         designate_circle: "Selecciona una circunferencia",
@@ -612,6 +613,7 @@ const es: Texts = {
         Section: "Sección",
         Net: "Desarrollo",
         NetVertex: "VérticeDesarrollo",
+        Curve: "Curva",
         Locus: "LugarGeométrico",
         LocusEquation: "EcuaciónLugar",
         Envelope: "Envolvente",

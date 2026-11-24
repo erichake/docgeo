@@ -430,6 +430,7 @@ const hi: Texts = {
         designate_faceted: "एक बहुभुज या बहुफलक चुनें",
         designate_tangible: "एक वृत्त या शांकव चुनें",
         designate_graph: "किसी फलन का वक्र चुनें",
+        designate_plotted: "एक वक्र चुनें",
         designate_touchable: "एक वृत्त, शांकव या किसी फलन का वक्र चुनें",
         designate_circle: "एक वृत्त चुनें",
         designate_crossable:
@@ -609,6 +610,7 @@ const hi: Texts = {
         Section: "अनुप्रस्थकाट",
         Net: "जाल",
         NetVertex: "जालशीर्ष",
+        Curve: "वक्र",
         Locus: "बिन्दुपथ",
         LocusEquation: "बिंदुपथसमीकरण",
         Envelope: "एन्वेलप",

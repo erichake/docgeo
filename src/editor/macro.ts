@@ -692,9 +692,10 @@ export function imageVerdict(
             ? "Poly"
             : "Loc";
     }
-    if (imageLook(kind) === "Loc") return "Loc";
+    const look = imageLook(kind);
+    if (look === "Loc" || look === "PCur") return look;
     const points = images(trial<locus_object>("Loc"));
-    if (imageLook(kind) === "Quad") {
+    if (look === "Quad") {
         const conic = trial<primitive_quadric_object>("Quad");
         return conic.defined &&
             points.every((point) =>
@@ -704,8 +705,8 @@ export function imageVerdict(
             : "Loc";
     }
     if (straight(points)) {
-        const look = imageLook(kind, true);
-        return look === "Loc" ? imageLook(kind) : look;
+        const image = imageLook(kind, true);
+        return image === "Loc" ? look : image;
     }
     return round(points) ? imageLook(kind, false) : "Loc";
 }

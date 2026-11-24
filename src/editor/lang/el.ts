@@ -437,6 +437,7 @@ const el: Texts = {
         designate_faceted: "Επιλέξτε ένα πολύγωνο ή ένα πολύεδρο",
         designate_tangible: "Επιλέξτε έναν κύκλο ή μια κωνική τομή",
         designate_graph: "Επιλέξτε τη γραφική παράσταση μιας συνάρτησης",
+        designate_plotted: "Επιλέξτε μια καμπύλη",
         designate_touchable:
             "Επιλέξτε έναν κύκλο, μια κωνική τομή ή τη γραφική παράσταση μιας συνάρτησης",
         designate_circle: "Επιλέξτε έναν κύκλο",
@@ -622,6 +623,7 @@ const el: Texts = {
         Section: "Διατομή",
         Net: "Ανάπτυγμα",
         NetVertex: "ΚορυφήΑναπτύγματος",
+        Curve: "Καμπύλη",
         Locus: "ΓεωμετρικόςΤόπος",
         LocusEquation: "ΕξίσωσηΓεωμετρικούΤόπου",
         Envelope: "Περιβάλλουσα",

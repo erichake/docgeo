@@ -419,6 +419,7 @@ const ar: Texts = {
         designate_faceted: "حدّد مضلعًا أو متعدد سطوح",
         designate_tangible: "حدّد دائرة أو قطعًا مخروطيًا",
         designate_graph: "حدّد منحنى دالة",
+        designate_plotted: "حدّد منحنى",
         designate_touchable: "حدّد دائرة أو قطعًا مخروطيًا أو منحنى دالة",
         designate_circle: "حدّد دائرة",
         designate_crossable:
@@ -591,6 +592,7 @@ const ar: Texts = {
         Section: "مقطع",
         Net: "شبكة",
         NetVertex: "رأسالشبكة",
+        Curve: "منحنى",
         Locus: "محلهندسي",
         LocusEquation: "معادلةمحلهندسي",
         Envelope: "منحنىمغلّف",

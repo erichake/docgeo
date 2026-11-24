@@ -435,6 +435,7 @@ const de: Texts = {
         designate_faceted: "Wählen Sie ein Vieleck oder einen Polyeder",
         designate_tangible: "Wählen Sie einen Kreis oder einen Kegelschnitt",
         designate_graph: "Wählen Sie den Graphen einer Funktion",
+        designate_plotted: "Wählen Sie eine Kurve",
         designate_touchable:
             "Wählen Sie einen Kreis, einen Kegelschnitt oder den Graphen einer Funktion",
         designate_circle: "Wählen Sie einen Kreis",
@@ -625,6 +626,7 @@ const de: Texts = {
         Section: "Schnitt",
         Net: "Netz",
         NetVertex: "Netzecke",
+        Curve: "Kurve",
         Locus: "Ortslinie",
         LocusEquation: "Ortsliniengleichung",
         Envelope: "Einhüllende",

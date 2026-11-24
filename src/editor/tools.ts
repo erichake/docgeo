@@ -3,7 +3,7 @@ import type { construction_object } from "../objects/construction_object";
 import { expression_object } from "../objects/expression_object";
 import { point_on_object } from "../objects/point_on_object";
 import { point_object } from "../objects/point_object";
-import { curve_object } from "../objects/curve_object";
+import { plotted_object } from "../objects/curve_object";
 import { image_object } from "../objects/image_object";
 import { locus_object } from "../objects/locus_object";
 import { polygon_object } from "../objects/polygon_object";
@@ -36,8 +36,8 @@ export interface Tool {
     // The command, whose arguments are designated one after the other; or a
     // point put on the object or an intersection, where it was designated;
     // or a program to write, of a turtle from a point, of a button put
-    // there, or answering the object designated; or a control put there, a
-    // checkbox after the objects it shows; or a macro to define, or on the
+    // there, or answering the object designated; or a control or a curve put
+    // there, a checkbox after the objects it shows; or a macro to define, or on the
     // ring, those of the figure that take the object.
     mode:
         | "command"
@@ -264,6 +264,8 @@ const FAMILIES: [
             [tool("Locus", 0, CONSTRUCTION_ICONS.Locus)],
         ],
         [
+            // One the line changes, put there (see placeCurve in main.ts).
+            tool("Curve", 0, CONSTRUCTION_ICONS.Curve, "control"),
             // Two vertices: a square, which the line changes.
             tool("RegularPolygon", 0, CONSTRUCTION_ICONS.RegularPolygon),
         ],
@@ -559,7 +561,7 @@ export const clickable = (object: construction_object): boolean =>
         primitive_line_object,
         primitive_circle_object,
         primitive_quadric_object,
-        curve_object,
+        plotted_object,
         locus_object,
         image_object,
     ].some((kind) => object instanceof kind);

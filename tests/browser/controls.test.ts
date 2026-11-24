@@ -154,6 +154,19 @@ describe("The controls of the palette", () => {
         expect(page.body.classList).toContain("dge-properties-open");
     });
 
+    it("put a parametric curve around the point clicked, in the figure's unit", async () => {
+        const { page, tap, tool, entry } = await editor();
+        tool("Curve").click();
+        tap([100, 50]);
+        await expect.poll(async () => (await entry("a")).count).toBe(4);
+        const [formula, min, max] = (await entry("a")).parameters;
+        expect(formula).toMatch(
+            /^\[-?[\d.]+ \+ \d*cos\(t\), -?[\d.]+ \+ [\d.]*sin\(2t\)\]$/,
+        );
+        expect([min, max]).toEqual([0, 360]);
+        expect(page.body.classList).toContain("dge-properties-open");
+    });
+
     it("give a new slider its look, the knob following its color", async () => {
         const { page, tap, tool, entry } = await editor();
         tool("Slider").click();
@@ -282,8 +295,9 @@ describe("The controls of the palette", () => {
         });
         await new Promise((resolve) => setTimeout(resolve, 400));
         const control = own<HTMLElement>(page, tag);
-        const box = (control.previousElementSibling as HTMLElement)
-            .getBoundingClientRect();
+        const box = (
+            control.previousElementSibling as HTMLElement
+        ).getBoundingClientRect();
         expect(box.right).toBeLessThanOrEqual(
             control.getBoundingClientRect().left,
         );

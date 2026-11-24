@@ -32,6 +32,7 @@ import type { point_object } from "../../src/objects/point_object";
 import type { point_on_object } from "../../src/objects/point_on_object";
 import type { polygon_object } from "../../src/objects/polygon_object";
 import type { primitive_circle_object } from "../../src/objects/primitive_circle_object";
+import type { parametric_curve_object } from "../../src/objects/parametric_curve_object";
 import type { primitive_line_object } from "../../src/objects/primitive_line_object";
 import { vNorm, vSub, type Vec3 } from "../../src/vec";
 import { createConstruction, disposeFigures, expectClose } from "./figures";
@@ -127,6 +128,7 @@ describe("Macro-constructions", () => {
                 ["Line", "d", [2, 3]],
                 ["Line", "l", [0, 2]],
                 ["Seg", "s", [1, 2]],
+                ["PCur", "e", ["[3+cos(t),sin(t)]", 0, 360]],
             ],
             [MIDPOINT, invert],
         );
@@ -141,15 +143,16 @@ describe("Macro-constructions", () => {
             applyMacro(c, 1, 0, at("c", "l")),
             applyMacro(c, 1, 0, at("c", "p")),
             applyMacro(c, 1, 0, at("c", "s")),
+            applyMacro(c, 1, 0, at("c", "e")),
         ].map(([image]) => image);
         c.flush();
         const figure = await describeDgo(c);
         expect(
             (figure.o as unknown[][][])
-                .slice(9)
+                .slice(10)
                 .map(([, , [, , , look]]) => look),
-        ).toEqual(["Poly", "Cir", "Line", "Loc", "Arc"]);
-        const [half, round, straight, curved, arc] = images;
+        ).toEqual(["Poly", "Cir", "Line", "Loc", "Arc", "PCur"]);
+        const [half, round, straight, curved, arc, parametric] = images;
         // Drawn once styled: filled.
         const fill = (half as polygon_object).path.dom() as SVGElement;
         expect(fill.style.fillOpacity).toBe("0.2");
@@ -169,6 +172,11 @@ describe("Macro-constructions", () => {
             96,
         );
         expect(arc.defined).toBe(true);
+        // The inverse of (4, 0), of power 4.
+        expectClose(
+            [...(parametric as parametric_curve_object).pointAt(0)!],
+            [1, 0, 0],
+        );
         const index = figureIndex(c);
         expect(lineOf(half, index, figureObjects(c))).toBe(
             `${half.name} = Milieu(O, p)`,

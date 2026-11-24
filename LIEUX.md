@@ -147,7 +147,7 @@ la bibliothèque), `j = Lieu(s, P)`, `h = Enveloppe(s, P)`.
         vide. À vérifier dans le lecteur aussi, et avec un lieu dans le
         corps d'une macro.
 
-- [ ] **5. Courbes paramétrées et coordonnées polaires.** Se fait par
+- [x] **5. Courbes paramétrées et coordonnées polaires.** (2026-11-24) Se fait par
       `PARAMETRIQUES.md` (son propre mémo et ses étapes) : la session dit à
       l'auteur de lancer « lis PARAMETRIQUES.md et fais ce qu'il dit ». À
       cocher ici quand `Courbe((1 + cos(t); t), t, 0, 2π)` fonctionne (point

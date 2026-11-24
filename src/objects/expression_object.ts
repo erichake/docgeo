@@ -212,6 +212,11 @@ export function callFunction(
             ? (conicPoint(ref.COEFFS, "e")?.[0] ?? null)
             : null;
     const formula = functionFormula(ref);
+    // The image of a parametric curve.
+    if (!formula && ref instanceof plotted_object) {
+        const point = derivatives[0] ? null : ref.pointAt(args[0] as number);
+        return point && (ref.C.space ? point : [point[0], point[1]]);
+    }
     // GeoGebra's L(1, 2), of a list: its item, counted from 1.
     if (!formula && ref && args.length && !derivatives.length)
         return args.reduce<FormulaValue | null>(

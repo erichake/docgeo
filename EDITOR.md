@@ -345,6 +345,20 @@ de `src/import/dgp_commands.ts`.
   rencontre le cylindre, le cône, la sphère ou la surface s, et une surface
   s'appelle comme une fonction : `g(1, 2)`. À l'import GeoGebra, les objets
   des commandes imbriquées sont intégrés à la ligne de leur parent.
+- **Courbes paramétrées** (2026-11-24, `PARAMETRIQUES.md`, sur le modèle de
+  GeoGebra) : `c = Courbe((cos(t), sin(t)), t, 0, 2π)`, dans l'espace
+  `c = Courbe((cos(t), sin(t), t/5), t, 0, 4π)`, en polaires
+  `c = Courbe((1 + cos(t); t), t, 0, 2π)` (`PCur`). Le point est écrit par
+  ses coordonnées ou par une formule (`Courbe(A + t (B - A), t, 0, 1)`) ; la
+  lecture accepte aussi `Courbe(x(t), y(t), t, a, b)`. La variable garde son
+  nom, quel qu'il soit, et cache l'objet homonyme ; si un objet que lit la
+  courbe prend ce nom, la ligne la numérote (`t1`). Les bornes sont des
+  nombres ou des formules, dans l'unité d'angle de la figure ; pas
+  d'argument `RAD` (décision de l'auteur). Une courbe se désigne et se lit
+  comme la courbe d'une fonction : point dessus, aimant, tangente (paramètre
+  `plotted` du catalogue), intersections, lieu, transformations, appel
+  `c(2)` ; l'intégrale et les sommes (`graph`) restent à `f(x) = …`.
+  Elle est parmi les « Courbes, lieux, listes » des filtres.
 - **Statistiques** (2026-11-17, comme dans GeoGebra) :
   `b = BoxPlot(y, s, liste)` (`BoîteMoustaches`) est une boîte à moustaches
   (`Box`), qu'une formule lit comme sa médiane ; dans une formule,
@@ -548,6 +562,14 @@ la GeoGebra, l'outil choisi avant les objets.
   qui existe), l'ouvre en blocs dans les propriétés et repose l'outil, qui
   ne reste pas en main comme les autres (modes `turtle`, `button` et
   `event` de `tools.ts`). Une sélection est ignorée par « Bouton ».
+- **Outil « Courbe »** (2026-11-24, `PARAMETRIQUES.md`), à côté de « Lieu »,
+  absent de l'anneau : un clic pose une lemniscate (choix de l'auteur, plutôt
+  qu'un cercle), son point double à cet endroit ou sur le point cliqué,
+  qu'elle suit alors (`(x(A) + 2cos(t), y(A) + sin(2t))`), ou une hélice
+  autour de lui dans l'espace, d'environ 75 pixels de demi-largeur
+  (arrondie à un chiffre), les bornes dans l'unité d'angle de la figure (0 à 360 ou 0 à 2π, deux tours
+  pour l'hélice) ; l'outil se repose et les propriétés s'ouvrent, où la
+  définition se change (`placeCurve` dans `main.ts`, mode `control`).
 - **Famille « Contrôles »** (décidé avec l'auteur le 2026-11-05, d'après la
   zone de CaRMetal et le menu de GeoGebra), avant « Programmes », absente de
   l'anneau : `Curseur`, `Case`, `Menu`, `ChampDeSaisie`, « Texte » et
