@@ -1742,7 +1742,10 @@ maintenant de n'avoir ni cible ni pilote).
   centre de sa cellule ; un changement de signe où la fonction grandit est
   un pôle, écarté (`y = 1/x` n'a pas de trait vertical). Les segments sont
   enchaînés en polylignes, les courbes ouvertes depuis leurs bouts, les
-  fermées refermées. Retracée quand la vue bouge (`readsView`).
+  fermées refermées. Retracée quand la vue bouge (`readsView`). Depuis le
+  2026-11-24 (`LIEUX.md` étape 3), les cellules où la courbe n'est pas une
+  simple corde (pointe, croisement, branches voisines) sont coupées en
+  quatre jusqu'au 1/64 de pixel, 1000 au plus.
 - **Points sur la courbe** : recalés sur le point le plus proche de leur
   position après chaque tracé (sinon, l'indice de leur échantillon les
   faisait sauter quand on déplace la vue ; le test échoue sans).

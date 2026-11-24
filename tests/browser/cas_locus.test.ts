@@ -113,6 +113,58 @@ describe("Algebraic curves", () => {
         expect(c.getObj("g")!.constructor.name).toBe("equation_conic_object");
     });
 
+    it("keep their cusps, their crossings and their close branches", () => {
+        const c = figure();
+        c.GRID.ORG = [403, 305];
+        c.invalidateProjection();
+        const pieces = (name: string) =>
+            (c.getObj(name) as algebraic_object).points
+                .reduce<Vec3[][]>(
+                    (all, point) => {
+                        if (point) all.at(-1)!.push(point);
+                        else all.push([]);
+                        return all;
+                    },
+                    [[]],
+                )
+                .filter((piece) => piece.length);
+        // The chords' midpoints, near the origin.
+        const chords = (name: string) =>
+            pieces(name)
+                .flatMap((piece) =>
+                    piece
+                        .slice(1)
+                        .map(([x, y], k) => [
+                            (x + piece[k][0]) / 2,
+                            (y + piece[k][1]) / 2,
+                        ]),
+                )
+                .filter(([x, y]) => Math.hypot(x, y) < 0.5);
+        // Within half a pixel.
+        const NEAR = 0.5 / 40;
+        type(c, "f = y^2 = x^3");
+        c.flush();
+        expect(pieces("f")).toHaveLength(1);
+        expect(
+            Math.min(...points(c, "f").map(([x, y]) => Math.hypot(x, y))),
+        ).toBeLessThan(NEAR);
+        type(c, "g = x^2 = y^2 + y^3");
+        c.flush();
+        chords("g").forEach(([x, y]) =>
+            expect(
+                Math.abs(Math.abs(x) - Math.abs(y) * Math.sqrt(1 + y)),
+            ).toBeLessThan(NEAR),
+        );
+        type(c, "h = (y - x/3) (y - x/3 - 0.06) (x^2 + 1) = 0");
+        c.flush();
+        const [first, second, ...others] = pieces("h");
+        expect(others).toEqual([]);
+        [first, second].forEach((piece) => {
+            const xs = piece.map(([x]) => x);
+            expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(19);
+        });
+    });
+
     it("are the equations of a locus or of an envelope, by Giac, kept in the file", async () => {
         const c = figure();
         const text = [

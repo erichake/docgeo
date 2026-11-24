@@ -1,7 +1,7 @@
 # Lieux, enveloppes et macros — mémo de chantier
 
 Ouvert le 2026-11-24, à partir des remarques d'un utilisateur sur
-`EquationLieu`, `Enveloppe` et les macros. Étapes 1 et 2
+`EquationLieu`, `Enveloppe` et les macros. Étapes 1 à 3
 faites.
 
 Il emploie ces commandes correctement : les défauts viennent de DocGeo.
@@ -120,7 +120,7 @@ la bibliothèque), `j = Lieu(s, P)`, `h = Enveloppe(s, P)`.
       figures de `CAS.md` et de `tests/browser/cas_locus.test.ts`, et que
       les réponses connues ne changent pas.
 
-- [ ] **3. Pointes et croisements** (`trace`, `src/objects/algebraic_object.ts`).
+- [x] **3. Pointes et croisements** (`trace`, `src/objects/algebraic_object.ts`).
       La courbe est cherchée par changements de signe sur une grille de
       8 px : les rebroussements de la deltoïde et de la cardioïde sont
       tronqués, et les branches qui se croisent mal reliées. Affiner les
@@ -253,3 +253,34 @@ Restent : les pointes (étape 3) ; une enveloppe réduite à un point (droite
 de Steiner, Pascal) garde le lieu balayé, car Giac répond deux équations.
 Poids : moteur 394 703 → 394 768 octets ; `locus_equation-*` 5 279 → 6 436.
 Suite complète : navigateur 1623 sur 1623, unitaires 310 sur 310, `tsc`.
+
+**Étape 3 — 2026-11-24.** Défauts reproduits (pointes coupées, nœuds mal
+reliés, deux branches à moins de 8 px en pointillés), puis corrigés dans
+`trace` ; 25 courbes tracées dans l'éditeur, une quinzaine revues à la
+capture avant et après, ainsi que les deux onglets du classeur d'origine
+(servi sans y toucher) :
+- **Cellules douteuses coupées en quatre**, jusqu'au 1/64 de pixel :
+  quatre croisements sur leurs bords (col), une arête qui cache deux
+  changements de signe (`dips` le présume par les valeurs des quatre nœuds
+  alignés, `hides` le confirme), une courbe qui s'écarte de sa corde
+  (`bends`). La voisine est coupée aussi quand elle ignore un croisement de
+  leur arête commune : pas de bout perdu. Un croisement a la même clé sur
+  une arête et sur ses moitiés, d'où le raccord sans couture.
+- **Plafond** de 1000 cellules coupées (`HALVED`).
+- **Pôles** : près d'une pointe, f peut grandir entre deux nœuds sans
+  pôle ; le point est cherché plus finement avant d'être écarté.
+- **Durées** d'un tracé (880 × 620, médiane de 25, avant → après) : courbe
+  lisse 3,1 → 3,5 ms, orthocentre 3,5 → 3,8, cardioïde 4,8 → 5,9, folium
+  3,2 → 4,0, astroïde 2,9 → 6,3, deltoïde 4,2 → 8,9, rosace à point
+  quadruple 3,1 → 10,4 ; cas extrême (bruit sur toute la fenêtre, plafond
+  atteint) 56 → 142.
+- **Test** (`cas_locus`) : pointe, nœud, branches voisines ; il échoue avec
+  l'ancien tracé.
+
+Restent : les points de la figure étant arrondis, une pointe de la deltoïde
+laisse des traits isolés de moins de 0,1 px, invisibles. Une boucle entière
+contenue dans une cellule de 8 px et sans nœud dedans, ou un point isolé de
+la courbe, n'est pas vue. Hors chantier (ancien) : une branche à moins de
+8 px de son asymptote verticale s'arrête (`y = 1/x`). Poids : moteur
+394 768 → 396 301 octets (+1,5 Ko, 0,4 Ko compressé ; 1 Ko visé, dépassé).
+Suite complète : navigateur 1624 sur 1624, unitaires 310 sur 310, `tsc`.
