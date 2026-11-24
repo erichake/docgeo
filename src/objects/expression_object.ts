@@ -32,7 +32,7 @@ import {
     writeName,
 } from "./construction_object";
 import { angle_object } from "./angle_object";
-import { curve_object, typedFormula } from "./curve_object";
+import { curve_object, plotted_object, typedFormula } from "./curve_object";
 import { point_object } from "./point_object";
 import type { point_on_object } from "./point_on_object";
 import {
@@ -177,7 +177,7 @@ export interface ExpressionProgram {
 // A region's or a surface's, which import this module, by their family.
 const functionFormula = (ref: construction_object | undefined) =>
     (ref instanceof expression_object ||
-        ref instanceof curve_object ||
+        ref instanceof plotted_object ||
         ref?.familytype === "region" ||
         ref?.familytype === "solid") &&
     (ref as expression_object).formula

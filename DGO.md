@@ -501,7 +501,8 @@ fixe), son aire (polygone), ses points (liste de nature `point`, `Lst` ou
 est indéfini. Dans une figure
 3D, un point y a ses trois coordonnées, dans toute formule (sauf les objets
 2D d'une figure à `f2`). Une expression
-de fonction (`"f"`) ou une courbe (`Cur`) s'appelle par son nom : `f(2)`, et
+de fonction (`"f"`) ou une courbe (`Cur`, `PCur`, dont la valeur est un point)
+s'appelle par son nom : `f(2)`, et
 sa dérivée par rapport à l'une de ses variables, comme dans DGPad, par
 `f.dx(…)`, `f.dy(…)`, `f.dz(…)` ou `f.dt(…)`, ou par rapport à sa première
 variable, comme dans GeoGebra, par `f'(…)` (`f''(…)` pour la dérivée
@@ -679,6 +680,7 @@ pour une seule valeur (2026-11-17).
 | `LocE`  | équation du lieu de P (point) ou de l'enveloppe de P (droite), M sur objet  | `[P, M]` (39)                                            |
 | `Ex`    | expression                                                                  | objet (6)                                                |
 | `Cur`   | courbe y = f(x)                                                             | `[formule, min, max]` (23)                               |
+| `PCur`  | courbe t ↦ (x(t), y(t)) ou (x(t), y(t), z(t)), t de a à b                   | `[formule, a, b]` (40)                                   |
 | `Reg`   | région du plan où une formule de x et y est vraie (33)                      | `formule`                                                |
 | `Surf`  | surface z = f(x, y), f une formule de x et y (34)                           | `[formule, taille]`                                      |
 | `Box`   | boîte à moustaches d'une liste autour de y, de hauteur 2s (36)              | `[y, s, liste]`, trois formules                          |
@@ -733,7 +735,8 @@ pour une seule valeur (2026-11-17).
    toutes les solutions. Avec un point P : rang par distance décroissante à
    P. Une courbe (`Cur`) ou un lieu (`Loc`) coupe une droite, un cercle, une
    courbe ou un lieu ; le lieu par sa ligne brisée. Le rang n'est alors pas
-   limité à 3.
+   limité à 3. Une courbe paramétrée (`PCur`, 40) coupe une droite, un cercle,
+   une conique, une courbe, un lieu ou une courbe paramétrée, de même.
 4. Solide : cylindre, cône, sphère ou surface (`Surf`) ; l'intersection avec une droite
    prolonge la paroi du cylindre ou du cône au-delà de ses disques, comme
    GeoGebra, ses solutions triées le long de la droite. Un cylindre ou un
@@ -867,7 +870,9 @@ alignement]]` police, `[30, url, l, h, zoom, opacité, u]` image (largeur
     passent par P, leurs points de contact (sur la polaire de P) rangés
     par paramètre croissant le long de la polaire, dirigée par (b, −a) pour
     ax + by + c = 0 ; P sur la conique, la tangente en P. À la courbe
-    d'une fonction (`Cur`), la tangente au point d'abscisse celle de P.
+    d'une fonction (`Cur`), la tangente au point d'abscisse celle de P. À une
+    courbe paramétrée (`PCur`), la tangente en P s'il est un point `On` de
+    cette courbe, sinon en son point le plus proche de P.
     `TanX` donne cette abscisse par un nombre ou une formule : une entrée à
     part, car un nombre se lirait dans `Tan` comme l'indice d'un point. Son
     point (2) est le point de contact.
@@ -1108,6 +1113,15 @@ n)` et `UpperSum(f, a, b, n)` de GeoGebra : a, b et n sont des nombres
     par ses coordonnées arrondies à 6 chiffres ; sa réponse est gardée dans
     `cas`. Sans réponse (Giac absent, pas encore arrivée, ou construction
     que la traduction ne connaît pas), c'est le lieu balayé de `Loc`.
+40. Depuis le 2026-11-24. `formule` de t (trigonométrie dans l'unité d'angle de
+    la figure) dont la valeur est un couple, un triplet, ou un nombre (point de
+    l'axe des abscisses) ; `a` et `b` : nombre ou formule d'autres objets,
+    obligatoires, comme `min` et `max` (23) ; indéfinie si a ≥ b. Le paramètre
+    d'un point `On` est t, le point indéfini hors de [a, b]. Dans l'espace, une
+    intersection est un point commun aux deux objets, non à leurs projections ;
+    un point où la courbe repasse, ou se ferme, compte une fois. Avec un lieu,
+    à la ligne brisée près ; un contact sans traversée n'est pas trouvé, comme
+    pour `Cur`.
 
 ### Macro-constructions
 
@@ -1512,7 +1526,7 @@ non définie).
 | `Surf` (opacité 0,4)                                                                      | `rgb(35,141,227)`, `rgb(80,80,80)`, 2     |
 | `Box`, `Itg`, `LSum`, `USum`                                                              | `rgb(35,141,227)`, `rgb(80,80,80)`, 2, 0  |
 | `Pl`, `PlP`, `PlL`, `PlO`, `PlE` (`pl` : 1)                                               | `rgb(35,141,227)`, `rgb(80,80,80)`, 2, 0  |
-| `Loc`, `LocE`, `Cur`                                                                      | `#0b5b94`, `#0b5b94`, 2                   |
+| `Loc`, `LocE`, `Cur`, `PCur`                                                              | `#0b5b94`, `#0b5b94`, 2                   |
 | `Lst`, `ELst`, `Itr`, `ItL`                                                               | `#656148`, `#656148`, 2                   |
 | `Ex`                                                                                      | `rgb(0,0,178)`, `rgb(0,0,178)`, 7, 0      |
 | `Txt`                                                                                     | `#000000`, `#000000`, 1                   |

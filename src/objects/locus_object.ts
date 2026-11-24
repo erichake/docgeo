@@ -4,6 +4,8 @@ import { projectPointOnLine } from "../projection";
 import {
     GEOMETRY_EPSILON,
     geometryTolerance,
+    meetingParameters,
+    PARALLEL_SQUARED,
     vAdd,
     vCross,
     vDot,
@@ -16,7 +18,7 @@ import {
     type Vec3,
 } from "../vec";
 import { construction_object, type DgoContext } from "./construction_object";
-import type { curve_object } from "./curve_object";
+import type { plotted_object } from "./curve_object";
 import { expression_object } from "./expression_object";
 import { list_object } from "./list_object";
 import { macro_object } from "./macro_object";
@@ -223,19 +225,19 @@ export class locus_object extends construction_object {
                   })
                 : [];
         if (support.familytype === "curve")
-            return this.curveSamples(support as curve_object, count);
+            return this.curveSamples(support as plotted_object, count);
         // A surface isn't a path.
         if (!(support instanceof primitive_quadric_object)) return [];
         return this.quadricAlphas(support, count);
     }
 
-    private curveSamples(support: curve_object, count: number): DriverSample[] {
+    private curveSamples(
+        support: plotted_object,
+        count: number,
+    ): DriverSample[] {
         const [lo, hi] = support.domain();
         if (hi <= lo) return [];
-        return range(lo, hi, count).map((x) => {
-            const point = support.pointAt(x);
-            return point ? { coords: point } : null;
-        });
+        return range(lo, hi, count).map((t) => (support.pointAt(t) ? t : null));
     }
 
     private lineAlphas(
@@ -548,22 +550,13 @@ function range(start: number, end: number, count: number): number[] {
     return Array.from({ length: count }, (_, index) => start + index * step);
 }
 
-// Under this sine, two directions are the same.
-const PARALLEL_SQUARED = GEOMETRY_EPSILON * GEOMETRY_EPSILON;
-
 // The envelope's point between two neighbouring positions of a line, where
-// they cross or, in space, come closest. The sine by a cross product, as
-// neighbours are nearly parallel.
+// they cross or, in space, come closest.
 function tangency([p, u]: Line, [q, v]: Line): Vec3 | null {
-    const normal = vCross(u, v);
-    const squared = vDot(normal, normal);
-    if (squared <= PARALLEL_SQUARED) return null;
-    const between = vSub(q, p);
-    const onFirst = vDot(vCross(between, v), normal) / squared;
-    const onSecond = vDot(vCross(between, u), normal) / squared;
-    return vScale(
-        vAdd(vAdd(p, vScale(u, onFirst)), vAdd(q, vScale(v, onSecond))),
-        0.5,
+    const at = meetingParameters(p, u, q, v);
+    return (
+        at &&
+        vScale(vAdd(vAdd(p, vScale(u, at[0])), vAdd(q, vScale(v, at[1]))), 0.5)
     );
 }
 

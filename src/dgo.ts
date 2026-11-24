@@ -50,7 +50,13 @@ import {
     type DgoContext,
 } from "./objects/construction_object";
 import { partOf } from "./objects/polygon_part";
-import { createCurve, curve_object } from "./objects/curve_object";
+import {
+    createCurve,
+    curve_object,
+    plotted_object,
+    type CurveBound,
+} from "./objects/curve_object";
+import { createParametricCurve } from "./objects/parametric_curve_object";
 import { createRegion } from "./objects/region_object";
 import { createBoxPlot } from "./objects/box_plot_object";
 import { createIntegral } from "./objects/integral_object";
@@ -342,6 +348,7 @@ export const LOOKS: Record<string, Look> = {
     LocE: CURVE,
     EqA: CIRCLE,
     Cur: CURVE,
+    PCur: CURVE,
     Reg: POLYGON,
     Box: POLYGON,
     Itg: POLYGON,
@@ -1401,7 +1408,7 @@ export function addDgoEntries(
                             primitive_circle_object,
                             primitive_quadric_object,
                             list_object,
-                            curve_object,
+                            plotted_object,
                             point_object,
                         ),
                         radius,
@@ -1837,6 +1844,24 @@ function threePoints(
     };
 }
 
+// A curve's formula of a variable, and its bounds.
+function plotted(
+    parameters: Json,
+    variable: string,
+    { formula, vec3 }: Reader,
+): [ExpressionFormula, CurveBound, CurveBound] {
+    const [value, min, max] = list(parameters, 3);
+    const read = (value: Json, variables: string[]): ExpressionFormula => {
+        const { source, refs } = formula(value, construction_object);
+        const node = parseFormula(source);
+        checkNames(formulaIdentifiers(node), refs, variables);
+        return { node, source, variables, refs, vec3 };
+    };
+    const bound = (value: Json) =>
+        value === null || isNumber(value) ? value : read(value, []);
+    return [read(value, [variable]), bound(min), bound(max)];
+}
+
 // A number, or a formula.
 function radius(value: Json, { formula }: Reader): circle1_radius {
     if (value === null || isNumber(value)) return real(value);
@@ -2075,7 +2100,7 @@ const INTERSECTABLE = [
     primitive_line_object,
     primitive_circle_object,
     primitive_quadric_object,
-    curve_object,
+    plotted_object,
     locus_object,
 ];
 
@@ -2227,7 +2252,7 @@ const BUILDERS: Record<string, Builder> = {
             primitive_quadric_object,
             locus_object,
             list_object,
-            curve_object,
+            plotted_object,
             sphere_object,
             revolution_object,
         );
@@ -2464,7 +2489,7 @@ const BUILDERS: Record<string, Builder> = {
             name,
             at(point, point_object),
             curve
-                ? at(support, curve_object)
+                ? at(support, plotted_object)
                 : at(
                       support,
                       primitive_circle_object,
@@ -2784,17 +2809,12 @@ const BUILDERS: Record<string, Builder> = {
         }
         return expression;
     },
-    Cur: (parameters, { c, name, formula, vec3 }) => {
-        const [value, min, max] = list(parameters, 3);
-        const read = (value: Json, variables: string[]): ExpressionFormula => {
-            const { source, refs } = formula(value, construction_object);
-            const node = parseFormula(source);
-            checkNames(formulaIdentifiers(node), refs, variables);
-            return { node, source, variables, refs, vec3 };
-        };
-        const bound = (value: Json) =>
-            value === null || isNumber(value) ? value : read(value, []);
-        return createCurve(c, name, read(value, ["x"]), bound(min), bound(max));
+    Cur: (parameters, reader) =>
+        createCurve(reader.c, reader.name, ...plotted(parameters, "x", reader)),
+    PCur: (parameters, reader) => {
+        const [formula, min, max] = plotted(parameters, "t", reader);
+        check(min !== null && max !== null);
+        return createParametricCurve(reader.c, reader.name, formula, min, max);
     },
     Surf: (parameters, { c, name, formula, vec3 }) => {
         const [value, size] = list(parameters, 2);

@@ -61,6 +61,11 @@ la vue CAS relève de l'éditeur. Aucun texte de la figure n'est passé tel
 quel à Giac : chaque appel est construit depuis un arbre validé, avec une
 liste fermée de commandes. Lire ce mémo avant d'y toucher.
 
+Exception : les courbes paramétrées, décrites dans `PARAMETRIQUES.md`, sont
+un chantier ouvert : leur calcul et leur lecture vont dans le moteur, léger,
+poids mesuré ; leur création (commande et outil) relève de l'éditeur. Lire
+ce mémo avant d'y toucher.
+
 ### Format natif `.dgo`
 
 `.dgo` est le format natif de DocGeo : le seul qu'il lit et écrit nativement

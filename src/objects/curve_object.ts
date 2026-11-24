@@ -5,15 +5,27 @@ import {
     parseFormula,
     realPart,
     type FormulaNode,
+    type FormulaValue,
     type FormulaView,
 } from "../import/dgp_formula";
-import { GEOMETRY_EPSILON, vIsFinite, type Vec2, type Vec3 } from "../vec";
+import {
+    GEOMETRY_EPSILON,
+    vIsFinite,
+    vScale,
+    vSub,
+    type Vec2,
+    type Vec3,
+} from "../vec";
 import {
     construction_object,
     dgoFormula,
     type DgoContext,
 } from "./construction_object";
-import { evaluateFunction, type ExpressionFormula } from "./expression_object";
+import {
+    callFunction,
+    evaluateFunction,
+    type ExpressionFormula,
+} from "./expression_object";
 
 const SAMPLES_MIN = 2;
 const SAMPLES_MAX = 2000;
@@ -21,17 +33,25 @@ const SAMPLES_MAX = 2000;
 // and bisection depth after which a gap that still hasn't closed is a jump.
 const CONTINUITY_GAP = 1;
 const JUMP_DEPTH = 20;
+// Bisections between two neighbouring samples, at most: a jump takes about
+// 40, and a curve that takes more is too wild to tell.
+const BISECTIONS = 128;
 
-// A plotted y = f(x) curve (DGPad's Curvus/CartesianFunction). Unlike
-// locus_object (which samples a driver point's position, a genuine
-// geometric dependency), a curve's domain is the visible viewport itself:
-// panning/zooming only marks projection dirty (see construction.ts), so all
-// of the sampling — not just the screen conversion — has to happen in
-// project(), mirroring how primitive_line_object re-extends its screen-
-// filling line there instead of in computeGeometry().
 // A bound of x: a number, none, or a formula of other objects (DGPad's
 // "a*c/d").
 export type CurveBound = number | null | ExpressionFormula;
+
+// Whether m is on the segment [pq], away from its ends.
+function between(p: Vec2, m: Vec2, q: Vec2): boolean {
+    const [dx, dy] = vSub(q, p);
+    const [mx, my] = vSub(m, p);
+    const length = Math.hypot(dx, dy);
+    const along = (dx * mx + dy * my) / length;
+    return (
+        Math.abs(dx * my - dy * mx) <= (length * CONTINUITY_GAP) / 2 &&
+        Math.abs(along - length / 2) <= 0.4 * length
+    );
+}
 
 // A formula typed in an input box, in GeoGebra's notation ("x²", "ln(x)",
 // "e^x", "f(x) = …"), of x and of objects built before the curve, so that
@@ -68,21 +88,22 @@ export function typedFormula(
     return { node, source, variables: ["x"], refs, vec3: curve.formula.vec3 };
 }
 
-export class curve_object extends construction_object {
+// A curve plotted from a formula of one variable, its parameter, sampled when
+// projected, as its samples depend on the view (panning/zooming only marks
+// projection dirty, see construction.ts). Unlike a locus, its points are
+// computed where they are asked for.
+export abstract class plotted_object extends construction_object {
     formula: ExpressionFormula;
     // The bounds' values, computed with the geometry for formulas.
     min: number | null;
     max: number | null;
     bounds: [CurveBound, CurveBound];
     screenPoints: (Vec2 | null)[] = [];
+    // The parameters of screenPoints.
+    private params: number[] = [];
     // Whether the curve is continuous between screenPoints[i] and [i + 1].
     private links: boolean[] = [];
-    // The x sampled at screenPoints[0] and the x step between consecutive
-    // samples, from the last project() — lets alphaAtScreen turn a segment
-    // index back into an x, and is 0/0 (harmlessly) whenever the domain was
-    // empty and screenPoints is [].
-    private sampleLo = 0;
-    private sampleStep = 0;
+    private bisections = 0;
     private path!: DOMElement;
     private hitArea!: DOMElement;
 
@@ -103,7 +124,7 @@ export class curve_object extends construction_object {
         this.link();
     }
 
-    private link(): void {
+    protected link(): void {
         this.addParents(
             ...[this.formula, ...this.bounds].flatMap((value) =>
                 typeof value === "object" && value
@@ -113,69 +134,98 @@ export class curve_object extends construction_object {
         );
     }
 
-    // Drawn from now on, as GeoGebra's input box redefines a function.
-    redefine(formula: ExpressionFormula): void {
-        this.parents.forEach((parent) => {
-            parent.children = parent.children.filter((child) => child !== this);
-        });
-        this.parents = [];
-        this.formula = formula;
-        this.link();
-        this.C.invalidateGeometry(this);
+    protected parameters(context: DgoContext): unknown[] {
+        return [this.formula, ...this.bounds].map((value) =>
+            typeof value === "object" && value
+                ? dgoFormula(value.source, value.refs, context)
+                : value,
+        );
     }
 
-    dgo(context: DgoContext): [string, unknown] {
-        return [
-            "Cur",
-            [this.formula, ...this.bounds].map((value) =>
-                typeof value === "object" && value
-                    ? dgoFormula(value.source, value.refs, context)
-                    : value,
-            ),
-        ];
-    }
+    // The parameters currently sampled, also by a locus whose driver point is
+    // on this curve.
+    abstract domain(): [number, number];
+
+    // The number of samples, but for those added where it bends or jumps.
+    protected abstract count(): number;
+
+    // The vector of the formula's value, u along the parameter's axis.
+    protected abstract vector(
+        u: number,
+        value: FormulaValue | null,
+    ): Vec3 | null;
+
+    // The parameter of its point nearest to `target`.
+    abstract alphaOf(target: Vec3): number | null;
+
+    private readonly window = (): FormulaView => this.C.formulaView();
 
     computeGeometry(): void {
-        const view = () => this.C.formulaView();
         [this.min, this.max] = this.bounds.map((bound) =>
             typeof bound === "object" && bound
-                ? (realPart(evaluateFunction(bound, [], view)) ?? NaN)
+                ? (realPart(evaluateFunction(bound, [], this.window)) ?? NaN)
                 : bound,
         );
     }
 
-    // The x range currently sampled: Curvus's own explicit bounds, or
-    // (unbounded) the visible viewport's edges — also used by Locus to
-    // sample a driver point dragged along this curve.
-    domain(): [number, number] {
-        const org = this.C.GRID.ORG;
-        const unit = this.C.GRID.UNIT[0];
-        const x0 = (0 - org[0]) / unit;
-        const x1 = (this.C.width - org[0]) / unit;
-        return [this.min ?? Math.min(x0, x1), this.max ?? Math.max(x0, x1)];
+    private at(t: number, view = this.window): Vec3 | null {
+        return this.vector(t, evaluateFunction(this.formula, [t], view));
+    }
+
+    // The exact point of parameter t (not interpolated from a sample), or
+    // null outside its bounds or where the formula is undefined.
+    pointAt(t: number): Vec3 | null {
+        if (this.min !== null && t < this.min) return null;
+        if (this.max !== null && t > this.max) return null;
+        return this.at(t);
+    }
+
+    // Its point of parameter t and its velocity there.
+    tangentAt(t: number): [Vec3, Vec3] | null {
+        const point = this.pointAt(t);
+        if (!point) return null;
+        const [variable] = this.formula.variables;
+        const exact = this.vector(
+            1,
+            callFunction(new Map([["f", this]]), "f", [t], this.window, [
+                variable,
+            ]),
+        );
+        if (exact) return [point, exact];
+        const h = 1e-6 * Math.max(1, Math.abs(t));
+        const after = this.at(t + h);
+        const before = this.at(t - h);
+        return after && before
+            ? [point, vScale(vSub(after, before), 1 / (2 * h))]
+            : null;
     }
 
     project(): void {
         const [lo, hi] = this.domain();
-        const view = this.C.formulaView();
-        const count = Math.max(
-            SAMPLES_MIN,
-            Math.min(SAMPLES_MAX, Math.round(this.C.width)),
-        );
-        const screenPoints: (Vec2 | null)[] = [];
-        const step = hi > lo ? (hi - lo) / (count - 1) : 0;
-        if (hi > lo)
-            for (let i = 0; i < count; i++)
-                screenPoints.push(this.screenAt(lo + i * step, view));
-        this.links = screenPoints.slice(1).map((end, i) => {
-            const start = screenPoints[i];
-            if (!start || !end) return false;
-            const before = screenPoints[i - 1];
-            const after = screenPoints[i + 2];
+        const formulaView = this.C.formulaView();
+        const view = () => formulaView;
+        const count = this.count();
+        const step = (hi - lo) / (count - 1);
+        const params =
+            hi > lo
+                ? Array.from({ length: count }, (_, i) =>
+                      i < count - 1 ? lo + i * step : hi,
+                  )
+                : [];
+        const samples = params.map((t) => this.screenAt(t, view));
+        this.params = params.slice(0, 1);
+        this.screenPoints = samples.slice(0, 1);
+        this.links = [];
+        for (let i = 1; i < samples.length; i++) {
+            const [before, start, end, after] = [-2, -1, 0, 1].map(
+                (k) => samples[i + k],
+            );
             // A step that its neighbours' average predicts is smooth: no need
             // to evaluate the formula any further.
             if (
                 before &&
+                start &&
+                end &&
                 after &&
                 Math.hypot(
                     end[0] - start[0] - (after[0] - before[0]) / 3,
@@ -183,32 +233,24 @@ export class curve_object extends construction_object {
                 ) <=
                     CONTINUITY_GAP / 2
             )
-                return true;
-            const x = lo + i * step;
-            return this.continuous(x, start, x + step, end, view, JUMP_DEPTH);
-        });
-        this.screenPoints = screenPoints;
-        this.sampleLo = lo;
-        this.sampleStep = step;
-        this.defined = screenPoints.some((point) => point !== null);
+                this.push(params[i], end, true);
+            else {
+                this.bisections = BISECTIONS;
+                this.join(
+                    params[i - 1],
+                    start,
+                    params[i],
+                    end,
+                    view,
+                    JUMP_DEPTH,
+                );
+            }
+        }
     }
 
-    // The exact math-space point at x (not interpolated from a sample, since
-    // — unlike locus_object — a curve can evaluate its formula directly at
-    // any x), or null outside Curvus's own explicit bounds or where the
-    // formula is undefined. Used by PointOn.
-    pointAt(x: number): Vec3 | null {
-        if (this.min !== null && x < this.min) return null;
-        if (this.max !== null && x > this.max) return null;
-        const y = realPart(
-            evaluateFunction(this.formula, [x], () => this.C.formulaView()),
-        );
-        return y === null ? null : [x, y, 0];
-    }
-
-    // Nearest x, in screen space, to a pointer position — PointOn's dragging
-    // counterpart to pointAt, searched over the samples built by the last
-    // project() (see sampleLo/sampleStep).
+    // Nearest parameter, in screen space, to a pointer position — PointOn's
+    // dragging counterpart to pointAt, searched over the samples built by the
+    // last project().
     alphaAtScreen(target: Vec2): number | null {
         let bestAlpha: number | null = null;
         let bestDistance = Infinity;
@@ -239,7 +281,8 @@ export class curve_object extends construction_object {
             );
             if (distance >= bestDistance) continue;
             bestDistance = distance;
-            bestAlpha = this.sampleLo + (index + fraction) * this.sampleStep;
+            const from = this.params[index];
+            bestAlpha = from + fraction * (this.params[index + 1] - from);
         }
         if (bestAlpha !== null) return bestAlpha;
         this.screenPoints.forEach((point, index) => {
@@ -250,7 +293,7 @@ export class curve_object extends construction_object {
             );
             if (distance >= bestDistance) return;
             bestDistance = distance;
-            bestAlpha = this.sampleLo + index * this.sampleStep;
+            bestAlpha = this.params[index];
         });
         return bestAlpha;
     }
@@ -261,47 +304,62 @@ export class curve_object extends construction_object {
     nearestPoint(target: Vec3): Vec3 | null {
         const screen = this.C.pt3D(target);
         if (!vIsFinite(screen)) return null;
-        const x = this.alphaAtScreen(screen);
-        return x === null ? null : this.pointAt(x);
+        const t = this.alphaAtScreen(screen);
+        return t === null ? null : this.pointAt(t);
     }
 
-    private screenAt(x: number, view: FormulaView): Vec2 | null {
-        const y = realPart(evaluateFunction(this.formula, [x], () => view));
-        if (y === null) return null;
-        const screen = this.C.pt3D([x, y, 0]);
-        return vIsFinite(screen) ? screen : null;
+    private screenAt(t: number, view: () => FormulaView): Vec2 | null {
+        const point = this.at(t, view);
+        const screen = point && this.C.pt3D(point);
+        return screen && vIsFinite(screen) ? screen : null;
     }
 
+    private push(t: number, point: Vec2 | null, linked: boolean): void {
+        this.params.push(t);
+        this.screenPoints.push(point);
+        this.links.push(linked);
+    }
+
+    // Samples added between two until it is straight from one to the next.
     // Unlike DGPad, which joins every pair of samples, a jump (floor, an
-    // asymptote…) isn't drawn as a vertical segment. Between two distant
-    // samples, a continuous curve, however steep, soon looks straight once
-    // bisected, whereas a jump keeps its whole gap in one half at any depth.
-    private continuous(
-        x0: number,
-        p0: Vec2,
-        x1: number,
-        p1: Vec2,
-        view: FormulaView,
+    // asymptote…) isn't drawn as a segment: between two distant samples, a
+    // continuous curve, however steep, soon looks straight once bisected,
+    // whereas a jump keeps its whole gap in one half at any depth.
+    private join(
+        t0: number,
+        p0: Vec2 | null,
+        t1: number,
+        p1: Vec2 | null,
+        view: () => FormulaView,
         depth: number,
-    ): boolean {
-        if (Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) <= CONTINUITY_GAP)
-            return true;
-        if (depth === 0) return false;
-        const xm = (x0 + x1) / 2;
-        const pm = this.screenAt(xm, view);
-        if (!pm) return false;
-        if (
-            Math.hypot(
-                pm[0] - (p0[0] + p1[0]) / 2,
-                pm[1] - (p0[1] + p1[1]) / 2,
-            ) <=
-            CONTINUITY_GAP / 2
-        )
-            return true;
-        return Math.hypot(pm[0] - p0[0], pm[1] - p0[1]) >
-            Math.hypot(p1[0] - pm[0], p1[1] - pm[1])
-            ? this.continuous(x0, p0, xm, pm, view, depth - 1)
-            : this.continuous(xm, pm, x1, p1, view, depth - 1);
+    ): void {
+        const both = p0 && p1;
+        if (both && Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) <= CONTINUITY_GAP)
+            return this.push(t1, p1, true);
+        const side = both && this.side(p0);
+        if (side && side === this.side(p1)) return this.push(t1, p1, true);
+        if (depth === 0 || (!p0 && !p1)) return this.push(t1, p1, false);
+        if (this.bisections-- <= 0) return this.push(t1, p1, !!both);
+        const tm = (t0 + t1) / 2;
+        const pm = this.screenAt(tm, view);
+        if (both && pm && between(p0, pm, p1)) return this.push(t1, p1, true);
+        this.join(t0, p0, tm, pm, view, depth - 1);
+        this.join(tm, pm, t1, p1, view, depth - 1);
+    }
+
+    // The side of the window it is far from it on, if any.
+    private side([x, y]: Vec2): number {
+        const { width, height } = this.C;
+        const far = width + height;
+        return x < -far
+            ? 1
+            : x > width + far
+              ? 2
+              : y < -far
+                ? 3
+                : y > height + far
+                  ? 4
+                  : 0;
     }
 
     private isConnected(index: number): boolean {
@@ -322,19 +380,19 @@ export class curve_object extends construction_object {
         return at ? [Math.max(at[0], 3), Math.max(at[1], this.fontSize)] : null;
     }
 
-    // A moved name keeps its place from the curve's point of abscissa x
+    // A moved name keeps its place from the curve's point of parameter t
     // nearest to it, in pixels.
-    anchoredName([x, dx, dy]: number[]): Vec2 | null {
-        const point = this.pointAt(x);
+    anchoredName([t, dx, dy]: number[]): Vec2 | null {
+        const point = this.pointAt(t);
         if (!point) return null;
         const [sx, sy] = this.C.pt3D(point);
         return [sx + dx, sy + dy];
     }
 
     anchorName(at: Vec2): number[] {
-        const x = this.alphaAtScreen(at)!;
-        const [sx, sy] = this.C.pt3D(this.pointAt(x)!);
-        return [x, at[0] - sx, at[1] - sy];
+        const t = this.alphaAtScreen(at)!;
+        const [sx, sy] = this.C.pt3D(this.pointAt(t)!);
+        return [t, at[0] - sx, at[1] - sy];
     }
 
     render(): void {
@@ -355,7 +413,7 @@ export class curve_object extends construction_object {
     }
 
     static createSVG(_this: construction_object): DOMElement {
-        const t = _this as curve_object;
+        const t = _this as plotted_object;
         const dom = t.svg.shape("g");
         t.hitArea = t.svg
             .shape("path")
@@ -372,6 +430,57 @@ export class curve_object extends construction_object {
             .stl("stroke-dasharray", t.strokeDashArray)
             .stl("pointer-events", "none");
         return dom.add(t.hitArea, t.path);
+    }
+}
+
+// A plotted y = f(x) curve (DGPad's Curvus/CartesianFunction), whose domain is
+// the visible viewport itself, within its bounds if any.
+export class curve_object extends plotted_object {
+    // Drawn from now on, as GeoGebra's input box redefines a function.
+    redefine(formula: ExpressionFormula): void {
+        this.parents.forEach((parent) => {
+            parent.children = parent.children.filter((child) => child !== this);
+        });
+        this.parents = [];
+        this.formula = formula;
+        this.link();
+        this.C.invalidateGeometry(this);
+    }
+
+    dgo(context: DgoContext): [string, unknown] {
+        return ["Cur", this.parameters(context)];
+    }
+
+    // The x range currently sampled: its own explicit bounds, or
+    // (unbounded) the visible viewport's edges — also used by Locus to
+    // sample a driver point dragged along this curve.
+    domain(): [number, number] {
+        const org = this.C.GRID.ORG;
+        const unit = this.C.GRID.UNIT[0];
+        const x0 = (0 - org[0]) / unit;
+        const x1 = (this.C.width - org[0]) / unit;
+        return [this.min ?? Math.min(x0, x1), this.max ?? Math.max(x0, x1)];
+    }
+
+    protected count(): number {
+        return Math.max(
+            SAMPLES_MIN,
+            Math.min(SAMPLES_MAX, Math.round(this.C.width)),
+        );
+    }
+
+    protected vector(u: number, value: FormulaValue | null): Vec3 | null {
+        const y = realPart(value);
+        return y === null ? null : [u, y, 0];
+    }
+
+    alphaOf(target: Vec3): number {
+        return target[0];
+    }
+
+    project(): void {
+        super.project();
+        this.defined = this.screenPoints.some((point) => point !== null);
     }
 }
 

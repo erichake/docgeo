@@ -1,5 +1,5 @@
 import type { construction } from "../construction";
-import { realPart, usesView } from "../import/dgp_formula";
+import { usesView } from "../import/dgp_formula";
 import {
     vAdd,
     vDot,
@@ -11,20 +11,20 @@ import {
 } from "../vec";
 import { dgoRadius, radiusValue, type circle1_radius } from "./circle1_object";
 import type { DgoContext } from "./construction_object";
-import { curve_object } from "./curve_object";
-import { callFunction, evaluateFunction } from "./expression_object";
+import { plotted_object } from "./curve_object";
+import type { point_on_object } from "./point_on_object";
 import { point_object } from "./point_object";
 import { primitive_circle_object } from "./primitive_circle_object";
 import { primitive_line_object } from "./primitive_line_object";
 import type { primitive_quadric_object } from "./primitive_quadric_object";
 
 export type tangent_support =
-    primitive_circle_object | primitive_quadric_object | curve_object;
+    primitive_circle_object | primitive_quadric_object | plotted_object;
 
 // The tangent through P to a circle or a conic, one of two, their touching
 // points ordered along the polar of P; or to the curve of a function at
-// x(P), or at an abscissa, a number or a formula. Its point is the touching
-// point.
+// x(P), or at an abscissa, a number or a formula; or to a parametric curve. Its point is
+// the touching point.
 export class tangent_object extends primitive_line_object {
     point: point_object | circle1_radius;
     support: tangent_support;
@@ -64,7 +64,9 @@ export class tangent_object extends primitive_line_object {
             [
                 context.index(this.point),
                 context.index(this.support),
-                ...(this.support instanceof curve_object ? [] : [this.branch]),
+                ...(this.support instanceof plotted_object
+                    ? []
+                    : [this.branch]),
             ],
         ];
     }
@@ -76,7 +78,7 @@ export class tangent_object extends primitive_line_object {
         )
             return null;
         const line =
-            this.support instanceof curve_object
+            this.support instanceof plotted_object
                 ? this.curveTangent(this.support)
                 : this.conicTangent();
         if (!line) return null;
@@ -90,33 +92,16 @@ export class tangent_object extends primitive_line_object {
         super.project();
     }
 
-    // Its touching point and its direction.
-    private curveTangent(curve: curve_object): [Vec3, Vec3] | null {
-        const x =
-            this.point instanceof point_object
-                ? this.point.x
-                : radiusValue(this.point, this.C);
-        if (x === null) return null;
-        const view = () => this.C.formulaView();
-        const value = (at: number) =>
-            realPart(evaluateFunction(curve.formula, [at], view));
-        const y = value(x);
-        const h = 1e-6 * Math.max(1, Math.abs(x));
-        const slope =
-            realPart(
-                callFunction(new Map([["f", curve]]), "f", [x], view, ["x"]),
-            ) ?? (value(x + h)! - value(x - h)!) / (2 * h);
-        if (
-            y === null ||
-            !Number.isFinite(slope) ||
-            (curve.min !== null && x < curve.min) ||
-            (curve.max !== null && x > curve.max)
-        )
-            return null;
-        return [
-            [x, y, 0],
-            [1, slope, 0],
-        ];
+    // Its touching point and its direction: on a parametric curve, at P on
+    // it, or at its point nearest to P.
+    private curveTangent(curve: plotted_object): [Vec3, Vec3] | null {
+        const { point } = this;
+        const t = !(point instanceof point_object)
+            ? radiusValue(point, this.C)
+            : (point as point_on_object).support === curve
+              ? ((point as point_on_object).alpha as number)
+              : curve.alphaOf(point.coords);
+        return t === null ? null : curve.tangentAt(t);
     }
 
     private conicTangent(): [Vec3, Vec3] | null {

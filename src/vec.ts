@@ -65,6 +65,28 @@ export function vCross(a: Vec3, b: Vec3): Vec3 {
     ];
 }
 
+// Under this sine, two directions are the same.
+export const PARALLEL_SQUARED = GEOMETRY_EPSILON * GEOMETRY_EPSILON;
+
+// Where p + s·u and q + t·v cross or, in space, come closest: s and t, or
+// null for parallel directions. The sine by a cross product, the lines being
+// maybe nearly parallel.
+export function meetingParameters(
+    p: Vec3,
+    u: Vec3,
+    q: Vec3,
+    v: Vec3,
+): [number, number] | null {
+    const normal = vCross(u, v);
+    const squared = vDot(normal, normal);
+    if (squared <= PARALLEL_SQUARED) return null;
+    const between = vSub(q, p);
+    return [
+        vDot(vCross(between, v), normal) / squared,
+        vDot(vCross(between, u), normal) / squared,
+    ];
+}
+
 export function vIsFinite(a: readonly number[]): boolean {
     for (let i = 0; i < a.length; i++) if (!Number.isFinite(a[i])) return false;
     return true;

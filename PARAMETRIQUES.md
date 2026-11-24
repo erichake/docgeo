@@ -1,6 +1,6 @@
 # Courbes paramétrées — mémo de chantier
 
-Ouvert le 2026-11-22. Rien n'est codé. Décisions de l'auteur prises le
+Ouvert le 2026-11-22. Étapes 0 et 1 faites. Décisions de l'auteur prises le
 même jour (« Décisions de l'auteur »).
 
 Objectif : un objet **courbe paramétrée** t ↦ (x(t), y(t)) dans le plan,
@@ -143,7 +143,7 @@ ligne 15801), et `NotPacked/Sandbox/Interpreter.js` (commandes `Curvus`,
 
 ## Étapes
 
-- [ ] **0. Préparation.** Ajouter à `AGENTS.md`, à la suite des autres
+- [x] **0. Préparation.** Ajouter à `AGENTS.md`, à la suite des autres
       chantiers, l'exception : « les courbes paramétrées, décrites dans
       `PARAMETRIQUES.md`, sont un chantier ouvert : leur calcul et leur
       lecture vont dans le moteur, léger, poids mesuré ; leur création
@@ -151,7 +151,7 @@ ligne 15801), et `NotPacked/Sandbox/Interpreter.js` (commandes `Curvus`,
       toucher. » Mesurer et noter ici le poids de départ (moteur, lecteur,
       éditeur).
 
-- [ ] **1. Moteur et format `.dgo`.**
+- [x] **1. Moteur et format `.dgo`.** (2026-11-24, voir « Avancement »)
       - Traceur de `curve_object` mis en commun ; objet `PCur` (fichier
         `src/objects/parametric_curve_object.ts` ou variante de
         `curve_object`, au plus léger), 2D et 3D.
@@ -173,8 +173,15 @@ ligne 15801), et `NotPacked/Sandbox/Interpreter.js` (commandes `Curvus`,
         en polaires, `c = Courbe((1 + cos(t); t), t, 0, 2π)`, comme le
         point `(r; θ)` (demandé le 2026-11-24, `LIEUX.md` étape 5) ; la
         lecture accepte aussi `Courbe(x(t), y(t), t, a, b)`. La variable
-        n'est pas forcément `t` à la saisie : l'éditeur la renomme en `t`
-        dans le `.dgo` ou garde son nom — **à trancher avec l'auteur**.
+        n'est pas forcément `t` : le nom saisi est gardé (décision du
+        2026-11-24), donc écrit dans le `.dgo` (paramètre de plus de `PCur`,
+        absent pour `t`, format pas encore diffusé).
+      - **Unité** (2026-11-24) : `cos(t)` lit l'unité d'angle de la figure ;
+        les bornes par défaut de l'outil la suivent (0 à 360, ou 0 à 2π),
+        comme un curseur angle. Pas d'argument `RAD`, ni maintenant ni plus
+        tard (décision de l'auteur).
+      - **Outil** (2026-11-24) : courbe par défaut centrée sur le point
+        cliqué.
       - Ligne ↔ objet : aller-retour vérifié dans
         `tests/unit/editor_text.test.ts` (aucune ligne `nom = …`).
       - **Outil de la palette** — comportement à faire valider par
@@ -185,6 +192,13 @@ ligne 15801), et `NotPacked/Sandbox/Interpreter.js` (commandes `Curvus`,
         (comme `placeControl` pour les contrôles), pour en changer la
         formule et les bornes. Icône dans `construction_icons.ts` (elle
         sert aussi au manuel).
+      - Ce que l'éditeur ne connaît que par `curve_object` et doit
+        accepter d'une courbe paramétrée (classe commune
+        `plotted_object`) : `catalog.ts` (`kindOf`, `intersectable`,
+        `graph` pour la tangente seulement, `readable`), `pick.ts`,
+        `magnets.ts`, `tools.ts` (`clickable`). Vérifier que `M = …`,
+        `d = …` et les intersections de `tests/dgo/courbes_parametriques.dgo`
+        et `helice.dgo` s'écrivent toutes en une ligne.
       - Filtre « Courbes, lieux, listes » de la liste des objets :
         la courbe paramétrée y figure.
       - `EDITOR.md` mis à jour (section propre + « Avancement »).
@@ -224,4 +238,46 @@ ligne 15801), et `NotPacked/Sandbox/Interpreter.js` (commandes `Curvus`,
 
 ## Avancement
 
-(rien encore)
+**Étape 0 — 2026-11-24.** Exception ajoutée à `AGENTS.md`. Poids de départ
+(`npm run build` sur `9a8f7404`, octets non compressés) :
+- moteur (somme des `engine-*.js`) : **396 519** ;
+- lecteur (`main-*` d'`index.html`) : **16 346** ;
+- éditeur (`main-*` d'`editor.html`) : **346 180** ;
+- à la demande : `ggb_importer-*` 106 877, `dgp_importer-*` 4 771,
+  `import-*` 50 206 (deux fichiers), `locus_equation-*` 6 446.
+
+Navigateur 1628 sur 1628 (`--no-file-parallelism`), unitaires 310 sur 310,
+`tsc` ; lecteur et éditeur construits s'ouvrent sans erreur. Aucun code
+changé.
+
+**Étape 1 — 2026-11-24.**
+- `plotted_object` (`src/objects/curve_object.ts`), classe commune à `Cur` et
+  `PCur` (`src/objects/parametric_curve_object.ts`) : formule, bornes, traceur,
+  point le plus proche, dérivée, nom, dessin. Le traceur ajoute maintenant des
+  échantillons là où la courbe plie ou saute (au plus 128 bissections entre
+  deux échantillons voisins) : un cercle reste lisse à tout zoom, une courbe va
+  jusqu'au bord de ce qui est défini. `Cur` en profite. Un échantillon sur le
+  segment se juge désormais par son écart au segment.
+- `PCur` : `[formule, a, b]`, variable `t`, 1000 échantillons de base, 2D et 3D ;
+  `DGO.md` mis à jour (note 40).
+- Point sur la courbe (paramètre t, glissable), aimantation, tangente (en P sur
+  la courbe, sinon au point le plus proche), lieu et enveloppe menés par un de
+  ses points, appel par son nom (`c(2)`), intersections avec droite, cercle,
+  conique, courbe, lieu et courbe paramétrée : exactes, sauf avec un lieu (par sa
+  ligne brisée) ; dans l'espace, vraies rencontres seulement ; un point de
+  fermeture ou un point double compte une fois.
+- Un point qui mène un lieu sur une `Cur` reçoit maintenant son abscisse, et
+  non plus seulement ses coordonnées (une tangente en ce point suit donc).
+- Limites : pas de tangente à un point de rebroussement (vitesse nulle) ; un
+  contact sans traversée n'est pas une intersection, comme pour `Cur` ; pas
+  d'image par une transformation (étape 5).
+- Coût du tracé d'une `Cur` (fenêtre 1400 × 900) : `x^2` 0,34 → 0,47 ms, `tan(x)`
+  0,5 → 1,9 ms, `floor(10x)` 1,5 → 5,4 ms, `tan(40x)` 3 → 39 ms.
+- Poids (octets non compressés) : moteur 396 519 → **399 670** (+3 151, au-dessus
+  des 2 Ko visés, sous les 4 Ko) ; lecteur 16 346 → **16 345** ; éditeur
+  346 180 → **346 178**.
+- Navigateur 1642 sur 1642 (14 nouveaux, `tests/browser/parametric_curves.test.ts`),
+  unitaires 310 sur 310, `tsc` ; figures `tests/dgo/courbes_parametriques.dgo` et
+  `tests/dgo/helice.dgo` ouvertes sans erreur dans le lecteur et l'éditeur
+  construits. Dans l'éditeur, leurs courbes sont encore des lignes `nom = …`
+  jusqu'à l'étape 2 : ne pas diffuser de figure avec `PCur` avant elle.

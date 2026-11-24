@@ -20,7 +20,7 @@ import { angle_bisector_object } from "./angle_bisector_object";
 import { primitive_arc_object } from "./primitive_arc_object";
 import { circle3pts_object, SAMPLES } from "./circle3pts_object";
 import { conic_arc_object } from "./conic_arc_object";
-import type { curve_object } from "./curve_object";
+import type { plotted_object } from "./curve_object";
 import type { DgoContext } from "./construction_object";
 import { fixed_angle_object } from "./fixed_angle_object";
 import { list_object } from "./list_object";
@@ -43,7 +43,7 @@ export type point_support_object =
     | primitive_quadric_object
     | locus_object
     | list_object
-    | curve_object
+    | plotted_object
     | surface_object;
 
 // A sphere, or the side of a cylinder or of a cone.
@@ -136,7 +136,7 @@ export class point_on_object extends point_object {
             }
             this.coords = coords;
         } else if (this.support.familytype === "curve") {
-            const coords = (this.support as curve_object).pointAt(
+            const coords = (this.support as plotted_object).pointAt(
                 this.alpha as number,
             );
             if (!coords) {
@@ -210,7 +210,7 @@ export class point_on_object extends point_object {
         if (this.support instanceof list_object)
             return this.support.alphaAtScreen(screen);
         if (this.support.familytype === "curve")
-            return (this.support as curve_object).alphaAtScreen(screen);
+            return (this.support as plotted_object).alphaAtScreen(screen);
         const target = this.dragTarget(screen);
         return target && this.alphaFor(this.snapToIncrement(target));
     }
@@ -361,7 +361,7 @@ export class point_on_object extends point_object {
         if (support.familytype === "locus")
             return [alpha, 0, (support as locus_object).points.length - 1, set];
         if (support.familytype === "curve") {
-            const { min, max } = support as curve_object;
+            const { min, max } = support as plotted_object;
             return [alpha, min ?? -Infinity, max ?? Infinity, set];
         }
         if (!(support instanceof polygon_object) || !this.onBoundary)
@@ -622,7 +622,8 @@ export class point_on_object extends point_object {
     }
 
     alphaFor(target: Vec3): Alpha | null {
-        if (this.support.familytype === "curve") return target[0];
+        if (this.support.familytype === "curve")
+            return (this.support as plotted_object).alphaOf(target);
         if (this.support.familytype === "locus")
             return (this.support as locus_object).alphaOf(target);
         if (this.support instanceof list_object)

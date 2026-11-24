@@ -21,7 +21,7 @@ import {
     GROUND,
     writeName,
 } from "./construction_object";
-import type { curve_object } from "./curve_object";
+import type { plotted_object } from "./curve_object";
 import type { grid_object } from "./grid_object";
 import type { list_object } from "./list_object";
 import { primitive_circle_object } from "./primitive_circle_object";
@@ -36,7 +36,7 @@ export type magnet_target =
     | primitive_circle_object
     | primitive_quadric_object
     | list_object
-    | curve_object
+    | plotted_object
     | point_object;
 
 // A margin (screen pixels) a competing magnet must beat the currently
@@ -60,7 +60,7 @@ function projectOntoMagnet(target: magnet_target, point: Vec3): Vec3 {
     if (target.familytype === "list")
         return (target as list_object).nearestPoint(point) ?? point;
     if (target.familytype === "curve")
-        return (target as curve_object).nearestPoint(point) ?? point;
+        return (target as plotted_object).nearestPoint(point) ?? point;
     if (target instanceof primitive_circle_object)
         return target.pointAt(target.alphaOf(point));
     if (target instanceof primitive_quadric_object)

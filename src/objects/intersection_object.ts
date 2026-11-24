@@ -2,6 +2,7 @@ import type { construction } from "../construction";
 import {
     GEOMETRY_EPSILON,
     geometryTolerance,
+    meetingParameters,
     numEqual,
     vAdd,
     vCross,
@@ -19,8 +20,9 @@ import {
     type ConicCoeffs,
 } from "./conic_algebra";
 import type { construction_object, DgoContext } from "./construction_object";
-import type { curve_object } from "./curve_object";
+import type { curve_object, plotted_object } from "./curve_object";
 import type { locus_object } from "./locus_object";
+import { parametric_curve_object } from "./parametric_curve_object";
 import { point_object } from "./point_object";
 import { primitive_circle_object } from "./primitive_circle_object";
 import { primitive_line_object } from "./primitive_line_object";
@@ -30,7 +32,7 @@ export type intersectable_object =
     | primitive_line_object
     | primitive_circle_object
     | primitive_quadric_object
-    | curve_object
+    | plotted_object
     | locus_object;
 
 const CURVE_ROOT_SAMPLES = 3000;
@@ -58,21 +60,21 @@ function isFlatInZ(circle: primitive_circle_object): boolean {
     );
 }
 
-// Points of the curve where distance(x, f(x)) changes sign between samples of
+// Points of the curve where the distance changes sign between samples of
 // [start, end], refined by bisection down to adjacent floats. A root where
 // the distance only touches zero (tangency) is not found, and a sign change
 // across a discontinuity is rejected by its residual.
 function curveRoots(
-    curve: curve_object,
+    curve: plotted_object,
     start: number,
     end: number,
     scale: number,
-    distance: (x: number, y: number) => number,
+    distance: (point: Vec3) => number,
 ): Vec3[] {
     if (!(end > start)) return [];
     const at = (x: number): number | null => {
         const point = curve.pointAt(x);
-        return point && distance(x, point[1]);
+        return point && distance(point);
     };
     const step = (end - start) / CURVE_ROOT_SAMPLES;
     const roots: number[] = [];
@@ -103,12 +105,11 @@ function curveRoots(
     return roots.map((root) => curve.pointAt(root)!);
 }
 
+type Traced = Pick<locus_object, "points">;
+
 // Where distance(point) changes sign along the locus' polyline, linearly
 // interpolated between its consecutive points.
-function locusRoots(
-    locus: locus_object,
-    distance: (point: Vec3) => number,
-): Vec3[] {
+function locusRoots(locus: Traced, distance: (point: Vec3) => number): Vec3[] {
     const roots: Vec3[] = [];
     locus.points.forEach((point, index) => {
         if (!point) return;
@@ -122,6 +123,133 @@ function locusRoots(
     });
     return roots;
 }
+
+// The direction space is flattened along to find where lines and curves may
+// cross: the plane's own normal, or one that no line nor curve of a figure is
+// likely in a plane with.
+const Z: Vec3 = [0, 0, 1];
+const OBLIQUE: Vec3 = [0.1372, 0.2917, 1];
+
+// Where their polylines, seen along a direction, cross: in space, where they
+// meet, up to the length of a side.
+function crossings(first: Traced, second: Traced, along: Vec3 = Z): Vec3[] {
+    const { points } = first;
+    const others = { points: second.points };
+    return points.flatMap((a, index) => {
+        const b = points[index + 1];
+        if (!a || !b) return [];
+        const direction = vSub(b, a);
+        const squared = vDot(direction, direction);
+        const [nx, ny, nz] = vCross(direction, along);
+        return locusRoots(
+            others,
+            ([x, y, z]) => (x - a[0]) * nx + (y - a[1]) * ny + (z - a[2]) * nz,
+        ).filter((point) => {
+            const offset = vSub(point, a);
+            const t = vDot(offset, direction);
+            return (
+                t >= 0 &&
+                t < squared &&
+                (along === Z ||
+                    vDot(offset, offset) - (t * t) / squared <= squared)
+            );
+        });
+    });
+}
+
+// Where the curves meet, from a point near it: Newton's method, along their
+// tangents.
+function refined(
+    first: parametric_curve_object,
+    second: parametric_curve_object,
+    point: Vec3,
+): Vec3 | null {
+    let s = first.alphaOf(point)!;
+    let t = second.alphaOf(point)!;
+    for (let i = 0; i < 5; i++) {
+        const u = first.tangentAt(s);
+        const v = second.tangentAt(t);
+        const steps = u && v && meetingParameters(...u, ...v);
+        if (!steps) return null;
+        s = Math.min(Math.max(s + steps[0], first.min), first.max);
+        t = Math.min(Math.max(t + steps[1], second.min), second.max);
+    }
+    const [p, q] = [first.pointAt(s), second.pointAt(t)];
+    return p && q && vNorm(vSub(p, q)) <= geometryTolerance(vNorm(p))
+        ? p
+        : null;
+}
+
+// What changes sign where a curve of space crosses the object, and, there,
+// how far from the object it is.
+function nearness(
+    other: intersectable_object,
+): [(point: Vec3) => number, (point: Vec3) => number] {
+    if (other instanceof primitive_line_object) {
+        const origin = other.P1.coords;
+        const normal = vCross(other.VEC, OBLIQUE);
+        return [
+            (point) => vDot(vSub(point, origin), normal),
+            (point) => {
+                const offset = vSub(point, origin);
+                return other.insideBounds(vDot(offset, other.VEC))
+                    ? vNorm(vCross(offset, other.VEC))
+                    : Infinity;
+            },
+        ];
+    }
+    if (other instanceof primitive_circle_object)
+        return [
+            (point) => vNorm(vSub(point, other.CENTER)) - other.R,
+            (point) => Math.abs(vDot(vSub(point, other.CENTER), other.NORMAL)),
+        ];
+    if (other instanceof primitive_quadric_object) {
+        const [a, b, c, d, e, f] = other.COEFFS!;
+        return [
+            (point) => {
+                const [x, y] = other.toPlane(point);
+                return (
+                    (a * x * x + b * x * y + c * y * y + d * x + e * y + f) /
+                    Math.hypot(2 * a * x + b * y + d, b * x + 2 * c * y + e)
+                );
+            },
+            (point) =>
+                vNorm(vSub(other.fromPlane(other.toPlane(point)), point)),
+        ];
+    }
+    return [
+        ([x, y]) => y - ((other as curve_object).pointAt(x)?.[1] ?? NaN),
+        ([, , z]) => Math.abs(z),
+    ];
+}
+
+// An end of the curve counts, as a closed one's, where its sign changes
+// between no samples.
+const parametricRoots = (
+    curve: parametric_curve_object,
+    distance: (point: Vec3) => number,
+    gap: (point: Vec3) => number,
+): Vec3[] =>
+    [
+        ...curveRoots(curve, curve.min, curve.max, 1, distance),
+        ...[curve.min, curve.max]
+            .map((t) => curve.pointAt(t))
+            .filter((point) => point !== null),
+    ].filter((point) => {
+        const tolerance = geometryTolerance(vNorm(point));
+        return (
+            Math.abs(distance(point)) <= tolerance && gap(point) <= tolerance
+        );
+    });
+
+// A curve meets an object once where it crosses itself, or closes.
+const distinct = (points: Vec3[]): Vec3[] =>
+    points.filter(
+        (point, index) =>
+            !points
+                .slice(0, index)
+                .some((other) => vNorm(vSub(other, point)) <= 1e-8),
+    );
 
 // Coordinates conic×conic candidate selection across every
 // OrderedIntersection sharing the same (O1, O2) pair: each one choosing
@@ -202,9 +330,14 @@ export class intersection_object extends point_object {
         this.previouslyDefined = this.hasComputedBefore && this.defined;
         this.hasComputedBefore = true;
         this.defined = false;
-        INTERSECTION_COMPUTERS.get(
-            `${this.O1.familytype}:${this.O2.familytype}`,
-        )?.(this);
+        if (this.O1 instanceof parametric_curve_object)
+            this.computeParametric(this.O1, this.O2);
+        else if (this.O2 instanceof parametric_curve_object)
+            this.computeParametric(this.O2, this.O1);
+        else
+            INTERSECTION_COMPUTERS.get(
+                `${this.O1.familytype}:${this.O2.familytype}`,
+            )?.(this);
         // As in DGPad, an arc's intersections are those of its whole circle,
         // or conic, undefined beyond the arc: a point keeps its order as it
         // leaves it.
@@ -478,7 +611,7 @@ export class intersection_object extends point_object {
                 curve.min ?? 2 * lo - hi,
                 curve.max ?? 2 * hi - lo,
                 py,
-                (x, y) => y - py - ((x - px) * vy) / vx,
+                ([x, y]) => y - py - ((x - px) * vy) / vx,
             ).filter((point) =>
                 line.insideBounds(vDot(vSub(point, line.P1.coords), line.VEC)),
             );
@@ -498,7 +631,7 @@ export class intersection_object extends point_object {
                 Math.max(curve.min ?? -Infinity, cx - circle.R),
                 Math.min(curve.max ?? Infinity, cx + circle.R),
                 circle.R,
-                (x, y) => Math.hypot(x - cx, y - cy) - circle.R,
+                ([x, y]) => Math.hypot(x - cx, y - cy) - circle.R,
             ),
         );
     }
@@ -519,7 +652,7 @@ export class intersection_object extends point_object {
                 1,
                 // The conic's value over its gradient norm: a signed
                 // distance near the conic, so the residual test holds.
-                (x, y) =>
+                ([x, y]) =>
                     (a * x * x + b * x * y + c * y * y + d * x + e * y + f) /
                     Math.hypot(2 * a * x + b * y + d, b * x + 2 * c * y + e),
             ),
@@ -566,7 +699,7 @@ export class intersection_object extends point_object {
                 Math.max(lo1, lo2),
                 Math.min(hi1, hi2),
                 1,
-                (x, y) => y - (second.pointAt(x)?.[1] ?? NaN),
+                ([x, y]) => y - (second.pointAt(x)?.[1] ?? NaN),
             ),
         );
     }
@@ -577,19 +710,26 @@ export class intersection_object extends point_object {
         );
     }
 
-    // Where their polylines cross.
     computeLocusLocus(first: locus_object, second: locus_object): void {
+        this.assignCurvePoints(() => crossings(first, second));
+    }
+
+    private computeParametric(
+        curve: parametric_curve_object,
+        other: intersectable_object,
+    ): void {
+        if (!curve.defined || (!other.defined && other.familytype !== "curve"))
+            return;
         this.assignCurvePoints(() =>
-            first.points.flatMap((a, index) => {
-                const b = first.points[index + 1];
-                if (!a || !b) return [];
-                const side = ([x, y]: Vec3) =>
-                    (x - a[0]) * (b[1] - a[1]) - (y - a[1]) * (b[0] - a[0]);
-                return locusRoots(second, side).filter((point) => {
-                    const along = vDot(vSub(point, a), vSub(b, a));
-                    return along >= 0 && along < vDot(vSub(b, a), vSub(b, a));
-                });
-            }),
+            distinct(
+                other instanceof parametric_curve_object
+                    ? crossings(curve, other, OBLIQUE)
+                          .map((point) => refined(curve, other, point))
+                          .filter((point) => point !== null)
+                    : other.familytype === "locus"
+                      ? crossings(curve, other as locus_object, OBLIQUE)
+                      : parametricRoots(curve, ...nearness(other)),
+            ),
         );
     }
 
