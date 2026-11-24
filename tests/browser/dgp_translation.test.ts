@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 // First, as in main.ts: the object classes import each other.
 import "../../src/construction";
+import { cas } from "../../src/cas";
 import type { construction } from "../../src/construction";
 import { importDgpFromUrl } from "../../src/dgp_importer";
 import { importGgbFromUrl } from "../../src/ggb_importer";
@@ -42,6 +43,24 @@ function state(c: construction): [string, string] {
     ];
 }
 
+// The module asking Giac an envelope, loaded on demand, then known at once.
+beforeAll(async () => {
+    const c = createConstruction();
+    await importGgbFromUrl(c, figure("enveloppe.ggb"));
+    await vi.waitFor(() => expect(cas["sent"]).not.toBeNull(), {
+        timeout: 10000,
+        interval: 1,
+    });
+    await answered();
+}, 20000);
+
+// Giac's answers drawn, which the second run knows at once.
+async function answered(): Promise<void> {
+    await frame();
+    while (cas["sent"] !== null) await frame();
+    await frame();
+}
+
 // Opened, then with the free point most objects depend on moved.
 async function states(
     open: (c: construction) => Promise<unknown>,
@@ -63,8 +82,7 @@ async function states(
             return loaded.decode();
         }),
     );
-    await frame();
-    await frame();
+    await answered();
     const opened = state(c);
     const dependents = (object: point_object) => {
         const seen = new Set();
@@ -83,7 +101,7 @@ async function states(
     if (!point) return [opened];
     point.coords = [point.x + 0.1, point.y - 0.05, point.z];
     c.invalidateGeometry(point);
-    await frame();
+    await answered();
     return [opened, state(c)];
 }
 
