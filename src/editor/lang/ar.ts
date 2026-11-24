@@ -43,6 +43,7 @@ const ar: Texts = {
             "DocGeo هو برنامج الهندسة في DocTools، وهي منصة للدعم التعليمي والتقييم ومشاركة المستندات",
         discover_doctools: "اكتشف DocTools",
         new_figure: "شكل جديد",
+        page_section: "علامة تبويب",
         new_page: "علامة تبويب جديدة",
         delete_page: "حذف علامة التبويب",
         new_view: "عرض جديد",

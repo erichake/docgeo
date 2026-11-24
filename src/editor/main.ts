@@ -1245,19 +1245,6 @@ const menus: Menu[] = [
                 shortcut: installed ? shortcut("N") : undefined,
                 run: askNewFigure,
             },
-            {
-                label: message("new_page"),
-                shortcut: installed ? shortcut("T") : undefined,
-                run: () => void addPage(),
-            },
-            {
-                label: message("new_sheet_page"),
-                run: () => void addPage("s"),
-            },
-            {
-                label: message("new_cas_page"),
-                run: () => void addPage("c"),
-            },
             null,
             {
                 label: `${message("open")}…`,
@@ -1355,6 +1342,24 @@ const menus: Menu[] = [
                         run: () => void shiftView(1),
                         enabled: () =>
                             scene().active < scene().views.length - 1,
+                    },
+                ],
+            },
+            {
+                label: message("page_section"),
+                items: () => [
+                    {
+                        label: message("new_page"),
+                        shortcut: installed ? shortcut("T") : undefined,
+                        run: () => void addPage(),
+                    },
+                    {
+                        label: message("new_sheet_page"),
+                        run: () => void addPage("s"),
+                    },
+                    {
+                        label: message("new_cas_page"),
+                        run: () => void addPage("c"),
                     },
                 ],
             },

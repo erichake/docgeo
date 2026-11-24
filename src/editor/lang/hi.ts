@@ -44,6 +44,7 @@ const hi: Texts = {
             "DocGeo, DocTools का ज्यामिति सॉफ़्टवेयर है, जो सुधारात्मक शिक्षण, मूल्यांकन और दस्तावेज़ साझा करने का एक मंच है",
         discover_doctools: "DocTools के बारे में जानें",
         new_figure: "नई आकृति",
+        page_section: "टैब",
         new_page: "नया टैब",
         delete_page: "टैब हटाएँ",
         new_view: "नया दृश्य",

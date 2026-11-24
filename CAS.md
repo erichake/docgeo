@@ -1266,7 +1266,7 @@ Fait le 2026-11-22 dans `docgeo_CAS`. Éditeur seul, sauf un crochet.
   (`x(A)` → `x(P)`), comme les références des autres pages.
 - **Menus** : Fichier › Vue › « Nouvelle vue calcul formel » (une seule
   par figure dans l'éditeur, le format en permettant plusieurs) et
-  « Supprimer la vue calcul formel » ; Fichier › « Nouvel onglet calcul
+  « Supprimer la vue calcul formel » ; Fichier › Onglet › « Nouvel onglet calcul
   formel » (page nommée `CAS1`, `CAS2`…). Mêmes mécanismes que la vue et
   l'onglet tableur (`addView`, `deleteView`, `addPage`, une vue
   graphique gardée au moins). Noms dans les 12 langues :

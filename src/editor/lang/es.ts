@@ -44,6 +44,7 @@ const es: Texts = {
             "DocGeo es el software de geometría de DocTools, una plataforma de refuerzo, evaluación y uso compartido de documentos",
         discover_doctools: "Descubrir DocTools",
         new_figure: "Nueva figura",
+        page_section: "Pestaña",
         new_page: "Nueva pestaña",
         delete_page: "Eliminar la pestaña",
         new_view: "Nueva vista",

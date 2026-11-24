@@ -42,6 +42,7 @@ export default {
         "DocGeo is the geometry software in DocTools, a platform for remediation, assessment and document sharing",
     discover_doctools: "Discover DocTools",
     new_figure: "New figure",
+    page_section: "Tab",
     new_page: "New tab",
     delete_page: "Delete the tab",
     new_view: "New view",

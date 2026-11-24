@@ -43,6 +43,7 @@ const zh: Texts = {
             "DocGeo 是 DocTools 的几何软件，DocTools 是一个用于补救教学、评估和文档共享的平台",
         discover_doctools: "探索 DocTools",
         new_figure: "新建图形",
+        page_section: "标签页",
         new_page: "新建标签页",
         delete_page: "删除标签页",
         new_view: "新建视图",

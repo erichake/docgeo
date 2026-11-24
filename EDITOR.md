@@ -3384,7 +3384,7 @@ par des onglets sous la figure (`src/workbook.ts`, partagé avec le
 lecteur). L'interface dit « onglet », jamais « page » (choix de l'auteur,
 2026-11-17 : « Nouvel onglet », « Enregistrer l'onglet sous… »…), et un
 nouvel onglet s'appelle « Figure 1 », « Figure 2 »… ; « page » reste le terme du code et du format. Menu Fichier :
-« Nouvel onglet » ajoute une page vide après les autres et la montre (la
+« Onglet › Nouvel onglet » ajoute une page vide après les autres et la montre (la
 figure devient la page 1 d'un classeur si elle n'en était pas un). « Supprimer
 l'onglet », dans le menu de l'onglet seulement, après confirmation, supprime
 la page montrée et montre sa voisine (une seule page restante redevient une

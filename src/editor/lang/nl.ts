@@ -44,6 +44,7 @@ const nl: Texts = {
             "DocGeo is de meetkundesoftware van DocTools, een platform voor remediëring, evaluatie en het delen van documenten",
         discover_doctools: "DocTools ontdekken",
         new_figure: "Nieuwe figuur",
+        page_section: "Tabblad",
         new_page: "Nieuw tabblad",
         delete_page: "Tabblad verwijderen",
         new_view: "Nieuwe weergave",

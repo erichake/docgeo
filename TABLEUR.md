@@ -1707,7 +1707,7 @@ menu DocGeo, « Plusieurs vues »), `demarrage.html` (classeurs),
   dans le panneau Construction ; onglet tableur ; une seule feuille par
   vue tableur (plusieurs feuilles : plusieurs onglets tableur).
 
-- Fichier > Nouvel onglet tableur ; Fichier > Vue > Nouvelle vue tableur,
+- Fichier > Onglet > Nouvel onglet tableur ; Fichier > Vue > Nouvelle vue tableur,
   Supprimer la vue tableur (`interface.html`, section « Plusieurs
   vues », et le menu Fichier).
 - Les cellules ne s'annulent pas avec la figure (annulation propre de

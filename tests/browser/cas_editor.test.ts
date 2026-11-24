@@ -332,7 +332,7 @@ describe("Computer algebra view in the editor", () => {
             "w(x) := ConserverSaisie(x^2 + a)",
             "Numérique(sqrt(2))",
         ]);
-        choose(page, "Nouvel onglet calcul formel");
+        choose(page, "Onglet", "Nouvel onglet calcul formel");
         await until(
             () =>
                 [...page.querySelectorAll(".docgeo-tabs > button")].some(

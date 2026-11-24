@@ -293,8 +293,12 @@ export const SHOTS = [
                     `.dge-menubar > div > button:has-text("${await t("menu_file")}")`,
                 );
                 await page.click(
-                    `.dge-menu-popup button:has-text("${await t("new_page")}")`,
+                    `.dge-menu-sub:has-text("${await t("page_section")}")`,
                 );
+                await page
+                    .locator(".dge-menu-subpopup > button")
+                    .first()
+                    .click();
                 await page.waitForTimeout(300);
                 if (lines.length) await type(lines);
             }

@@ -44,6 +44,7 @@ const de: Texts = {
             "DocGeo ist die Geometriesoftware von DocTools, einer Plattform für Förderung, Bewertung und den Austausch von Dokumenten",
         discover_doctools: "DocTools entdecken",
         new_figure: "Neue Figur",
+        page_section: "Tab",
         new_page: "Neuer Tab",
         delete_page: "Tab löschen",
         new_view: "Neue Ansicht",

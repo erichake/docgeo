@@ -44,6 +44,7 @@ const el: Texts = {
             "Το DocGeo είναι το λογισμικό γεωμετρίας του DocTools, μιας πλατφόρμας για ενισχυτική διδασκαλία, αξιολόγηση και κοινή χρήση εγγράφων",
         discover_doctools: "Ανακαλύψτε το DocTools",
         new_figure: "Νέο σχήμα",
+        page_section: "Καρτέλα",
         new_page: "Νέα καρτέλα",
         delete_page: "Διαγραφή της καρτέλας",
         new_view: "Νέα προβολή",
