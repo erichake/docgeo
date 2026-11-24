@@ -169,7 +169,9 @@ ligne 15801), et `NotPacked/Sandbox/Interpreter.js` (commandes `Curvus`,
         reprenant le nom GeoGebra de chaque langue quand il existe).
         Une seule forme écrite par l'éditeur, proposée :
         `c = Courbe((cos(t), sin(t)), t, 0, 2π)` dans le plan,
-        `c = Courbe((cos(t), sin(t), t/5), t, 0, 4π)` dans l'espace ; la
+        `c = Courbe((cos(t), sin(t), t/5), t, 0, 4π)` dans l'espace ;
+        en polaires, `c = Courbe((1 + cos(t); t), t, 0, 2π)`, comme le
+        point `(r; θ)` (demandé le 2026-11-24, `LIEUX.md` étape 5) ; la
         lecture accepte aussi `Courbe(x(t), y(t), t, a, b)`. La variable
         n'est pas forcément `t` à la saisie : l'éditeur la renomme en `t`
         dans le `.dgo` ou garde son nom — **à trancher avec l'auteur**.
