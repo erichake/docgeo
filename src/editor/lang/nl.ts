@@ -22,6 +22,7 @@ const nl: Texts = {
         surface_branch: "Het nummer van het snijpunt is 1 of 2",
         name_taken: "De naam % is al in gebruik",
         cycle: "Een object kan niet van zichzelf afhangen",
+        locus_still: "Niets te tekenen: dit object hangt niet van % af",
         read_only: "Dit object kan nog niet als tekst worden geschreven",
         image_file:
             "Een afbeelding komt met haar bestand: haar regel verandert alleen haar hoeken",
@@ -60,7 +61,8 @@ const nl: Texts = {
         cas_digits: "Decimalen",
         cas_line_mode: "Exact (→) of numeriek (≈)",
         cas_too_long: "Exacte uitdrukking te lang: benaderde waarde",
-        cas_approximate: "Een object wordt met zijn benaderde waarde geschreven",
+        cas_approximate:
+            "Een object wordt met zijn benaderde waarde geschreven",
         cas_copy: "Antwoord kopiëren",
         cas_copy_as: "Kopiëren als %",
         cas_copy_exact: "Exacte waarde kopiëren als %",

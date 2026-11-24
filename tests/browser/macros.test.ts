@@ -8,7 +8,17 @@ import {
     readDgo,
 } from "../../src/dgo";
 import { figureIndex, lineOf } from "../../src/editor/figure";
-import { applyMacro, designation, takesNext } from "../../src/editor/macro";
+import {
+    applyMacro,
+    designation,
+    methodOf,
+    save,
+    savingOf,
+    takesNext,
+} from "../../src/editor/macro";
+import { driverOf } from "../../src/editor/tools";
+import { locusRequest } from "../../src/import/locus_equation";
+import type { algebraic_object } from "../../src/objects/algebraic_object";
 import {
     builtView,
     figureState,
@@ -469,6 +479,250 @@ describe("Macro-constructions", () => {
             expect(Math.abs(vNorm(vSub(point, [2, 0, 0])) - 1)).toBeLessThan(
                 1e-9,
             ),
+        );
+    });
+
+    // c, P, s = Simson(A, B, C): P moves on c, s is its Simson line.
+    const SIMSON = {
+        n: "Simson",
+        f: ["c", "P", "s"],
+        m: [
+            {
+                i: [["point"], ["point"], ["point"]],
+                b: [
+                    ["C3p", "c", [0, 1, 2]],
+                    ["On", "P", [3, 2]],
+                    ["Line", "la", [1, 2]],
+                    ["Line", "lb", [2, 0]],
+                    ["Perp", "pa", [5, 4]],
+                    ["Perp", "pb", [6, 4]],
+                    ["Int", "U", [5, 7, 0]],
+                    ["Int", "V", [6, 8, 0]],
+                    ["Line", "s", [9, 10]],
+                ],
+                f: [3, 4, 11],
+            },
+        ],
+    };
+    const TRIANGLE = [
+        ["Pt", "A", [-2, 2]],
+        ["Pt", "B", [-3, -2]],
+        ["Pt", "C", [4, -2]],
+    ];
+    const swept = (c: construction, name: string): Vec3[] =>
+        get<locus_object>(c, name).points.filter(
+            (point): point is Vec3 => point !== null,
+        );
+
+    it("moves what depends on a final point along its path", () => {
+        // The same, the body's objects in the figure.
+        const index = new Map([
+            [3, 7],
+            [4, 8],
+            [5, 9],
+            [6, 10],
+            [7, 11],
+            [8, 12],
+            [9, 13],
+            [10, 14],
+        ]);
+        const plain = SIMSON.m[0].b.map(([tag, name, args]) => [
+            tag,
+            `${name}0`,
+            (args as number[]).map((at, rank) =>
+                (tag === "On" || tag === "Int") && rank === 2 - +(tag === "On")
+                    ? at
+                    : (index.get(at) ?? at),
+            ),
+        ]);
+        const c = open(
+            [
+                ...TRIANGLE,
+                ["Mac", "mac1", [0, 0, [0, 1, 2]]],
+                ["Out", "c", [3, 1]],
+                ["Out", "P", [3, 2, 2]],
+                ["Out", "s", [3, 3]],
+                ...plain,
+                ["Loc", "e0", [15, 8]],
+                ["Loc", "e", [6, 5]],
+                ["LocE", "h", [6, 5]],
+                // Through another application.
+                ["Mac", "mac2", [1, 0, [5, 0]]],
+                ["Out", "I", [19, 1]],
+                ["Loc", "l", [20, 5]],
+            ],
+            [SIMSON, MIDPOINT],
+        );
+        const P = get<point_on_object>(c, "P");
+        const before = [...P.coords];
+        const compare = () => {
+            const [found, expected] = ["e", "e0"].map((name) => swept(c, name));
+            expect(found.length).toBeGreaterThan(900);
+            expect(found.length).toBe(expected.length);
+            found.forEach((point, k) => expectClose(point, expected[k]));
+            expect(swept(c, "h")).toEqual(found);
+            // I describes a circle of radius R/2.
+            const { CENTER, R } = get<primitive_circle_object>(c, "c");
+            const A = get(c, "A").coords;
+            swept(c, "l").forEach(([x, y]) =>
+                expect(
+                    Math.hypot(
+                        x - (CENTER[0] + A[0]) / 2,
+                        y - (CENTER[1] + A[1]) / 2,
+                    ),
+                ).toBeCloseTo(R / 2),
+            );
+            expect(swept(c, "l").length).toBe(1000);
+        };
+        compare();
+        // Back where it was, and the body with it.
+        expect(P.alpha).toBe(2);
+        expect(P.coords).toEqual(before);
+        const s = get<primitive_line_object>(c, "s");
+        expectClose(s.P1.coords, get(c, "U0").coords);
+        move(c, "A", [-1, 3, 0]);
+        compare();
+        expect(P.alpha).toBe(2);
+        expectClose(s.P1.coords, get(c, "U0").coords);
+        // Not asked to Giac.
+        expect(locusRequest(get<algebraic_object>(c, "h"))).toBe(null);
+        // The tool finds it.
+        expect(driverOf(get(c, "s"))).toBe(P);
+        expect(driverOf(P)).toBe(null);
+        expect(driverOf(get(c, "I"))).toBe(P);
+        // In a macro, on its initials.
+        const method = methodOf(
+            c,
+            ["A", "B", "C"].map((name) => get(c, name)),
+            [get(c, "e")],
+            [],
+            "",
+        );
+        expect(method.body.map(([tag]) => tag)).toEqual([
+            "Mac",
+            "Out",
+            "Out",
+            "Loc",
+        ]);
+        save(
+            c,
+            savingOf(c.macros, "Deltoid", method),
+            "Deltoid",
+            ["e"],
+            null,
+            method,
+        );
+        move(c, "A", [-2, 2, 0]);
+        const [D] = applyMacro(
+            c,
+            c.macros.length - 1,
+            0,
+            ["A", "B", "C"].map((name) => get(c, name)),
+        );
+        c.flush();
+        swept(c, D.name).forEach((point, k) =>
+            expectClose(point, swept(c, "e")[k]),
+        );
+        expect(swept(c, D.name).length).toBe(swept(c, "e").length);
+    });
+
+    it("moves a final point on a polygon, or of an application in the body", () => {
+        const INNER = {
+            n: "Bord",
+            f: ["p", "M", "I"],
+            m: [
+                {
+                    i: [["point"], ["point"], ["point"]],
+                    b: [
+                        ["Poly", "p", [0, 1, 2]],
+                        ["On", "M", [3, [0.5, 0.25]]],
+                        ["Mid", "I", [4, 0]],
+                    ],
+                    f: [3, 4, 5],
+                },
+            ],
+        };
+        const OUTER = {
+            n: "Double",
+            f: ["M", "J"],
+            m: [
+                {
+                    i: [["point"], ["point"], ["point"]],
+                    b: [
+                        ["Mac", "mac", [0, 0, [0, 1, 2]]],
+                        ["Out", "p", [3, 1]],
+                        ["Out", "M", [3, 2]],
+                        ["Out", "I", [3, 3]],
+                        ["Mid", "J", [6, 1]],
+                    ],
+                    f: [5, 7],
+                },
+            ],
+        };
+        const c = open(
+            [
+                ...TRIANGLE,
+                ["Mac", "mac1", [0, 0, [0, 1, 2]]],
+                ["Out", "M", [3, 2]],
+                ["Out", "I", [3, 3]],
+                ["Loc", "l", [5, 4]],
+                ["Mac", "mac2", [1, 0, [0, 1, 2]]],
+                ["Out", "N", [7, 1]],
+                ["Out", "J", [7, 2]],
+                ["Loc", "k", [9, 8]],
+            ],
+            [INNER, OUTER],
+        );
+        const [A, B, C] = ["A", "B", "C"].map((name) => get(c, name).coords);
+        const half = (a: Vec3, b: Vec3) =>
+            [0, 1, 2].map((k) => (a[k] + b[k]) / 2) as unknown as Vec3;
+        const corners = [A, B, C, A].map((corner) => half(corner, A));
+        expect(swept(c, "l").length).toBe(4);
+        swept(c, "l").forEach((point, k) => expectClose(point, corners[k]));
+        expect(swept(c, "k").length).toBe(4);
+        swept(c, "k").forEach((point, k) =>
+            expectClose(point, half(corners[k], B)),
+        );
+        expectClose(get(c, "J").coords, half(half(get(c, "N").coords, A), B));
+    });
+
+    it("sweeps an initial point in its body alone", () => {
+        const TRACE = {
+            n: "Trace",
+            f: ["L", "I"],
+            m: [
+                {
+                    i: [["point"], ["point"]],
+                    b: [
+                        ["Mid", "I", [0, 1]],
+                        ["Loc", "L", [2, 0]],
+                    ],
+                    f: [3, 2],
+                },
+            ],
+        };
+        const c = open(
+            [
+                ["Pt", "O", [0, 0]],
+                ["Pt", "A", [2, 0]],
+                ["Cir", "c", [0, 1]],
+                ["On", "M", [2, 0]],
+                ["Pt", "Q", [4, 0]],
+                ["Mac", "mac1", [0, 0, [3, 4]]],
+                ["Out", "L", [5, 1]],
+                ["Out", "I", [5, 2]],
+            ],
+            [TRACE],
+        );
+        expect(swept(c, "L").length).toBe(1000);
+        const M = get<point_on_object>(c, "M");
+        M.alpha = Math.PI / 2;
+        c.invalidateGeometry(M);
+        c.flush();
+        expectClose(M.coords, [0, 2, 0]);
+        expectClose(get(c, "I").coords, [2, 1, 0]);
+        swept(c, "L").forEach(([x, y]) =>
+            expect(Math.hypot(x - 2, y)).toBeCloseTo(1),
         );
     });
 

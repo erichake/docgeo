@@ -259,7 +259,8 @@ describe("Editor", () => {
             "k3 = Sector(k, C, A)",
             "k4 = Arc(c, D, E)",
             "U = FixedPoint(1, 1)",
-            "l = Locus(M, P)",
+            "M9 = Midpoint(A, P)",
+            "l = Locus(M9, P)",
             "a1 = Reflect(d, a)",
             "k5 = Inversion(c, k)",
             "d1 = Inversion(c, d)",
@@ -409,7 +410,7 @@ describe("Editor", () => {
             "a = Conic(A, B, C, D, E)",
             "S = Sphere(A, B)",
             "P = Point(c, 0.5)",
-            "M = Midpoint(A, B)",
+            "M = Midpoint(A, P)",
             "l = Locus(M, P)",
             "w = Angle(A, B, C)",
         ].forEach((line) => type(c, line));
@@ -2624,6 +2625,42 @@ STL(E4,"p:-1");`,
         readDgo(other, await describeDgo(c));
         expect(lines(other)).toEqual(text);
         expect((other.getObj("e") as locus_object).points).toEqual(e.points);
+    });
+
+    it("tells that nothing moves what a locus would trace", () => {
+        const { scene: c } = studio();
+        [
+            "O = (0, 0)",
+            "A = (2, 0)",
+            "c = Circle(O, A)",
+            "M = Point(c, 1)",
+            "I = Midpoint(M, A)",
+            "d = Line(O, A)",
+            "e = Slider(0, 2, 1)",
+            "C = Circle(O, e)",
+        ].forEach((line) => type(c, line));
+        for (const [line, name] of [
+            ["l = Locus(A, M)", "M"],
+            ["l = Locus(d, M)", "M"],
+            ["l = LocusEquation(O, M)", "M"],
+            ["l = Envelope(d, M)", "M"],
+            ["l = Locus(I, e)", "e"],
+        ])
+            expect(() => type(c, line)).toThrow(
+                expect.objectContaining({ key: "locus_still", detail: name }),
+            );
+        type(c, "l = Locus(I, M)");
+        // A polygon's sides and vertices follow it.
+        type(c, "p = Polygon(O, A, M)");
+        type(c, "J = Midpoint(Side(p, 2))");
+        type(c, "h = Locus(J, M)");
+        c.flush();
+        const [l, h] = ["l", "h"].map((name) => c.getObj(name) as locus_object);
+        expect(l.points.length).toBe(1000);
+        // But the side of two points one on the other.
+        const sides = h.points.filter((point) => point !== null);
+        expect(sides.length).toBeGreaterThan(990);
+        sides.forEach(([x, y]) => expect(Math.hypot(x - 1, y)).toBeCloseTo(1));
     });
 
     it("traces an envelope on any path, or none without one", () => {

@@ -415,7 +415,7 @@ const attempt = <T>(request: () => T): T | null => {
 export function locusRequest(curve: algebraic_object): string | null {
     const { target, driver } = curve;
     return attempt(() => {
-        if (curve.C.space) throw UNREAD;
+        if (curve.C.space || driver.output) throw UNREAD;
         const { shapes, moving, still, apart, build, shape, line, variable } =
             system(false, driver);
         const { equations, variables } = moving;

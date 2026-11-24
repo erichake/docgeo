@@ -22,6 +22,7 @@ const fr: Texts = {
         surface_branch: "Le numéro d'intersection vaut 1 ou 2",
         name_taken: "Le nom % est déjà pris",
         cycle: "Un objet ne peut dépendre de lui-même",
+        locus_still: "Rien à tracer : cet objet ne dépend pas de %",
         read_only: "Cet objet ne s'écrit pas encore en texte",
         image_file:
             "Une image vient avec son fichier : sa ligne ne change que ses coins",

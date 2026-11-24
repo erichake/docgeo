@@ -1,7 +1,7 @@
 # Lieux, enveloppes et macros — mémo de chantier
 
 Ouvert le 2026-11-24, à partir des remarques d'un utilisateur sur
-`EquationLieu`, `Enveloppe` et les macros. Étapes 1 à 3
+`EquationLieu`, `Enveloppe` et les macros. Étapes 1 à 4
 faites.
 
 Il emploie ces commandes correctement : les défauts viennent de DocGeo.
@@ -130,7 +130,7 @@ la bibliothèque), `j = Lieu(s, P)`, `h = Enveloppe(s, P)`.
       chaque zoom. Mesurer le temps avant et après. Ce code est dans le
       moteur : viser moins de 1 Ko.
 
-- [ ] **4. Le point mobile d'une macro** (`src/objects/locus_object.ts`,
+- [x] **4. Le point mobile d'une macro** (`src/objects/locus_object.ts`,
       `findDependencyChain` ; lire `MACROS.md`). `c, P, s =
       DroiteSimson(A, B, C)` : P et s n'ont pour parent que le nœud
       `macro_object`, si bien que s ne paraît pas dépendre de P.
@@ -284,3 +284,35 @@ la courbe, n'est pas vue. Hors chantier (ancien) : une branche à moins de
 8 px de son asymptote verticale s'arrête (`y = 1/x`). Poids : moteur
 394 768 → 396 301 octets (+1,5 Ko, 0,4 Ko compressé ; 1 Ko visé, dépassé).
 Suite complète : navigateur 1624 sur 1624, unitaires 310 sur 310, `tsc`.
+
+**Étape 4 — 2026-11-24.** Défaut reproduit (`Lieu` et `Enveloppe` ne
+traçaient rien, éditeur et lecteur), puis corrigé ; deltoïde revue à la
+capture dans les deux, P glissé (la droite reste tangente), message compris.
+- **Chaîne** (`findDependencyChain`) : ce qui mène du pilote au lieu, par les
+  enfants. Pour un pilote final d'une macro, elle passe par les objets de son
+  corps (macros emboîtées comprises) et non par le nœud : seul ce que le
+  point déplace est recalculé, et un pilote sur un polygone ou une courbe,
+  dont le balayage donne les coordonnées, les garde. L'état des points des
+  corps traversés est rendu.
+- **Trouvés en chemin**, corrigés : un lieu du corps d'une macro dont le
+  pilote est un initial figeait cet initial pour le reste du corps ; les
+  côtés et sommets d'un polygone (`Milieu(Côté(p, 2))`) ne suivaient pas le
+  pilote.
+- **Giac** : `locusRequest` refuse un pilote final ; une chaîne qui contient
+  un nœud l'était déjà. Pour l'étape 7 : la chaîne liste déjà les objets du
+  corps, dans l'ordre.
+- **Éditeur** : `Lieu`, `EquationLieu` et `Enveloppe` d'un objet que le point
+  mobile (ou le curseur) ne déplace pas sont refusés : « Rien à tracer : cet
+  objet ne dépend pas de P » (`locus_still`, 12 langues) ; un tel lieu déjà
+  enregistré s'ouvre comme avant. L'outil Lieu trouve le point d'une macro
+  (`driverOf`) ; une macro se définit avec un tel lieu (`analyse`).
+- **Tests** : `macros` (Simson comparée à la même construction sans macro,
+  autre macro en aval, lieu dans un corps ; polygone et macro emboîtée ;
+  initial balayé), `editor` (message, côté d'un polygone). Deux tests
+  d'`editor` traçaient un point fixe : ils en tracent un mobile.
+
+Restent : un lieu dans un corps dont le point tracé et le pilote sont tous
+deux des initiaux ne trace rien (hors chantier) ; `Prove` sur des finals
+(étape 7). Poids : moteur 396 301 → 396 519 octets ; `locus_equation-*`
+6 436 → 6 446. Suite complète : navigateur 1628 sur 1628, unitaires 310 sur
+310, `tsc`.

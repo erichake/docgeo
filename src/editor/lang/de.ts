@@ -22,6 +22,7 @@ const de: Texts = {
         surface_branch: "Die Nummer des Schnittpunkts ist 1 oder 2",
         name_taken: "Der Name % ist bereits vergeben",
         cycle: "Ein Objekt kann nicht von sich selbst abhängen",
+        locus_still: "Nichts zu zeichnen: Dieses Objekt hängt nicht von % ab",
         read_only: "Dieses Objekt lässt sich noch nicht als Text schreiben",
         image_file:
             "Ein Bild kommt mit seiner Datei: seine Zeile ändert nur seine Ecken",
@@ -60,7 +61,8 @@ const de: Texts = {
         cas_digits: "Nachkommastellen",
         cas_line_mode: "Exakt (→) oder numerisch (≈)",
         cas_too_long: "Exakter Ausdruck zu lang: Näherungswert",
-        cas_approximate: "Ein Objekt wird durch seinen Näherungswert geschrieben",
+        cas_approximate:
+            "Ein Objekt wird durch seinen Näherungswert geschrieben",
         cas_copy: "Antwort kopieren",
         cas_copy_as: "Im Format % kopieren",
         cas_copy_exact: "Exakten Wert im Format % kopieren",

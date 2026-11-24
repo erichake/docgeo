@@ -22,6 +22,7 @@ const zh_TW: Texts = {
         surface_branch: "交點編號為 1 或 2",
         name_taken: "名稱 % 已被使用",
         cycle: "物件不能依賴於自身",
+        locus_still: "沒有可繪製的內容：該物件不依賴於 %",
         read_only: "此物件暫時無法寫成文字",
         image_file: "圖像隨其檔案而來：它的行只能改變它的角點",
         html: "此 HTML 含有指令碼，或 DocGeo 不讀取的元素或公式",

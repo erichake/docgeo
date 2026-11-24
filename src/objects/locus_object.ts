@@ -19,6 +19,7 @@ import { construction_object, type DgoContext } from "./construction_object";
 import type { curve_object } from "./curve_object";
 import { expression_object } from "./expression_object";
 import { list_object } from "./list_object";
+import { macro_object } from "./macro_object";
 import { point_on_object } from "./point_on_object";
 import { point_object } from "./point_object";
 import { polygon_object } from "./polygon_object";
@@ -74,31 +75,33 @@ export class locus_object extends construction_object {
     }
 
     private findDependencyChain(): construction_object[] {
-        const ancestors = new Set<construction_object>();
-        const visitParents = (object: construction_object): void => {
-            if (ancestors.has(object)) return;
-            ancestors.add(object);
-            object.parents.forEach(visitParents);
+        const known = new Map<construction_object, boolean>();
+        const leads = (object: construction_object): boolean => {
+            if (!known.has(object)) {
+                known.set(object, object === this);
+                if (object.children.filter(leads).length)
+                    known.set(object, true);
+            }
+            return known.get(object)!;
         };
-        visitParents(this.target);
+        leads(this.driver);
+        const moved = (object: construction_object) => known.get(object);
 
-        const dependsMemo = new Map<construction_object, boolean>();
-        const dependsOnDriver = (object: construction_object): boolean => {
-            if (object === this.driver) return true;
-            const cached = dependsMemo.get(object);
-            if (cached !== undefined) return cached;
-            const depends = object.parents.some(dependsOnDriver);
-            dependsMemo.set(object, depends);
-            return depends;
-        };
-
-        // Each after what its definition embeds.
+        // A macro's final moves its body first. Each after what its
+        // definition embeds, and before its parts.
+        const { output } = this.driver;
         return [
-            ...this.C.OBJS.V.filter((object) => ancestors.has(object)).flatMap(
-                (object) => [...(object.embeds ?? []), object],
-            ),
-            ...(this.embeds ?? []),
-        ].filter((object) => object !== this.driver && dependsOnDriver(object));
+            ...new Set([
+                ...[...bodyOf(output?.node), ...this.C.OBJS.V]
+                    .filter(moved)
+                    .flatMap((object) => [
+                        ...embedsOf(object, moved),
+                        object,
+                        ...(object.virtualParts?.values() ?? []),
+                    ]),
+                ...embedsOf(this, moved),
+            ]),
+        ].filter((object) => object !== this.driver);
     }
 
     computeGeometry(): void {
@@ -112,7 +115,11 @@ export class locus_object extends construction_object {
             : this.driverSamples(driver);
         const saved = slider ? driver.value : driver.alpha;
         const savedPoints = new Map(
-            [this.driver, ...this.dependencyChain]
+            [
+                this.driver,
+                ...this.dependencyChain,
+                ...this.dependencyChain.flatMap(bodyOf),
+            ]
                 .filter(
                     (object): object is point_object =>
                         object instanceof point_object,
@@ -125,6 +132,8 @@ export class locus_object extends construction_object {
                         ] as const,
                 ),
         );
+
+        const own = Object.keys(driver);
 
         const sweep = <T>(read: () => T | null): (T | null)[] =>
             samples.map((sample) => {
@@ -174,6 +183,10 @@ export class locus_object extends construction_object {
             driver.alpha = saved as Alpha;
             driver.computeGeometry();
         }
+        // An initial of a body reads the figure's object again.
+        Object.keys(driver).forEach(
+            (key) => own.includes(key) || delete driver[key as never],
+        );
         this.dependencyChain.forEach((object) => object.computeGeometry());
         this.defined = this.points.filter((point) => point !== null).length > 1;
     }
@@ -515,6 +528,20 @@ export class locus_object extends construction_object {
         return dom.add(t.hitArea, t.path);
     }
 }
+
+// What an application of a macro computes, in order.
+const bodyOf = (
+    node: construction_object | undefined,
+): construction_object[] =>
+    node instanceof macro_object
+        ? node.objects.flatMap((object) => [...bodyOf(object), object])
+        : [];
+
+const embedsOf = (
+    object: construction_object,
+    moved: (object: construction_object) => boolean | undefined,
+): construction_object[] =>
+    object.embeds?.filter(({ parents }) => parents.some(moved)) ?? [];
 
 function range(start: number, end: number, count: number): number[] {
     const step = (end - start) / (count - 1);

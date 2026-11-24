@@ -181,7 +181,12 @@ export function analyse(
         const result =
             object instanceof locus_object
                 ? (object.driver instanceof expression_object ||
-                      determined(object.driver.support, assumed)) &&
+                      determined(
+                          object.driver.output
+                              ? object.driver
+                              : object.driver.support,
+                          assumed,
+                      )) &&
                   determined(object.target, object.driver)
                 : !unbuilt(object) &&
                   parents.length > 0 &&

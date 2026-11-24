@@ -25,6 +25,7 @@ import {
 } from "./catalog";
 import { ACTION_ICONS } from "./icons";
 import { CONSTRUCTION_ICONS } from "./construction_icons";
+import { descendants } from "./figure";
 import { initialType } from "./macro";
 import type { Macro } from "../objects/macro_object";
 import { message, type MessageKey } from "./messages";
@@ -602,15 +603,27 @@ export function driverOf(object: construction_object): point_on_object | null {
     if (!accepts(object, "traced")) return null;
     let driver: point_on_object | null = null;
     const seen = new Set<construction_object>();
+    const keep = (point: construction_object): void => {
+        if (
+            point instanceof point_on_object &&
+            !accepts(point.support, "surface") &&
+            (!driver || point.sequence > driver.sequence)
+        )
+            driver = point;
+    };
     const visit = (parent: construction_object): void => {
         if (seen.has(parent)) return;
         seen.add(parent);
-        if (
-            parent instanceof point_on_object &&
-            !accepts(parent.support, "surface") &&
-            (!driver || parent.sequence > driver.sequence)
-        )
-            driver = parent;
+        keep(parent);
+        // A macro's finals that move others, by its body.
+        parent.children
+            .filter(
+                (final) =>
+                    final.output?.node === parent &&
+                    final !== object &&
+                    descendants(final).has(object),
+            )
+            .forEach(keep);
         parent.parents.forEach(visit);
     };
     object.parents.forEach(visit);

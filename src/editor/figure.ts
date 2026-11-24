@@ -746,6 +746,11 @@ export function resolve(
             )
                 throw new TextError("branch");
         }
+        if (overload.tag === "Loc" || overload.tag === "LocE") {
+            const [traced, driver] = args as construction_object[];
+            if (!descendants(driver).has(traced.reference?.owner ?? traced))
+                throw new TextError("locus_still", formatName(driver.name));
+        }
         if (overload.tag === "CyI" && args[2] !== 1 && args[2] !== 2)
             throw new TextError("surface_branch");
         if (

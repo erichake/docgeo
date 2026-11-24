@@ -22,6 +22,7 @@ const es: Texts = {
         surface_branch: "El número de la intersección es 1 o 2",
         name_taken: "El nombre % ya está en uso",
         cycle: "Un objeto no puede depender de sí mismo",
+        locus_still: "Nada que trazar: este objeto no depende de %",
         read_only: "Este objeto aún no se puede escribir como texto",
         image_file:
             "Una imagen viene con su archivo: su línea solo cambia sus esquinas",

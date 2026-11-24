@@ -928,6 +928,12 @@ la corde d'un dix-millième de sa longueur, invisible.
   (`macro_library.test.ts`, `macros.test.ts`). Moteur partagé : +16 octets
   (+4 en gzip) ; code propre au lecteur et à l'éditeur inchangé.
 
+- 2026-11-24 : lieu d'un objet par le point mobile d'une macro
+  (`c, P, s = DroiteSimson(A, B, C)`, `Lieu(s, P)`), étape 4 de `LIEUX.md` :
+  le balayage recalcule les objets du corps que P déplace, sans passer par
+  le nœud. Un initial balayé par un lieu du corps relit ensuite l'objet de
+  la figure.
+
 ## Reste à faire
 
 Dans l'ordre que choisira l'auteur :
