@@ -122,6 +122,13 @@
                             <td>dezelfde oplossingen, alleen hun waarden</td>
                         </tr>
                         <tr>
+                            <td><code>SnijpuntenxAs(f)</code></td>
+                            <td>
+                                punten van de x-as waar de functie f nul is, van
+                                links naar rechts
+                            </td>
+                        </tr>
+                        <tr>
                             <td><code>Som(e, k, a, b)</code></td>
                             <td>som van de e voor gehele k van a tot b</td>
                         </tr>
@@ -157,6 +164,20 @@
                     <code>L(1, 2)</code> is de 2e waarde van de 1e oplossing van
                     een lijst L van oplossingen: de elementen worden vanaf 1
                     geteld.
+                </li>
+                <li>
+                    <code>Z := SnijpuntenxAs(g)</code> definieert ook, in de
+                    figuur, de lijst van de punten waar g nul is; ze volgen de
+                    objecten waarvan g afhangt en verdwijnen als g geen reëel
+                    nulpunt heeft. <code>Z(1)</code> wordt als een punt
+                    gebruikt: <code>Rechte(Z(1), A)</code>. Je kunt ook
+                    <code>Z = SnijpuntenxAs(g)</code> in de Constructie typen.
+                </li>
+                <li>
+                    In de figuur wordt een niet-polynomiale vergelijking waarvan
+                    Giac de oplossingen niet met een formule geeft (<code
+                        >exp(x) = x + a</code
+                    >) opnieuw opgelost zodra a niet meer beweegt.
                 </li>
                 <li>
                     Een schuifknop blijft voor Giac een symbool:
@@ -429,6 +450,8 @@
             <p>
                 S en f zijn objecten van de figuur: f wordt getekend en volgt A,
                 B en C wanneer je ze verplaatst.
+                <code>Z := SnijpuntenxAs(f)</code> voegt de punten toe waar ze
+                de x-as snijdt.
             </p>
             <p>
                 In de speler worden de regels getoond in de taal van de browser.

@@ -123,6 +123,13 @@
                             <td>dieselben Lösungen, nur ihre Werte</td>
                         </tr>
                         <tr>
+                            <td><code>Nullstelle(f)</code></td>
+                            <td>
+                                Punkte der x-Achse, in denen die Funktion f null
+                                ist, von links nach rechts
+                            </td>
+                        </tr>
+                        <tr>
                             <td><code>Summe(e, k, a, b)</code></td>
                             <td>Summe der e für ganze k von a bis b</td>
                         </tr>
@@ -158,6 +165,20 @@
                 <li>
                     <code>L(1, 2)</code> ist der 2. Wert der 1. Lösung einer
                     Lösungsliste L: Die Elemente werden ab 1 gezählt.
+                </li>
+                <li>
+                    <code>Z := Nullstelle(g)</code> definiert auch in der Figur
+                    die Liste der Punkte, in denen g null ist; sie folgen den
+                    Objekten, von denen g abhängt, und verschwinden, wenn g
+                    keine reelle Nullstelle hat. <code>Z(1)</code> wird wie ein
+                    Punkt verwendet: <code>Gerade(Z(1), A)</code>. Man kann auch
+                    <code>Z = Nullstelle(g)</code> in der Konstruktion eingeben.
+                </li>
+                <li>
+                    In der Figur wird eine nicht polynomiale Gleichung, deren
+                    Lösungen Giac nicht durch eine Formel angibt (<code
+                        >exp(x) = x + a</code
+                    >), erneut gelöst, sobald a sich nicht mehr bewegt.
                 </li>
                 <li>
                     Ein Schieberegler bleibt für Giac ein Symbol:
@@ -427,7 +448,8 @@
             </ol>
             <p>
                 S und f sind Objekte der Figur: f wird gezeichnet und folgt A, B
-                und C, wenn man sie bewegt.
+                und C, wenn man sie bewegt. <code>Z := Nullstelle(f)</code> fügt
+                die Punkte hinzu, in denen sie die x-Achse schneidet.
             </p>
             <p>
                 Im Player werden die Zeilen in der Sprache des Browsers

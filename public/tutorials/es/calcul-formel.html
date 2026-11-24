@@ -122,6 +122,13 @@
                             <td>las mismas soluciones, solo sus valores</td>
                         </tr>
                         <tr>
+                            <td><code>Raíz(f)</code></td>
+                            <td>
+                                puntos del eje de abscisas donde la función f se
+                                anula, de izquierda a derecha
+                            </td>
+                        </tr>
+                        <tr>
                             <td><code>Suma(e, k, a, b)</code></td>
                             <td>suma de los e para k entero de a a b</td>
                         </tr>
@@ -153,6 +160,19 @@
                 <li>
                     <code>L(1, 2)</code> es el 2.º valor de la 1.ª solución de
                     una lista L de soluciones: los elementos se cuentan desde 1.
+                </li>
+                <li>
+                    <code>Z := Raíz(g)</code> define también, en la figura, la
+                    lista de los puntos donde g se anula; siguen a los objetos
+                    de los que depende g y desaparecen si g no tiene ningún cero
+                    real. <code>Z(1)</code> se usa como un punto:
+                    <code>Recta(Z(1), A)</code>. También se puede escribir
+                    <code>Z = Raíz(g)</code> en la Construcción.
+                </li>
+                <li>
+                    En la figura, una ecuación no polinómica cuyas soluciones
+                    Giac no da mediante una fórmula (<code>exp(x) = x + a</code
+                    >) se resuelve de nuevo en cuanto a deja de moverse.
                 </li>
                 <li>
                     Un deslizador sigue siendo un símbolo para Giac:
@@ -420,7 +440,8 @@
             </ol>
             <p>
                 S y f son objetos de la figura: f se dibuja y sigue a A, B y C
-                cuando se mueven.
+                cuando se mueven. <code>Z := Raíz(f)</code> añade los puntos
+                donde corta al eje de abscisas.
             </p>
             <p>
                 En el lector, las líneas se muestran en el idioma del navegador.

@@ -123,6 +123,13 @@
                             <td>the same solutions, their values only</td>
                         </tr>
                         <tr>
+                            <td><code>Root(f)</code></td>
+                            <td>
+                                points of the x-axis where the function f is
+                                zero, from left to right
+                            </td>
+                        </tr>
+                        <tr>
                             <td><code>Sum(e, k, a, b)</code></td>
                             <td>sum of the e for k integer from a to b</td>
                         </tr>
@@ -155,6 +162,19 @@
                 <li>
                     <code>L(1, 2)</code> is the 2nd value of the 1st solution of
                     a list L of solutions: items are counted from 1.
+                </li>
+                <li>
+                    <code>Z := Root(g)</code> also defines, in the figure, the
+                    list of the points where g is zero; they follow the objects
+                    g depends on, and disappear if g has no real zero.
+                    <code>Z(1)</code> is used as a point:
+                    <code>Line(Z(1), A)</code>. You can also type
+                    <code>Z = Root(g)</code> in the Construction panel.
+                </li>
+                <li>
+                    In the figure, a non-polynomial equation whose solutions
+                    Giac gives by no formula (<code>exp(x) = x + a</code>) is
+                    solved again as soon as a stops moving.
                 </li>
                 <li>
                     A slider stays a symbol for Giac:
@@ -409,7 +429,8 @@
             </ol>
             <p>
                 S and f are objects of the figure: f is drawn and follows A, B
-                and C when they are moved.
+                and C when they are moved. <code>Z := Root(f)</code> adds the
+                points where it meets the x-axis.
             </p>
             <p>In the player, the lines are shown in the browser’s language.</p>
 

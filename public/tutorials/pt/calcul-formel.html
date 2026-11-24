@@ -123,6 +123,13 @@
                             <td>as mesmas soluções, apenas os seus valores</td>
                         </tr>
                         <tr>
+                            <td><code>Raiz(f)</code></td>
+                            <td>
+                                pontos do eixo das abcissas onde a função f se
+                                anula, da esquerda para a direita
+                            </td>
+                        </tr>
+                        <tr>
                             <td><code>Soma(e, k, a, b)</code></td>
                             <td>soma dos e para k inteiro de a a b</td>
                         </tr>
@@ -154,6 +161,19 @@
                 <li>
                     <code>L(1, 2)</code> é o 2.º valor da 1.ª solução de uma
                     lista L de soluções: os elementos contam-se a partir de 1.
+                </li>
+                <li>
+                    <code>Z := Raiz(g)</code> define também, na figura, a lista
+                    dos pontos onde g se anula; seguem os objetos de que g
+                    depende e desaparecem se g não tiver nenhum zero real.
+                    <code>Z(1)</code> usa-se como um ponto:
+                    <code>Reta(Z(1), A)</code>. Também se pode escrever
+                    <code>Z = Raiz(g)</code> na Construção.
+                </li>
+                <li>
+                    Na figura, uma equação não polinomial cujas soluções o Giac
+                    não dá por uma fórmula (<code>exp(x) = x + a</code>) é
+                    resolvida de novo assim que a deixa de se mover.
                 </li>
                 <li>
                     Um controle deslizante continua sendo um símbolo para o
@@ -413,7 +433,8 @@
             </ol>
             <p>
                 S e f são objetos da figura: f é desenhada e segue A, B e C
-                quando são movidos.
+                quando são movidos. <code>Z := Raiz(f)</code> acrescenta os
+                pontos onde ela corta o eixo das abcissas.
             </p>
             <p>No leitor, as linhas são mostradas no idioma do navegador.</p>
 

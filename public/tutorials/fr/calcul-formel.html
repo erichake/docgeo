@@ -122,6 +122,13 @@
                             <td>les mêmes solutions, leurs valeurs seules</td>
                         </tr>
                         <tr>
+                            <td><code>Racine(f)</code></td>
+                            <td>
+                                points de l’axe des abscisses où la fonction f
+                                s’annule, de gauche à droite
+                            </td>
+                        </tr>
+                        <tr>
                             <td><code>Somme(e, k, a, b)</code></td>
                             <td>somme des e pour k entier de a à b</td>
                         </tr>
@@ -156,6 +163,20 @@
                     >
                     solution d’une liste L de solutions : les éléments sont
                     comptés à partir de 1.
+                </li>
+                <li>
+                    <code>Z := Racine(g)</code> définit aussi, dans la figure,
+                    la liste des points où g s’annule ; ils suivent les objets
+                    dont g dépend, et disparaissent si g n’a pas de zéro réel.
+                    <code>Z(1)</code> s’emploie comme un point :
+                    <code>Droite(Z(1), A)</code>. On peut aussi taper
+                    <code>Z = Racine(g)</code> dans la Construction.
+                </li>
+                <li>
+                    Dans la figure, une équation non polynomiale dont Giac ne
+                    donne pas les solutions par une formule (<code
+                        >exp(x) = x + a</code
+                    >) est résolue de nouveau dès que a cesse de bouger.
                 </li>
                 <li>
                     Un curseur reste un symbole pour Giac :
@@ -424,7 +445,8 @@
             </ol>
             <p>
                 S et f sont des objets de la figure : f est tracée et suit A, B
-                et C quand on les déplace.
+                et C quand on les déplace. <code>Z := Racine(f)</code> ajoute
+                les points où elle coupe l’axe des abscisses.
             </p>
             <p>
                 Dans le lecteur, les lignes sont montrées dans la langue du

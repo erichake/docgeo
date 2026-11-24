@@ -121,6 +121,13 @@
                             <td>le stesse soluzioni, solo i loro valori</td>
                         </tr>
                         <tr>
+                            <td><code>Radice(f)</code></td>
+                            <td>
+                                punti dell’asse delle ascisse in cui la funzione
+                                f si annulla, da sinistra a destra
+                            </td>
+                        </tr>
+                        <tr>
                             <td><code>Somma(e, k, a, b)</code></td>
                             <td>somma degli e per k intero da a a b</td>
                         </tr>
@@ -152,6 +159,19 @@
                 <li>
                     <code>L(1, 2)</code> è il 2º valore della 1ª soluzione di
                     una lista L di soluzioni: gli elementi si contano da 1.
+                </li>
+                <li>
+                    <code>Z := Radice(g)</code> definisce anche, nella figura,
+                    la lista dei punti in cui g si annulla; seguono gli oggetti
+                    da cui g dipende e scompaiono se g non ha zeri reali.
+                    <code>Z(1)</code> si usa come un punto:
+                    <code>Retta(Z(1), A)</code>. Si può anche scrivere
+                    <code>Z = Radice(g)</code> nella Costruzione.
+                </li>
+                <li>
+                    Nella figura, un’equazione non polinomiale le cui soluzioni
+                    Giac non dà con una formula (<code>exp(x) = x + a</code>) è
+                    risolta di nuovo non appena a smette di muoversi.
                 </li>
                 <li>
                     Un cursore resta un simbolo per Giac:
@@ -416,7 +436,8 @@
             </ol>
             <p>
                 S e f sono oggetti della figura: f è disegnata e segue A, B e C
-                quando li si sposta.
+                quando li si sposta. <code>Z := Radice(f)</code> aggiunge i
+                punti in cui taglia l’asse delle ascisse.
             </p>
             <p>Nel lettore, le righe sono mostrate nella lingua del browser.</p>
 
