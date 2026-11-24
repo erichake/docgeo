@@ -239,6 +239,34 @@ describe("Computer algebra views", () => {
         c.dispose();
     });
 
+    it("read the items of the figure's lists, and the functions that read them", async () => {
+        const c = await figure(
+            [
+                "a = Slider(-5, 5, 2)",
+                "A = (1, 3)",
+                "L = [a, x(A), 3]",
+                "f(x) = L(1) x^2 - L(3)",
+                "S = Solutions({p + q = x(A), p - q = y(A)}, {p, q})",
+                "g(x) = S(1, 1) x^2 + S(1, 2) x",
+                "h(x) = Derivative(g)",
+            ],
+            ["L(2) + 1", "f(x)", "S(1, 2)", "Solve(h(x) = 0)", "f(2)", "L(4)"],
+        );
+        await vi.waitFor(
+            () =>
+                expect(shown()).toEqual([
+                    "x_{A} + 1",
+                    "a x^{2} - 3",
+                    "-1",
+                    "\\left\\{x = 0.25\\right\\}",
+                    "4 a - 3",
+                    "?",
+                ]),
+            { timeout: 8000, interval: 50 },
+        );
+        c.dispose();
+    });
+
     it("import GeoGebra's CAS cells, and the Suite's rows that read free variables", async () => {
         const c = createConstruction([800, 600]);
         readDgo(c, { dgo: 1, v: VIEW, o: [] });

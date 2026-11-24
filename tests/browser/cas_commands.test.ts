@@ -259,12 +259,18 @@ ${symbolic("k", "Factor(x^(2) - 5)")}
             const object = c.getObj(name)!;
             return valueText(object, lineOf(object, index, objects), false);
         };
-        expect(["g", "r", "s", "q", "k"].map((name) => shown(name))).toEqual([
-            "= 6*a*x",
-            "= √3",
-            "= [i*√5,(-i)*√5]",
-            "= (x-√5)*(x+√5)",
-            "= x^2-5",
-        ]);
+        await vi.waitFor(
+            () =>
+                expect(
+                    ["g", "r", "s", "q", "k"].map((name) => shown(name)),
+                ).toEqual([
+                    "= 6*a*x",
+                    "= √3",
+                    "= [i*√5,(-i)*√5]",
+                    "= (x-√5)*(x+√5)",
+                    "= x^2-5",
+                ]),
+            { timeout: 20000, interval: 50 },
+        );
     });
 });

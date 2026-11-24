@@ -2,6 +2,7 @@ import type { construction } from "../construction";
 import type { construction_object } from "../objects/construction_object";
 import type { circle1_radius } from "../objects/circle1_object";
 import {
+    callFunction,
     expression_object,
     functionOf,
     type ExpressionProgram,
@@ -458,10 +459,36 @@ export function exactWriter(c: construction, numeric: boolean) {
                 );
             }
         }
+        // L(1, 2), an item of a list, counted from 1.
+        if (
+            part.kind === "userCall" &&
+            part.args.length &&
+            part.args.every((arg) => arg.kind === "number" && arg.value > 0)
+        ) {
+            const list = value({ kind: "identifier", name: part.name }, refs);
+            if (list?.startsWith("["))
+                return part.args.reduce(
+                    (text, arg) =>
+                        `${text}[${(arg as { value: number }).value - 1}]`,
+                    `(${list})`,
+                );
+        }
         return values(
             evaluateValue(part, {
                 resolveIdentifier: (name) =>
                     objectOf(name)?.scriptValue(c.space) ?? null,
+                callFunction: (name, args, derivatives) =>
+                    callFunction(
+                        refs ??
+                            ({ get: objectOf } as Map<
+                                string,
+                                construction_object
+                            >),
+                        name,
+                        args,
+                        view,
+                        derivatives,
+                    ),
                 view,
             }),
         );

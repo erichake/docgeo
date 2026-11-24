@@ -2224,6 +2224,11 @@ donc abandonné.
   garde comme programme, est écrite par sa formule ; avant, par sa valeur.
   Si elle calcule sur des points ou des listes entiers (`A*B`), elle reste
   écrite par sa valeur.
+- **Éléments de listes de la figure** (2026-11-24) : `L(1, 2)`, d'une
+  liste de la figure, lu par une ligne ou par une fonction de la figure
+  qu'elle emploie (`f(x) = S(1,1)*x^3 + …`, `Solve(h(x) = 0)` où
+  `h(x) = Derivative(f)`) ; avant, « ? ». Écrit par l'élément de la liste
+  (exact si elle l'est : `[a, x(A), 3]`), sinon par sa valeur.
 - **Décimales** (2026-11-24) : les valeurs approchées d'une ligne exacte
   (flèche orange) sont montrées avec les décimales de la vue.
 - **Requêtes stables** : une ligne exacte ne dépend pas de la position
