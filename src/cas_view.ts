@@ -11,7 +11,11 @@ import {
     SYMBOL,
     type CasFunction,
 } from "./import/cas_formula";
-import { exactWriter, type ExactSymbol } from "./import/cas_exact";
+import {
+    exactWriter,
+    exactExternal,
+    type ExactSymbol,
+} from "./import/cas_exact";
 import {
     parseCasLine,
     withObjects,
@@ -53,6 +57,9 @@ interface Pane {
     view: FigureView;
     box: DOMElement;
     lines: Line[];
+    // The pages of the symbols its lines read, by letter and object: of
+    // several, they are shown with their page.
+    pages: Map<string, Set<string | undefined>>;
 }
 
 const panes = new Map<construction, Pane[]>();
@@ -115,6 +122,7 @@ function pane(c: construction, view: FigureView): Pane {
     const pane = {
         view,
         box,
+        pages: new Map<string, Set<string | undefined>>(),
         lines: lines.map((text, k): Line => {
             const definition = definitions[k];
             let node: FormulaNode | null;
@@ -181,6 +189,9 @@ function compute(c: construction): void {
         const casFunction = (name: string) =>
             functions.get(name) ?? figureFunction(name);
         const trees: (FormulaNode | null)[] = [];
+        let homonyms = false;
+        const pagesOf = ([letter, object]: ExactSymbol) =>
+            pane.pages.get(`${letter} ${object}`);
         const requests: string[] = [];
         // `Numeric(…)` or `KeepInput(…)`, unless the view or the figure
         // defines a function of this name.
@@ -223,6 +234,12 @@ function compute(c: construction): void {
                                   ? undefined
                                   : writer.value(part),
                           );
+                writer.symbols.forEach((symbol) => {
+                    const pages = pagesOf(symbol) ?? new Set();
+                    pane.pages.set(`${symbol[0]} ${symbol[1]}`, pages);
+                    if (pages.size && !pages.has(symbol[2])) homonyms = true;
+                    pages.add(symbol[2]);
+                });
                 // Its normal, gathered and simplified forms, each asked
                 // apart, so that one failing leaves the others: the shortest
                 // of those read, as GeoGebra shows the shorter of the first
@@ -303,8 +320,13 @@ function compute(c: construction): void {
                       }
                     : {
                           names,
-                          symbols: writer.symbols,
-                          numeric: numeric && !command,
+                          symbols: writer.symbols.map((symbol) =>
+                              symbol[2] && pagesOf(symbol)!.size > 1
+                                  ? [symbol[0], `${symbol[2]}!${symbol[1]}`]
+                                  : symbol,
+                          ),
+                          numeric:
+                              !command && (numeric || writer.approximate()),
                           digits: decimals,
                       };
                 let display = kept ? command.args[0] : tree || null;
@@ -328,8 +350,10 @@ function compute(c: construction): void {
                         ? ""
                         : "?"
                     : display.kind === "vector" &&
-                        node?.kind === "identifier" &&
-                        c.getObj(node.name) instanceof point_object
+                        ((node?.kind === "identifier" &&
+                            c.getObj(node.name) instanceof point_object) ||
+                            (node?.kind === "external" &&
+                                exactExternal(node.page, node.name)?.point))
                       ? `\\left(${display.items.map((item) => texOf(item, shown)).join(", ")}\\right)`
                       : texOf(display, shown);
                 return {
@@ -385,6 +409,8 @@ function compute(c: construction): void {
             }
         });
         pane.view.cas!.requests = requests;
+        // Symbols first shown without their page.
+        if (homonyms) refresh();
 
         // `$n` the tree of line n before it, a name defined before by its
         // value, but a function's variables. Null if it reads a line after
@@ -482,7 +508,7 @@ const braces = (items: string[]): string =>
 
 const name = (text: string): string =>
     text.length > 1 && !/^\d+$/.test(text)
-        ? `\\mathrm{${text.replace(/_/g, "\\_")}}`
+        ? `\\mathrm{${text.replace(/[^\p{L}\p{M}\p{N}_'!.]/gu, "\\ ").replace(/_/g, "\\_")}}`
         : text.replace(/_/g, "\\_");
 
 const FUNCTIONS: Record<string, string> = {

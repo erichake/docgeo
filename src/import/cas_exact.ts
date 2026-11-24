@@ -1,15 +1,23 @@
 import type { construction } from "../construction";
 import type { construction_object } from "../objects/construction_object";
 import type { circle1_radius } from "../objects/circle1_object";
-import { expression_object, functionOf } from "../objects/expression_object";
+import {
+    expression_object,
+    functionOf,
+    type ExpressionProgram,
+} from "../objects/expression_object";
 import type { formula_point_object } from "../objects/formula_point_object";
 import type { polygon_object } from "../objects/polygon_object";
 import { casRequest, rational } from "./cas_formula";
 import {
     evaluateValue,
+    formulaIdentifiers,
     type FormulaNode,
+    type Program,
     type ScriptValue,
 } from "./dgp_formula";
+import { point_object } from "../objects/point_object";
+import { computedPage, inPage } from "../workbook";
 
 // The objects a line of a computer algebra view reads (see CAS.md, « Exact
 // et numérique »), written by their construction down to the free ones:
@@ -66,6 +74,13 @@ const circumcenter = (a: P, b: P, c: P): P => {
     ]);
 };
 
+// The formula a program is, if it is one.
+const only = ({ body }: Program): FormulaNode => {
+    const [statement] = body;
+    if (body.length > 1 || statement?.kind !== "expression") throw UNKNOWN;
+    return statement.node;
+};
+
 const coords = (o: construction_object) =>
     (o as unknown as { coords: number[] }).coords;
 const parts = (o: construction_object) =>
@@ -75,9 +90,45 @@ const parts = (o: construction_object) =>
         screen: (position) => position,
     }) as [string, construction_object[]];
 
-// Each symbol `dgs<n>`: its letter (x, y, k, none for a slider) and the
-// name of its object.
-export type ExactSymbol = [string, string];
+// Each symbol `dgs<n>`: its letter (x, y, k, none for a slider), the name
+// of its object, and of the object's page, if it isn't the page shown.
+export type ExactSymbol = [string, string, string?];
+
+// An object of another page of the workbook, written by its construction
+// there, as long as the page doesn't change; null if it can't be read.
+interface External {
+    text: string | null | undefined;
+    symbols: ExactSymbol[];
+    approximate: boolean;
+    point: boolean;
+}
+const externals = new WeakMap<object, Map<string, External>>();
+
+export function exactExternal(page: string, name: string): External | null {
+    const computed = computedPage(page, name);
+    if (!computed || computed.values.get(name) == null) return null;
+    let known = externals.get(computed);
+    if (!known) externals.set(computed, (known = new Map()));
+    let read = known.get(name);
+    if (!read) {
+        read = inPage(page, (c): External => {
+            const writer = exactWriter(c, false);
+            const text = writer.value({ kind: "identifier", name });
+            return {
+                text,
+                symbols: writer.symbols.map(([letter, object, other]) => [
+                    letter,
+                    object,
+                    other ?? page,
+                ]),
+                approximate: writer.approximate(),
+                point: c.getObj(name) instanceof point_object,
+            };
+        });
+        known.set(name, read);
+    }
+    return read;
+}
 
 export function exactWriter(c: construction, numeric: boolean) {
     const symbols: ExactSymbol[] = [];
@@ -91,10 +142,13 @@ export function exactWriter(c: construction, numeric: boolean) {
             approximations++;
             return rough(v);
         }
-        const k = symbols.findIndex(
-            (symbol) => symbol[0] === letter && symbol[1] === o.name,
+        return [symbol([letter, o.name]), v];
+    };
+    const symbol = (read: ExactSymbol): string => {
+        const k = symbols.findIndex((known) =>
+            [0, 1, 2].every((part) => known[part] === read[part]),
         );
-        return [`dgs${k < 0 ? symbols.push([letter, o.name]) - 1 : k}`, v];
+        return `dgs${k < 0 ? symbols.push(read) - 1 : k}`;
     };
     const values = (v: ScriptValue | null): string | null => {
         if (typeof v === "number") {
@@ -209,11 +263,8 @@ export function exactWriter(c: construction, numeric: boolean) {
             }
             case "Fp": {
                 const { formula, refs } = o as unknown as formula_point_object;
-                const [statement] = formula.body;
-                if (formula.body.length > 1 || statement?.kind !== "expression")
-                    throw UNKNOWN;
                 const count = approximations;
-                const text = write(statement.node, refs);
+                const text = write(only(formula), refs);
                 const [x, y] = coords(o);
                 return approximations > count
                     ? [rough(x), rough(y)]
@@ -331,19 +382,33 @@ export function exactWriter(c: construction, numeric: boolean) {
         throw UNKNOWN;
     };
 
-    // A formula of the objects `refs` names.
+    // A formula of the objects `refs` names, read by `read`.
     const write = (
         node: FormulaNode,
         refs: Map<string, construction_object>,
+        read = (part: FormulaNode) => value(part, refs) ?? null,
     ): string => {
         const built = casRequest(
             node,
             view().degrees,
             functionOf(refs, view),
-            (part) => value(part, refs) ?? null,
+            read,
         );
         if (!built) throw UNKNOWN;
         return built.request;
+    };
+
+    // An expression computed by a formula, but of the points or lists that
+    // Giac may not compute as the figure does (A*B).
+    const computed = ({ program, refs }: ExpressionProgram): string => {
+        const node = only(program);
+        const names = formulaIdentifiers(node);
+        if (["x", "y", "z", "t"].some((name) => names.has(name))) throw UNKNOWN;
+        return write(node, refs, (part) => {
+            const text = value(part, refs) ?? null;
+            if (part !== node && text?.startsWith("[")) throw UNKNOWN;
+            return text;
+        });
     };
 
     const object = (o: construction_object): string | null => {
@@ -352,7 +417,8 @@ export function exactWriter(c: construction, numeric: boolean) {
             if (o instanceof expression_object) {
                 if (o.formula && !o.formula.variables.length)
                     return write(o.formula.node, o.formula.refs);
-                if (!o.formula && !o.program && typeof o.value === "number")
+                if (o.program) return computed(o.program);
+                if (!o.formula && typeof o.value === "number")
                     return o.isCursor
                         ? free("", o, o.value)[0]
                         : num(o.value)[0];
@@ -382,6 +448,15 @@ export function exactWriter(c: construction, numeric: boolean) {
         if (part.kind === "call" && (part.fn === "x" || part.fn === "y")) {
             const target = value(part.args[0], refs);
             return target && `(${target})[${+(part.fn === "y")}]`;
+        }
+        if (part.kind === "external" && !numeric) {
+            const read = exactExternal(part.page, part.name);
+            if (read?.text) {
+                if (read.approximate) approximations++;
+                return read.text.replace(/dgs(\d+)/g, (_, k) =>
+                    symbol(read.symbols[+k]),
+                );
+            }
         }
         return values(
             evaluateValue(part, {

@@ -2197,6 +2197,19 @@ donc abandonné.
   exacte, si Giac l'a donnée, reste copiable : le menu de copie propose
   alors « Copier la valeur exacte au format … » puis, séparés, les formats
   de la valeur affichée.
+- **Autres pages** (2026-11-24) : `"Figure 1"!A`, lu d'un onglet CAS, est
+  écrit par sa construction dans sa page, ouverte un instant dans une
+  figure jamais montrée, comme pour ses valeurs (`inPage` de
+  `workbook.ts`) ; le texte exact est gardé tant que la page ne change
+  pas (`exactExternal` de `cas_exact.ts`). Deux symboles de même nom de
+  pages différentes, lus dans la même vue, sont montrés avec leur page
+  (`x_{Figure 1!A}`), sauf celui de la page montrée.
+- **Expressions tapées** (2026-11-24) : `k = x(A) + 1`, que le moteur
+  garde comme programme, est écrite par sa formule ; avant, par sa valeur.
+  Si elle calcule sur des points ou des listes entiers (`A*B`), elle reste
+  écrite par sa valeur.
+- **Décimales** (2026-11-24) : les valeurs approchées d'une ligne exacte
+  (flèche orange) sont montrées avec les décimales de la vue.
 - **Requêtes stables** : une ligne exacte ne dépend pas de la position
   des objets libres. Glisser un point ne redemande rien à Giac (sauf
   quand le choix entre les deux points d'une intersection change), et la

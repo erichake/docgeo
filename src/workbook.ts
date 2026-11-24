@@ -31,10 +31,11 @@ type Page = Workbook["pages"][number];
 // long as the pages it read don't change, and the pages being computed,
 // the page shown first, each with those it reads.
 let book: Workbook | null = null;
-const computed = new Map<
-    Page,
-    { values: Map<string, ScriptValue | null>; reads: Set<Page> }
->();
+interface Computed {
+    values: Map<string, ScriptValue | null>;
+    reads: Set<Page>;
+}
+const computed = new Map<Page, Computed>();
 let reading: { page: Page; reads: Set<Page> }[] = [];
 
 export function useWorkbook(shown: Workbook | null): void {
@@ -107,23 +108,26 @@ function reader(): { page: Page; reads: Set<Page> } {
 // shown first, can't be read.
 readExternals((name, object) => {
     const cells = cellsOf(name, object);
-    if (cells !== undefined) return cells;
-    if (!name || object.startsWith("!")) return null;
-    const page = pageNamed(name);
+    return cells !== undefined
+        ? cells
+        : (computedPage(name, object)?.values.get(object) ?? null);
+});
+
+// What the page of the object named is computed to, another as long as it
+// changes: null if it can't be read.
+export function computedPage(name: string, object: string): Computed | null {
+    const page = name && !object.startsWith("!") && pageNamed(name);
     if (!page) return null;
     reader().reads.add(page);
     return reading.some((other) => other.page === page)
         ? null
-        : (pageValues(page).get(object) ?? null);
-});
+        : pageComputed(page);
+}
 
 // The cells a reference names, undefined if it names none: of the sheet
 // view of the page computed ("!B3"), or of a page's sheet tab
 // ("Tableur2!B3") or sheet view ("'Page 1'!!B3"), see TABLEUR.md.
-function cellsOf(
-    name: string,
-    object: string,
-): ScriptValue | null | undefined {
+function cellsOf(name: string, object: string): ScriptValue | null | undefined {
     if (!name) return readCells(object);
     const page = pageNamed(name);
     const view = object.startsWith("!");
@@ -134,27 +138,42 @@ function cellsOf(
 }
 
 // As last computed, or computed in a figure that is never shown.
-function pageValues(page: Page): Map<string, ScriptValue | null> {
+function pageComputed(page: Page): Computed {
     let done = computed.get(page);
     if (!done) {
-        const entry = { page, reads: new Set<Page>() };
-        reading.push(entry);
-        const c = construction.create({ prefs: new preferences() });
+        const reads = new Set<Page>();
         let values = new Map<string, ScriptValue | null>();
         try {
-            importDgo(c, page.figure);
-            values = expressionValues(c);
+            values = inFigure(page, reads, expressionValues);
         } catch {
             // A malformed page, which shows why when it's shown.
-        } finally {
-            c.dispose();
-            reading.pop();
         }
-        done = { values, reads: entry.reads };
+        done = { values, reads };
         computed.set(page, done);
     }
-    return done.values;
+    return done;
 }
+
+// What `read` makes of the page's figure, opened for it alone.
+function inFigure<T>(
+    page: Page,
+    reads: Set<Page>,
+    read: (c: construction) => T,
+): T {
+    reading.push({ page, reads });
+    const c = construction.create({ prefs: new preferences() });
+    try {
+        importDgo(c, page.figure);
+        return read(c);
+    } finally {
+        c.dispose();
+        reading.pop();
+    }
+}
+
+// The same of a page computed (see computedPage).
+export const inPage = <T>(name: string, read: (c: construction) => T): T =>
+    inFigure(pageNamed(name)!, computed.get(pageNamed(name)!)!.reads, read);
 
 // What a formula of the page reads when it names them (a point's
 // coordinates, a segment's length…), functions aside.
@@ -203,7 +222,7 @@ export function unreadable(
     if (!page || !name || object.startsWith("!")) return "unknown_object";
     const shown = reader().page;
     if (page === shown) return "circular_reference";
-    const values = pageValues(page);
+    const { values } = pageComputed(page);
     const seen = new Set<Page>();
     const reads = (from: Page): boolean =>
         [...(computed.get(from)?.reads ?? [])].some(
