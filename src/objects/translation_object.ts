@@ -65,7 +65,7 @@ export class translation_object extends point_object {
         const value = formulaValue(
             evaluateFormula(vector.formula, {
                 resolveIdentifier: (name) =>
-                    vector.refs.get(name)!.scriptValue(vec3),
+                    vector.refs.get(name)?.scriptValue(vec3) ?? null,
                 view: () => this.C.formulaView(),
             }),
         );

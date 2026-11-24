@@ -132,6 +132,18 @@ describe("Computer algebra view in the editor", () => {
         await commands.keyboard("press", "Enter");
         await until(() => rows(page).includes("m(x) = x^2 + a"));
         await until(() => fields(page).length === 14);
+        // A command of a function alone, its function.
+        fields(page)[13].focus();
+        await commands.keyboard("type", "q := Dérivée(m)");
+        await commands.keyboard("press", "Enter");
+        await until(() => rows(page).includes("q(x) = Dérivée(m)"));
+        expect(values(page)[13]).toBe("q(x) := Dérivée(m)");
+        await until(() => fields(page).length === 15);
+        fields(page)[13].focus();
+        fields(page)[13].select();
+        await commands.keyboard("press", "Backspace");
+        await commands.keyboard("press", "Enter");
+        await until(() => fields(page).length === 14);
         // Of a free variable, the view's only.
         fields(page)[13].focus();
         await commands.keyboard("type", "n := b^2");

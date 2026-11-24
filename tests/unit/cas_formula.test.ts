@@ -85,6 +85,24 @@ describe("computer algebra requests", () => {
         );
     });
 
+    it("computes a function's command before giving it its arguments", () => {
+        const g: CasFunction = {
+            node: parseFormula("Derivative(f)"),
+            variables: ["x"],
+            value: () => null,
+            functionOf: () => f,
+        };
+        expect(request("Expand(g(2))", false, { g })).toBe(
+            "expand(subst(regroup(diff((dg0*(x^2)),x)),[x],[2]))",
+        );
+        expect(request("Derivative(g(t))", false, { g })).toBe(
+            "regroup(diff(subst(regroup(diff((dg0*(x^2)),x)),[x],[t]),t))",
+        );
+        expect(request("Factor(g)", false, { g })).toBe(
+            "[with_sqrt(0),factor((regroup(diff((dg0*(x^2)),x))),x),with_sqrt(1)][1]",
+        );
+    });
+
     it("writes DGPad's degrees in radians", () => {
         expect(request("Derivative(sin(x))", true)).toBe(
             "regroup(diff(sin(x*pi/180),x))",
@@ -211,13 +229,16 @@ describe("Giac's answers", () => {
 describe("computer algebra formulas", () => {
     it("compute Giac's answer with the objects' values, shown with their names", () => {
         const requests: string[] = [];
-        answerCas((_site, request) => {
-            requests.push(request);
-            return request ===
-                "[with_sqrt(0),factor((x^2)-(dg0^2),x),with_sqrt(1)][1]"
-                ? "(x-dg0)*(x+dg0)"
-                : undefined;
-        }, () => null);
+        answerCas(
+            (_site, request) => {
+                requests.push(request);
+                return request ===
+                    "[with_sqrt(0),factor((x^2)-(dg0^2),x),with_sqrt(1)][1]"
+                    ? "(x-dg0)*(x+dg0)"
+                    : undefined;
+            },
+            () => null,
+        );
         const node = parseFormula("Factor(x^2-a^2)");
         const values: Record<string, ScriptValue> = { x: 5, a: 2 };
         const env: FormulaEnv = {
@@ -233,7 +254,10 @@ describe("computer algebra formulas", () => {
     });
 
     it("derive without Giac's answer, a function named alone too", () => {
-        answerCas(() => undefined, () => null);
+        answerCas(
+            () => undefined,
+            () => null,
+        );
         const values: Record<string, ScriptValue> = { x: 2, a: 3 };
         const env: FormulaEnv = {
             resolveIdentifier: (name) => values[name],

@@ -17,6 +17,7 @@ import {
     FUNCTION_VARIABLES,
     type ExpressionContent,
 } from "../import/dgp_expression";
+import { casBound } from "../import/cas_formula";
 import {
     formulaIdentifiers,
     casShown,
@@ -54,6 +55,7 @@ import {
 } from "../objects/equation_conic_object";
 import {
     expression_object,
+    functionOf,
     type ExpressionProgram,
 } from "../objects/expression_object";
 import { event_object, type Trigger } from "../objects/event_object";
@@ -663,7 +665,9 @@ export function resolve(
                 ? buttonProgram(c, definition!.source, target)
                 : target instanceof event_object
                   ? eventProgram(c, definition!.source, target)
-                  : expression(c, definition!.source, target));
+                  : givesFunction(c, definition!.source)
+                    ? curve(c, definition!.source)
+                    : expression(c, definition!.source, target));
     else if (definition!.kind === "pointFormula")
         ({ overload, args } = formulaPoint(c, definition!.source));
     else if (definition!.kind === "equation")
@@ -1965,6 +1969,57 @@ function surface(
 
 // `f(x) = …`, the curve of a function of x, which formulas call as one,
 // or `f(x) = …, (a ≤ x ≤ b)` on an interval, as in GeoGebra.
+// The variables of the function of this name, null if it isn't one.
+export const functionVariables = (
+    c: construction,
+    name: string,
+): string[] | null =>
+    functionOf(new Map([[name, c.getObj(name)!]]), () => c.formulaView())(name)
+        ?.variables ?? null;
+
+// Those of the functions computer algebra commands of the formula name alone
+// and whose answers read them: `Derivative(f)` is a function of x.
+export function commandVariables(
+    node: FormulaNode,
+    variablesOf: (name: string) => string[] | null,
+    command = false,
+): string[] | null {
+    const read = (part: FormulaNode, inside = command) =>
+        commandVariables(part, variablesOf, inside);
+    switch (node.kind) {
+        case "identifier":
+            return command ? variablesOf(node.name) : null;
+        case "unary":
+            return read(node.operand);
+        case "binary":
+            return read(node.left) ?? read(node.right);
+        case "cas":
+            return casBound(node) || /^(Prove|Are)/.test(node.fn)
+                ? null
+                : read(node.args[0], true);
+    }
+    return null;
+}
+
+// Whether `g = …` is the function g(x), as GeoGebra's `g = Derivative(f)`.
+function givesFunction(c: construction, source: string): boolean {
+    const own = readable(c);
+    let content: ExpressionContent;
+    try {
+        content = withObjects(new Set(own.keys()), () =>
+            expressionContent(source, own),
+        );
+    } catch {
+        return false;
+    }
+    if (content.kind !== "s" || content.program.body.length !== 1) return false;
+    const [statement] = content.program.body;
+    const variables =
+        statement.kind === "expression" &&
+        commandVariables(statement.node, (name) => functionVariables(c, name));
+    return !!variables && variables.join() === "x";
+}
+
 function curve(
     c: construction,
     text: string,

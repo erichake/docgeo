@@ -1608,7 +1608,7 @@ export function formulaSource(formula: FormulaNode | Program): string {
     return SOURCES.get(formula)!;
 }
 
-function children(node: FormulaNode): FormulaNode[] {
+export function children(node: FormulaNode): FormulaNode[] {
     switch (node.kind) {
         case "unary":
             return [node.operand];

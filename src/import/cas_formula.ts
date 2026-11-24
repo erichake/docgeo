@@ -1,4 +1,5 @@
 import {
+    children,
     formulaIdentifiers,
     parseFormula,
     withObjects,
@@ -132,6 +133,9 @@ export const SYMBOL = /^dg(\d+)$/;
 export const CAS_DEFINITION =
     /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\(([^()]*)\))?\s*:=(.*)$/su;
 
+const commands = (node: FormulaNode): boolean =>
+    node.kind === "cas" || children(node).some(commands);
+
 interface Context {
     owner: CasFunction | null;
     functionOf: (name: string) => CasFunction | null;
@@ -191,14 +195,30 @@ export function casRequest(
         return symbol;
     };
 
-    const inline = (fn: CasFunction, args: string[]): string =>
-        `(${write(fn.node, {
-            owner: fn,
-            functionOf: (name) => fn.functionOf(name),
-            variables: new Map(
-                fn.variables.map((variable, i) => [variable, args[i]]),
-            ),
-        })})`;
+    const inline = (fn: CasFunction, args: string[]): string => {
+        const { variables } = fn;
+        const body = (args: string[]) =>
+            write(fn.node, {
+                owner: fn,
+                functionOf: (name) => fn.functionOf(name),
+                variables: new Map(
+                    variables.map((variable, i) => [variable, args[i]]),
+                ),
+            });
+        if (
+            args.join() === variables.join() ||
+            !commands(fn.node) ||
+            !variables.every((variable) => VARIABLES.includes(variable))
+        )
+            return `(${body(args)})`;
+        // Its commands computed before its variables are the arguments:
+        // f'(2), not the derivative of f(2).
+        const own = variables.filter((variable) => !read.has(variable));
+        variables.forEach((variable) => read.add(variable));
+        const text = body(variables);
+        own.forEach((variable) => read.delete(variable));
+        return `subst(${text},[${variables}],[${args}])`;
+    };
 
     const write = (part: FormulaNode, context: Context): string => {
         const next = (child: FormulaNode) => write(child, context);

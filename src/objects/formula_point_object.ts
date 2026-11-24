@@ -64,7 +64,7 @@ export class formula_point_object extends point_object {
         const value = formulaValue(
             evaluateProgram(this.formula, {
                 resolveIdentifier: (n) =>
-                    this.refs.get(n)!.scriptValue(this.vec3),
+                    this.refs.get(n)?.scriptValue(this.vec3) ?? null,
                 view: () => this.C.formulaView(),
                 coords2D: (n) => {
                     const ref = this.refs.get(n)!;

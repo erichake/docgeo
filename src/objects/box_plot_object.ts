@@ -50,7 +50,8 @@ export class box_plot_object extends construction_object {
         const view = () => this.C.formulaView();
         const [y, s, list] = this.formulas.map(({ node, refs, vec3 }) =>
             evaluateValue(node, {
-                resolveIdentifier: (name) => refs.get(name)!.scriptValue(vec3),
+                resolveIdentifier: (name) =>
+                    refs.get(name)?.scriptValue(vec3) ?? null,
                 view,
                 callFunction: (name, args, derivatives) =>
                     callFunction(refs, name, args, view, derivatives),

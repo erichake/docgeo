@@ -34,7 +34,7 @@ export function radiusValue(
         : realPart(
               evaluateFormula(radius.formula, {
                   resolveIdentifier: (n) =>
-                      radius.refs.get(n)!.scriptValue(c.space),
+                      radius.refs.get(n)?.scriptValue(c.space) ?? null,
                   view: () => c.formulaView(),
               }),
           );

@@ -95,6 +95,8 @@ import {
     type Param,
 } from "./catalog";
 import {
+    commandVariables,
+    functionVariables,
     add,
     addFloor,
     addControl,
@@ -7379,6 +7381,7 @@ async function open(
     let unsupported: string[];
     try {
         unsupported = await load(studio.scene);
+        studio.scene.flush();
     } catch (error) {
         if (shown) {
             rebuild(studio, shown);
@@ -7389,7 +7392,6 @@ async function open(
         throw error;
     }
     if (name !== null) published = null;
-    studio.scene.flush();
     studio.scene.reveal();
     showActiveView();
     planeAxes = null;
@@ -7467,7 +7469,7 @@ function setBook(shown: Workbook | null): void {
 let paging: Promise<unknown> = Promise.resolve();
 
 // The tabs of the pages: a right click on one, or its arrow, opens the menu
-// of its page, once shown.
+// of its page, once shown; a page that can't be is only deleted.
 let pageTabs: DOMElement[] = [];
 
 const PAGE_COLORS = [
@@ -7485,7 +7487,11 @@ function tabs(): void {
     pageTabs = [];
     showTabs(
         book,
-        (index) => (paging = showPage(index).catch(failed)),
+        (index) =>
+            (paging = showPage(index).catch((error) => {
+                tabs();
+                failed(error);
+            })),
         pageTab,
         [
             tabsButton(
@@ -7609,7 +7615,9 @@ function pageTab(tab: DOMElement, index: number): void {
         void paging.then(() => {
             let close = (): void => {};
             close = contextMenu(
-                pageMenu(() => close()),
+                index === book!.current
+                    ? pageMenu(() => close())
+                    : [deleteItem(index)],
                 x,
                 y,
             );
@@ -7691,6 +7699,11 @@ function draggable(tab: DOMElement, index: number, more: DOMElement): void {
     );
 }
 
+const deleteItem = (index: number): MenuItem => ({
+    label: message("delete_page"),
+    run: () => void deletePage(index).catch(failed),
+});
+
 // The menu of the page shown, which its colors close.
 function pageMenu(close: () => void): (MenuItem | DOMElement | null)[] {
     const at = book!.current;
@@ -7717,7 +7730,7 @@ function pageMenu(close: () => void): (MenuItem | DOMElement | null)[] {
     return [
         { label: message("rename_page"), run: () => renamePage(at) },
         { label: message("duplicate_page"), run: () => void duplicatePage() },
-        { label: message("delete_page"), run: () => void deletePage() },
+        deleteItem(at),
         null,
         {
             label: message("move_page_before"),
@@ -8086,22 +8099,21 @@ function editCas(box: HTMLElement, view: FigureView): void {
                 ),
             false,
         );
-        mode.att("title", message("cas_line_mode"))
-            .on(
-                "pointerdown",
-                (event: PointerEvent) => {
-                    event.stopPropagation();
-                    event.preventDefault();
-                    if (row.classList.contains("x")) return;
-                    const flipped = cas.flipped ?? [];
-                    void casMode(() => {
-                        cas.flipped = flipped.includes(k)
-                            ? flipped.filter((j) => j !== k)
-                            : [...flipped, k].sort((a, b) => a - b);
-                    });
-                },
-                false,
-            );
+        mode.att("title", message("cas_line_mode")).on(
+            "pointerdown",
+            (event: PointerEvent) => {
+                event.stopPropagation();
+                event.preventDefault();
+                if (row.classList.contains("x")) return;
+                const flipped = cas.flipped ?? [];
+                void casMode(() => {
+                    cas.flipped = flipped.includes(k)
+                        ? flipped.filter((j) => j !== k)
+                        : [...flipped, k].sort((a, b) => a - b);
+                });
+            },
+            false,
+        );
         // Its answer copied, from its button or its context menu.
         const copy = $.create("button")
             .cls("dge-cas-copy")
@@ -8303,15 +8315,10 @@ function casObjectLine(
         node.args[0].kind === "vector"
     ) {
         const unknowns = [...formulaIdentifiers(node)]
-            .filter(
-                (name) => !c.getObj(name) && !CAS_VARIABLES.includes(name),
-            )
+            .filter((name) => !c.getObj(name) && !CAS_VARIABLES.includes(name))
             .sort((a, b) => a.localeCompare(b));
         if (unknowns.length) {
-            source = source.replace(
-                /\)\s*$/,
-                `, {${unknowns.join(", ")}})`,
-            );
+            source = source.replace(/\)\s*$/, `, {${unknowns.join(", ")}})`);
             node = withObjects(names, () => parseCasLine(source));
         }
     }
@@ -8350,7 +8357,7 @@ async function enterCas(
     await recording;
     const c = scene();
     const { lines } = view.cas!;
-    const text = casText(field.value);
+    let text = casText(field.value);
     const objectLines: string[] = [];
     if (text) {
         const definition = CAS_DEFINITION.exec(text);
@@ -8359,9 +8366,29 @@ async function enterCas(
             ...lines.flatMap((line) => CAS_DEFINITION.exec(line)?.[1] ?? []),
         ]);
         try {
-            withObjects(names, () =>
+            const node = withObjects(names, () =>
                 parseCasLine(definition ? definition[3] : text),
             );
+            // As GeoGebra's, `g := Derivative(f)` defines g(x).
+            const variables =
+                definition &&
+                definition[2] === undefined &&
+                commandVariables(
+                    node,
+                    (name) =>
+                        lines
+                            .slice(0, k)
+                            .map((line) => CAS_DEFINITION.exec(line))
+                            .find((other) => other?.[1] === name)?.[2]
+                            ?.split(",")
+                            .map((variable) => variable.trim()) ??
+                        functionVariables(c, name),
+                );
+            if (variables)
+                text = text.replace(
+                    definition[1],
+                    (name) => `${name}(${variables.join(", ")})`,
+                );
         } catch {
             field.classList.add("dge-error");
             showHint(message("syntax", field.value.trim()), true);
@@ -8592,37 +8619,38 @@ function movePage(from: number, to: number): void {
     reshape();
 }
 
-// The page shown, once confirmed, in place of which its neighbour is shown:
-// a single page left is a figure again.
-async function deletePage(): Promise<void> {
-    const deleted = book!.current;
+// The page, once confirmed, in place of which its neighbour is shown if it
+// was: a single page left is a figure again.
+async function deletePage(deleted: number): Promise<void> {
     if (!confirm(message("delete_page_confirm", book!.pages[deleted].name)))
         return;
     await recording;
-    const shown = deleted ? deleted - 1 : 1;
+    const left = book!.current;
+    const shown = deleted !== left ? left : deleted ? deleted - 1 : 1;
     const steps = away.get(shown);
     // Shown without it, its formulas reading it no longer.
     const [page] = book!.pages.splice(deleted, 1);
     book!.current = shown - (shown > deleted ? 1 : 0);
     forgetValues();
-    try {
-        await open(
-            null,
-            async (c) => {
-                importDgo(c, book!.pages[book!.current].figure);
-                return [];
-            },
-            null,
-            steps,
-        );
-    } catch (error) {
-        book!.pages.splice(deleted, 0, page);
-        book!.current = deleted;
-        throw error;
-    }
+    if (shown !== left)
+        try {
+            await open(
+                null,
+                async (c) => {
+                    importDgo(c, book!.pages[book!.current].figure);
+                    return [];
+                },
+                null,
+                steps,
+            );
+        } catch (error) {
+            book!.pages.splice(deleted, 0, page);
+            book!.current = left;
+            throw error;
+        }
     away = new Map(
         [...away]
-            .filter(([index]) => index !== shown)
+            .filter(([index]) => index !== shown && index !== deleted)
             .map(([index, page]) => [index - (index > deleted ? 1 : 0), page]),
     );
     if (book!.pages.length === 1) {
@@ -8739,7 +8767,6 @@ async function showPage(
         away.delete(left);
         if (steps) away.set(index, steps);
         book!.current = left;
-        tabs();
         throw error;
     }
 }

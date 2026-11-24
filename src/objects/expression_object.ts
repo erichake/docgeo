@@ -272,7 +272,7 @@ export function evaluateFunction(
             const index = formula.variables.indexOf(name);
             return index >= 0
                 ? (args[index] ?? null)
-                : formula.refs.get(name)!.scriptValue(formula.vec3);
+                : (formula.refs.get(name)?.scriptValue(formula.vec3) ?? null);
         },
         view,
         callFunction: (name, callArgs, derivatives) =>
@@ -295,7 +295,8 @@ export const functionOf =
                 value: (node) =>
                     evaluateValue(node, {
                         resolveIdentifier: (name) =>
-                            formula.refs.get(name)!.scriptValue(formula.vec3),
+                            formula.refs.get(name)?.scriptValue(formula.vec3) ??
+                            null,
                         view,
                         callFunction: (name, args, derivatives) =>
                             callFunction(
@@ -384,7 +385,7 @@ export function runProgram(
     const { program, refs, targets, vec3 } = expression;
     const view = () => c.formulaView();
     const env: FormulaEnv = {
-        resolveIdentifier: (name) => refs.get(name)!.scriptValue(vec3),
+        resolveIdentifier: (name) => refs.get(name)?.scriptValue(vec3) ?? null,
         view,
         callFunction: (name, args, derivatives) =>
             callFunction(refs, name, args, view, derivatives),
@@ -847,7 +848,7 @@ export class expression_object extends construction_object {
             const { min, max, refs } = this.bounds;
             const env: FormulaEnv = {
                 resolveIdentifier: (name) =>
-                    refs.get(name)!.scriptValue(this.C.space),
+                    refs.get(name)?.scriptValue(this.C.space) ?? null,
                 view: () => this.C.formulaView(),
             };
             this.min = realPart(evaluateFormula(min, env));
@@ -873,7 +874,8 @@ export class expression_object extends construction_object {
         const { program, refs, targets, vec3 } = this.program;
         const view = () => this.C.formulaView();
         this.value = evaluateProgram(program, {
-            resolveIdentifier: (name) => refs.get(name)!.scriptValue(vec3),
+            resolveIdentifier: (name) =>
+                refs.get(name)?.scriptValue(vec3) ?? null,
             view,
             coords2D: (name) => {
                 const ref = refs.get(name)!;

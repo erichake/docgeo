@@ -2110,6 +2110,11 @@ définie de leurs solutions et dessinée, qui suit A, B et C) :
   système ajoutées : `S = Solutions({a x(A)^2 + … = y(A), …}, {a, b, c})` ;
   puis `f(x) := S(1,1)x^2 + S(1,2)x + S(1,3)`, qui ne lit plus que des
   objets, crée `f`.
+  Une commande appliquée à une fonction nommée seule en définit une :
+  `g := Derivative(f)` devient `g(x) := Derivative(f)` (comme GeoGebra),
+  et `g = Derivative(f)` dans la Construction crée la courbe `g(x)`
+  (`commandVariables`). Dans une requête, `g(2)` substitue 2 à x après
+  avoir dérivé (`subst`, dans `casRequest`), et non avant.
   Une ligne changée redéfinit aussi les objets des définitions qui la
   lisent par `$n`, même indirectement (`casObjectLine`), comme GeoGebra
   recalcule ses cellules : corriger une équation corrige `S`.
