@@ -1769,6 +1769,14 @@ balise `LocE` `[P, M]`, M point sur objet.
   `Med`, `Cir`, `C1`, `C3`, `C3p`. Le reste (macros, bissectrices, centre
   du cercle inscrit, translations, un curseur pour pilote, 3D) n'est pas
   traduit : la courbe est alors le lieu balayé.
+  Le carré du rayon est toujours écrit entre parenthèses (2026-11-24,
+  `LIEUX.md` étape 1 : sans elles, un rayon non entier, ou une intersection
+  avec un cercle par un point, donnait une courbe ou un `Prove` faux).
+  Depuis le 2026-11-24 (`LIEUX.md` étape 2), les objets fixes sont
+  construits depuis leurs points, seuls arrondis, et les positions de M où
+  la construction dégénère (points confondus ou alignés, droites
+  parallèles…) sont exclues par `t·T − 1`, t éliminé : plus de droites ni
+  de points parasites.
 - **Requête** :
   `map(eliminate([équations], [variables]), p->normal(p/gcd(gcd(p,
   diff(p,x)), diff(p,y))))`, chaque facteur une seule fois pour que le

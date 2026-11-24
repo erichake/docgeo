@@ -7,7 +7,9 @@ import { rational } from "./cas_formula";
 // an intersection gives all its points, a curve all its branches.
 // - The equation of a locus or of an envelope: what depends on the driver
 //   M, from which Giac eliminates all but x and y, the rest of the figure
-//   written by its coordinates, rounded to 6 digits.
+//   built from its free points' coordinates, rounded to 6 digits, so that a
+//   point stays on its circle: the positions of M where the construction
+//   degenerates, which are left out, are then exactly those.
 // - Prove: the whole construction of a predicate's objects, its free points
 //   and the parameters of its points on objects staying symbols, which
 //   only the figure's fixed points and exact numbers keep from being
@@ -15,8 +17,11 @@ import { rational } from "./cas_formula";
 
 type Point = [string, string];
 // A point, a line by a point and its direction, or a circle by its center
-// and its squared radius.
-type Shape = Point | { p: Point; d: Point } | { c: Point; r: string };
+// and its squared radius, with one of its points, and where it is.
+type Shape =
+    | Point
+    | { p: Point; d: Point }
+    | { c: Point; r: string; z: Point; at: number[] };
 type Fields = Record<string, never>;
 
 const UNREAD = new Error("Not an algebraic construction");
@@ -67,16 +72,28 @@ const through = (object: construction_object, point: construction_object) => {
 
 function system(prove: boolean, driver?: construction_object) {
     const shapes = new Map<construction_object, Shape>();
-    const equations: string[] = [];
-    // Eliminated, or else kept: Prove's free points and parameters.
-    const variables: string[] = [];
+    // Those of a locus that its driver doesn't move.
+    const stills = new Map<construction_object, Shape>();
+    const moving = { equations: [] as string[], variables: [] as string[] };
+    const still = { equations: [] as string[], variables: [] as string[] };
+    let part = moving;
+    // Its variables are eliminated, or else kept: Prove's free points and
+    // parameters.
+    const { variables } = moving;
     const kept: string[] = [];
+    // What vanishes where the construction degenerates.
+    const apart: string[] = [];
     let absolute = false;
     let origin: Point | undefined;
     const variable = (keep?: boolean) => {
-        const name = `dv${variables.length + kept.length}`;
-        (keep && prove ? kept : variables).push(name);
+        const name = `dv${variables.length + still.variables.length + kept.length}`;
+        (keep && prove ? kept : part.variables).push(name);
         return name;
+    };
+    const equate = (...equations: string[]) =>
+        void part.equations.push(...equations);
+    const distinct = (polynomial: string) => {
+        if (part === moving) apart.push(polynomial);
     };
     const fresh = (keep?: boolean): Point => [variable(keep), variable(keep)];
     const scalar = (value: number) => (prove ? exact(value) : number(value));
@@ -86,20 +103,43 @@ function system(prove: boolean, driver?: construction_object) {
             image: (url) => url,
             screen: (position) => position,
         }) as [string, construction_object[]];
+    const coords = (v: number[]): Point => [number(v[0]), number(v[1])];
     const shape = (object: construction_object): Shape => {
-        const known = shapes.get(object);
+        const known = shapes.get(object) ?? stills.get(object);
         if (known) return known;
         if (prove) {
             const built = build(object);
             shapes.set(object, built);
             return built;
         }
-        const o = object as unknown as Fields;
-        const coords = (v: number[]): Point => [number(v[0]), number(v[1])];
-        if (o.VEC) return { p: coords(o.P1["coords"]), d: coords(o.VEC) };
-        if (o.CENTER) return { c: coords(o.CENTER), r: `${number(o.R)}^2` };
-        if (o.coords) return coords(o.coords);
-        throw UNREAD;
+        const outer = part;
+        const { equations, variables } = still;
+        const marks = [equations.length, variables.length, stills.size];
+        part = still;
+        let built = attempt(() => build(object));
+        part = outer;
+        if (!built) {
+            [equations.length, variables.length] = marks;
+            [...stills.keys()]
+                .slice(marks[2])
+                .forEach((key) => stills.delete(key));
+            const o = object as unknown as Fields;
+            if (o.VEC) built = { p: coords(o.P1["coords"]), d: coords(o.VEC) };
+            else if (o.CENTER) {
+                const [x, y] = o.CENTER as number[];
+                const c = coords([x, y]);
+                const R = number(o.R);
+                built = {
+                    c,
+                    r: `(${R})^2`,
+                    z: plus(c, [R, "0"]),
+                    at: [x + o.R, y],
+                };
+            } else if (o.coords) built = coords(o.coords);
+            else throw UNREAD;
+        }
+        stills.set(object, built);
+        return built;
     };
     const point = (object: construction_object): Point => {
         const s = shape(object);
@@ -119,17 +159,18 @@ function system(prove: boolean, driver?: construction_object) {
     const on = (object: construction_object, [x, y]: Point) => {
         const s = shape(object);
         if (Array.isArray(s)) throw UNREAD;
-        equations.push(
+        equate(
             "d" in s
                 ? `(${x}-(${s.p[0]}))*(${s.d[1]})-(${y}-(${s.p[1]}))*(${s.d[0]})`
-                : `${square(minus([x, y], s.c))}-${s.r}`,
+                : `${square(minus([x, y], s.c))}-(${s.r})`,
         );
     };
     // The center of a circle through three points.
     const circumcenter = (a: Point, b: Point, c: Point): Point => {
         const o = fresh();
         const r = square(minus(o, a));
-        equations.push(
+        distinct(cross(minus(b, a), minus(c, a)));
+        equate(
             `${r}-(${square(minus(o, b))})`,
             `${r}-(${square(minus(o, c))})`,
         );
@@ -149,6 +190,8 @@ function system(prove: boolean, driver?: construction_object) {
         )
             throw UNREAD;
     };
+    const at = (o: construction_object | null): number[] =>
+        o ? (o as unknown as { coords: number[] }).coords : [0, 0];
     // What a rotation or a dilation does to a vector, read from its image.
     const similarity = (
         object: construction_object,
@@ -156,8 +199,6 @@ function system(prove: boolean, driver?: construction_object) {
         source: construction_object,
     ): Point => {
         fixed(object, center, source);
-        const at = (o: construction_object | null): number[] =>
-            o ? (o as unknown as { coords: number[] }).coords : [0, 0];
         const [u0, u1] = [0, 1].map((i) => at(source)[i] - at(center)[i]);
         const [v0, v1] = [0, 1].map((i) => at(object)[i] - at(center)[i]);
         const n = u0 * u0 + u1 * u1;
@@ -168,6 +209,30 @@ function system(prove: boolean, driver?: construction_object) {
             `${scalar(cos)}*(${x})-${scalar(sin)}*(${y})`,
             `${scalar(sin)}*(${x})+${scalar(cos)}*(${y})`,
         ]);
+    };
+    // A still point on an object, brought back exactly on it: along the
+    // perpendicular to a line, or the secant from a point of a circle not
+    // near it: the one known or its opposite.
+    const onto = (
+        object: construction_object,
+        support: construction_object,
+    ): Point => {
+        const s = shape(support);
+        if (Array.isArray(s)) throw UNREAD;
+        const [x, y] = at(object);
+        const u = variable();
+        if ("d" in s) {
+            const m = minus(coords([x, y]), s.p);
+            equate(`${u}*(${square(s.d)})-(${dot(m, s.d)})`);
+            return plus(s.p, s.d, u);
+        }
+        const near =
+            Math.hypot(x - s.at[0], y - s.at[1]) <
+            (support as unknown as { R: number }).R;
+        const z = near ? minus(plus(s.c, s.c), s.z) : s.z;
+        const d = minus(coords([x, y]), z);
+        equate(`${u}*(${square(d)})+2*(${dot(minus(z, s.c), d)})`);
+        return plus(z, d, u);
     };
 
     const build = (object: construction_object): Shape => {
@@ -189,13 +254,14 @@ function system(prove: boolean, driver?: construction_object) {
             }
             // By a parameter, kept by Prove: its position in general.
             case "On": {
+                if (part === still) return onto(object, a);
                 if (!prove && object !== driver) throw UNREAD;
                 const s = shape(a);
                 const u = variable(true);
                 if ("d" in s) return plus(s.p, s.d, u);
                 const { c: center, r } = circle(a);
                 const v = variable();
-                equations.push(`${u}^2+${v}^2-(${r})`);
+                equate(`${u}^2+${v}^2-(${r})`);
                 return plus(center, [u, v]);
             }
             case "Mid": {
@@ -218,7 +284,7 @@ function system(prove: boolean, driver?: construction_object) {
                         const { d } = line("d" in s ? a : b);
                         const { c: o } = circle("d" in s ? b : a);
                         on("d" in s ? a : b, m);
-                        equations.push(
+                        equate(
                             `${dot(minus(m, p), d)}+2*(${dot(minus(p, o), d)})`,
                         );
                         return m;
@@ -226,13 +292,19 @@ function system(prove: boolean, driver?: construction_object) {
                     if (!("d" in s)) {
                         const [o, q] = [a, b].map((x) => circle(x).c);
                         const d = minus(q, o);
-                        equations.push(
+                        distinct(square(d));
+                        equate(
                             cross(minus(half(m, p), o), d),
                             dot(minus(m, p), d),
                         );
                         return m;
                     }
                 }
+                if ("d" in s && "d" in t) distinct(cross(s.d, t.d));
+                // Which of its two points is drawn.
+                else if (part === still) throw UNREAD;
+                else if ("c" in s && "c" in t)
+                    distinct(square(minus(s.c, t.c)));
                 on(a, m);
                 on(b, m);
                 return m;
@@ -241,7 +313,7 @@ function system(prove: boolean, driver?: construction_object) {
                 const m = fresh();
                 const { d } = line(a);
                 on(a, half(m, point(b)));
-                equations.push(dot(minus(m, point(b)), d));
+                equate(dot(minus(m, point(b)), d));
                 return m;
             }
             case "TC": {
@@ -264,6 +336,7 @@ function system(prove: boolean, driver?: construction_object) {
             case "Seg":
             case "Ray": {
                 const [p, q] = ends();
+                distinct(square(minus(q, p)));
                 return { p, d: minus(q, p) };
             }
             case "Par":
@@ -272,30 +345,50 @@ function system(prove: boolean, driver?: construction_object) {
                 return { p: point(b), d: normal(line(a).d) };
             case "Med": {
                 const [p, q] = ends();
+                distinct(square(minus(q, p)));
                 return { p: half(p, q), d: normal(minus(q, p)) };
             }
             case "Cir":
-                return { c: point(a), r: square(minus(point(b), point(a))) };
-            case "C1":
-                fixed(object, a);
                 return {
                     c: point(a),
-                    r: `${scalar((object as unknown as { R: number }).R)}^2`,
+                    r: square(minus(point(b), point(a))),
+                    z: point(b),
+                    at: at(b),
                 };
-            case "C3":
-                return { c: point(c), r: square(minus(point(a), point(b))) };
+            case "C1": {
+                fixed(object, a);
+                const { R } = object as unknown as { R: number };
+                return {
+                    c: point(a),
+                    r: `(${scalar(R)})^2`,
+                    z: plus(point(a), [scalar(R), "0"]),
+                    at: [at(a)[0] + R, at(a)[1]],
+                };
+            }
+            case "C3": {
+                const o = point(c);
+                const v = minus(point(a), point(b));
+                const [x, y] = at(c);
+                return {
+                    c: o,
+                    r: square(v),
+                    z: plus(o, v),
+                    at: [x + at(a)[0] - at(b)[0], y + at(a)[1] - at(b)[1]],
+                };
+            }
             case "C3p": {
                 const [p, q, r] = [a, b, c].map(point);
                 const o = circumcenter(p, q, r);
-                return { c: o, r: square(minus(o, p)) };
+                return { c: o, r: square(minus(o, p)), z: p, at: at(a) };
             }
         }
         throw UNREAD;
     };
     return {
         shapes,
-        equations,
-        variables,
+        moving,
+        still,
+        apart,
         kept,
         // Without fixed points, the first free one, which may be anywhere.
         origin: () => (absolute ? undefined : origin),
@@ -309,7 +402,7 @@ function system(prove: boolean, driver?: construction_object) {
     };
 }
 
-const attempt = (request: () => string): string | null => {
+const attempt = <T>(request: () => T): T | null => {
     try {
         return request();
     } catch (error) {
@@ -323,10 +416,9 @@ export function locusRequest(curve: algebraic_object): string | null {
     const { target, driver } = curve;
     return attempt(() => {
         if (curve.C.space) throw UNREAD;
-        const { shapes, equations, variables, build, shape, line } = system(
-            false,
-            driver,
-        );
+        const { shapes, moving, still, apart, build, shape, line, variable } =
+            system(false, driver);
+        const { equations, variables } = moving;
         for (const object of [driver, ...curve.dependencyChain])
             shapes.set(object, build(object));
         const s = shape(target);
@@ -340,8 +432,11 @@ export function locusRequest(curve: algebraic_object): string | null {
                 `det(diff([${equations.join(",")}],[${variables.join(",")}]))`,
             );
         }
+        apart.forEach((polynomial) =>
+            equations.push(`${variable()}*(${polynomial})-1`),
+        );
         // Each factor once, so that its sign changes across the curve.
-        return `map(eliminate([${equations.join(",")}],[${variables.join(",")}]),p->normal(p/gcd(gcd(p,diff(p,x)),diff(p,y))))`;
+        return `map(eliminate([${[...still.equations, ...equations].join(",")}],[${[...still.variables, ...variables].join(",")}]),p->normal(p/gcd(gcd(p,diff(p,x)),diff(p,y))))`;
     });
 }
 
@@ -409,7 +504,8 @@ export function proveRequest(
         }
         // The first free point at the origin, which the statement doesn't
         // change, as GeoGebra does.
-        const { equations, variables, kept } = s;
+        const { kept } = s;
+        const { equations, variables } = s.moving;
         const origin = s.origin();
         if (origin) {
             kept.splice(kept.indexOf(origin[0]), 2);

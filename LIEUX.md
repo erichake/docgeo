@@ -1,7 +1,8 @@
 # Lieux, enveloppes et macros — mémo de chantier
 
 Ouvert le 2026-11-24, à partir des remarques d'un utilisateur sur
-`EquationLieu`, `Enveloppe` et les macros. Rien n'est codé.
+`EquationLieu`, `Enveloppe` et les macros. Étapes 1 et 2
+faites.
 
 Il emploie ces commandes correctement : les défauts viennent de DocGeo.
 
@@ -85,7 +86,7 @@ la bibliothèque), `j = Lieu(s, P)`, `h = Enveloppe(s, P)`.
 
 ## Étapes
 
-- [ ] **1. Le rayon mal écrit** (`src/import/locus_equation.ts`).
+- [x] **1. Le rayon mal écrit** (`src/import/locus_equation.ts`).
       `(${number(o.R)})^2` au lieu de `${number(o.R)}^2` : la requête
       contient `403225/100000^2`, un cercle 600 fois trop petit, dès que le
       rayon n'est pas entier. Parenthèses aussi au cas `C1`. Vérifié : la
@@ -95,7 +96,7 @@ la bibliothèque), `j = Lieu(s, P)`, `h = Enveloppe(s, P)`.
       ce fichier suivis de `^`. Les réponses fausses déjà enregistrées dans
       des `.dgo` sont rangées par requête : elles ne seront plus lues.
 
-- [ ] **2. Arrondis et cas dégénérés** (même fichier ; lire `CAS.md`,
+- [x] **2. Arrondis et cas dégénérés** (même fichier ; lire `CAS.md`,
       étapes 8 et 10, décisions 28 à 31). Après l'étape 1, la deltoïde a des
       points parasites sur une droite passant par C : en M = C, U = V et la
       droite n'existe plus, mais les arrondis séparés du cercle et de C
@@ -193,4 +194,62 @@ Après l'étape 4, l'auteur peut répondre à l'utilisateur : ses figures
 
 ## Avancement
 
-(rien encore)
+**Étape 1 — 2026-11-24.** Défauts reproduits dans l'éditeur, puis corrigés
+et revus à la capture :
+- rayon au carré entre parenthèses (cercle fixe et `C1`) ; la cardioïde est
+  entière, sauf sa pointe (étape 3) ;
+- en relisant le fichier, un second défaut de même nature : dans `on`,
+  `-${s.r}` sans parenthèses alors que `s.r` peut être une somme (cercle par
+  un point, qui bouge avec le pilote ou dans `Prove`). Toute intersection
+  avec un tel cercle était fausse : `Prouver` disait faux que le triangle
+  équilatéral construit par deux cercles a ses côtés égaux. Corrigé ; les
+  `On` (points sur objet) n'étaient pas touchés. Aucun autre `^` ni signe
+  sans parenthèses ;
+- tests : `cas_locus` (lieu et enveloppe sur un cercle de rayon
+  irrationnel, rayon 1,25, cercle mobile par un point et de rayon 1,25),
+  `cas_prove` (deux cercles par un point), qui échouent sans la correction ;
+- le texte des requêtes sur un cercle `C1`, fixe ou d'une intersection
+  change, rayons entiers compris : leur réponse enregistrée est redemandée
+  à Giac.
+
+Restent, vus à la capture et prévus à l'étape 2 : les points parasites de la
+deltoïde, les deux droites verticales de l'orthocentre. Poids : moteur
+394 703 octets, inchangé ; `locus_equation-*` 5 273 → 5 279. Suite complète :
+navigateur 1621 sur 1621 (le seul échec, un seuil trop strict du nouveau
+test, corrigé et relancé seul), unitaires et `tsc` passants.
+
+**Étape 2 — 2026-11-24.** Deltoïde : courbe de degré 4, sans point
+parasite ; orthocentre : le cercle seul (les deux droites venaient bien de
+M = B et M = C). 19 figures calculées dans l'éditeur, 7 revues à la
+capture.
+- **Objets fixes construits** (`stills`, `still`) depuis leurs points, tous
+  ceux que `build` sait écrire, pas seulement la liste prévue ; repli sur
+  les coordonnées, équations retirées. Une `Int` fixe avec un cercle n'est
+  construite que si son autre point est connu.
+- **Points sur objet fixes** ramenés exactement sur leur support (`onto`) :
+  sans cela, B et C pris sur un cercle (la figure la plus courante)
+  ramenaient les parasites. Restent arrondis : les points sur un arc et les
+  intersections fixes avec un cercle dont l'autre point est inconnu.
+- **Dégénérescences** (`distinct`, une variable par condition) : points
+  confondus (`Line`, `Seg`, `Ray`, `Med`), points alignés (`TC`, `C3p`),
+  droites parallèles et cercles concentriques (`Int`). Elles couvrent
+  `|d|²` de l'enveloppe, qui n'a plus besoin de sa propre condition. Le
+  jacobien ne porte que sur les équations des objets mobiles.
+- **Trouvé en chemin** : un objet imbriqué (`Perpendiculaire(M, Droite(O,
+  M))`) n'était pas dans la chaîne de dépendances ; il restait figé pour
+  Giac comme pour le lieu balayé, tous deux faux. Corrigé dans
+  `findDependencyChain` (`locus_object.ts`).
+- **Durées** : `Enveloppe` et `EquationLieu` de 4 à 120 ms (premier appel,
+  démarrage de Giac compris), 300 ms pour un hexagone de Pascal à cinq
+  points sur le cercle ; loin des 5 s.
+- **Réponses** : celles que les tests connaissaient ne changent pas, ni le
+  mécanisme de Watt. Le texte des requêtes de lieux change presque
+  toujours : leurs réponses enregistrées sont redemandées à Giac. Celui de
+  `Prove` ne change pas (vu à la lecture du code).
+- **Tests** (`cas_locus`) : deltoïde, orthocentres, objet imbriqué, balayage
+  d'un objet imbriqué ; ils échouent sans les corrections.
+
+Restent : les pointes (étape 3) ; une enveloppe réduite à un point (droite
+de Steiner, Pascal) garde le lieu balayé, car Giac répond deux équations.
+Poids : moteur 394 703 → 394 768 octets ; `locus_equation-*` 5 279 → 6 436.
+Suite complète : navigateur 1623 sur 1623, unitaires 310 sur 310, `tsc`.

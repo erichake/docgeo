@@ -127,6 +127,28 @@ describe("Prove and its predicates", () => {
         await proved(c, { q: 1, r: 1, s: 1, w: 0 });
     });
 
+    it("prove with circles through points", async () => {
+        const c = figure();
+        const text = [
+            "A = (-3, -1)",
+            "B = (4, -2)",
+            "c = Circle(A, B)",
+            "d = Circle(B, A)",
+            "C = Intersection(c, d, 1)",
+            "a = Segment(A, B)",
+            "b = Segment(B, C)",
+            "p = Prove(AreEqual(a, b))",
+            "I = Midpoint(A, B)",
+            "m = Line(C, I)",
+            "q = Prove(ArePerpendicular(m, a))",
+            "r = Prove(ArePerpendicular(a, b))",
+        ];
+        text.forEach((line) => type(c, line));
+        c.flush();
+        expect(lines(c)).toEqual(text);
+        await proved(c, { p: 1, q: 1, r: 0 });
+    });
+
     it("prove Simson's line and the nine-point circle", async () => {
         const c = figure();
         const text = [

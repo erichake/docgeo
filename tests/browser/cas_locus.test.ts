@@ -151,6 +151,210 @@ describe("Algebraic curves", () => {
         await curve(other, "L", (_, y) => y - 2);
     });
 
+    it("read circles of any radius, still or moving", async () => {
+        const c = figure();
+        const text = [
+            "O = (0.3, -0.2)",
+            "Z = (2.1, 1.3)",
+            "c = Circle(O, Z)",
+            "M = Point(c, 1)",
+            "A = (1.5, 0)",
+            "P = Midpoint(A, M)",
+            "L = LocusEquation(P, M)",
+            "d = PerpendicularBisector(A, M)",
+            "E = Envelope(d, M)",
+            "k = Circle(O, 1.25)",
+            "N = Point(k, 1)",
+            "Q = Midpoint(A, N)",
+            "L' = LocusEquation(Q, N)",
+            "D = (-1, 0)",
+            "G = (1, 0)",
+            "s = Segment(D, G)",
+            "T = Point(s, 0.7)",
+            "B = (0, 3)",
+            "e = Circle(T, B)",
+            "p = Perpendicular(T, s)",
+            "S = Intersection(e, p, 1)",
+            "H = LocusEquation(S, T)",
+            "f = Circle(T, 1.25)",
+            "R = Intersection(f, p, 1)",
+            "J = LocusEquation(R, T)",
+        ];
+        text.forEach((line) => type(c, line));
+        c.flush();
+        expect(lines(c)).toEqual(text);
+        // Giac's polynomials, without which the swept loci would be right.
+        await vi.waitFor(
+            async () => {
+                c.flush();
+                const answers = Object.values((await describeDgo(c)).cas ?? {});
+                expect(answers.length).toBe(5);
+                for (const answer of answers) expect(answer).toMatch(/^\[.*y/);
+            },
+            { timeout: 20000, interval: 50 },
+        );
+        c.flush();
+        const answered = (
+            name: string,
+            on: (x: number, y: number) => number,
+        ) => {
+            const found = points(c, name);
+            expect(found.length).toBeGreaterThan(20);
+            expect([
+                name,
+                Math.max(...found.map(([x, y]) => Math.abs(on(x, y)))) < 1e-3,
+            ]).toEqual([name, true]);
+        };
+        const radius = Math.hypot(1.8, 1.5);
+        answered("L", (x, y) => Math.hypot(x - 0.9, y + 0.1) - radius / 2);
+        // An ellipse of foci O and A.
+        answered(
+            "E",
+            (x, y) =>
+                (Math.hypot(x - 0.3, y + 0.2) +
+                    Math.hypot(x - 1.5, y) -
+                    radius) /
+                2,
+        );
+        answered("L'", (x, y) => Math.hypot(x - 0.9, y + 0.1) - 0.625);
+        // A hyperbola, then two lines.
+        answered("H", (x, y) => (y * y - x * x - 9) / Math.hypot(2 * x, 2 * y));
+        answered("J", (_, y) => Math.abs(y) - 1.25);
+    });
+
+    it("leave out where the construction degenerates", async () => {
+        const c = figure();
+        const text = [
+            "A = (-0.490234375, 2.510546875)",
+            "B = (-2.4299804688, -2.5487304688)",
+            "C = (4.0580078125, -2.7917968750)",
+            "a = Circumcircle(C, A, B)",
+            "M = Point(a, 0.7177)",
+            // At M = C, U = V: no line.
+            "b = Line(A, C)",
+            "d = Line(C, B)",
+            "f = Perpendicular(M, b)",
+            "g = Perpendicular(M, d)",
+            "V = Intersection(g, d)",
+            "U = Intersection(f, b)",
+            "s = Line(U, V)",
+            "h = Envelope(s, M)",
+            // At M = B and M = C: no triangle.
+            "H = Orthocenter(M, B, C)",
+            "e = LocusEquation(H, M)",
+            // The same, of points on a circle.
+            "O = (0.3, 0.2)",
+            "Z = (3.1, 1.1)",
+            "k = Circle(O, Z)",
+            "P = Point(k, 3.7)",
+            "Q = Point(k, 5.6)",
+            "N = Point(k, 1)",
+            "K = Orthocenter(N, P, Q)",
+            "l = LocusEquation(K, N)",
+            // An embedded line that moves with its point.
+            "t = Perpendicular(N, Line(O, N))",
+            "S = (4.3, 0.7)",
+            "p = Perpendicular(S, t)",
+            "T = Intersection(p, t)",
+            "L = LocusEquation(T, N)",
+        ];
+        text.forEach((line) => type(c, line));
+        c.flush();
+        const answers = async () =>
+            Object.values((await describeDgo(c)).cas ?? {}) as string[];
+        await vi.waitFor(
+            async () => {
+                c.flush();
+                expect((await answers()).length).toBe(4);
+            },
+            { timeout: 20000, interval: 50 },
+        );
+        // A deltoid and a limacon, two circles.
+        const degrees = (await answers()).map((answer) =>
+            Math.max(
+                ...answer
+                    .split(/[+-]/)
+                    .map((term) =>
+                        [...term.matchAll(/[xy](?:\^(\d+))?/g)].reduce(
+                            (sum, [, power]) => sum + Number(power ?? 1),
+                            0,
+                        ),
+                    ),
+            ),
+        );
+        expect(degrees.sort()).toEqual([2, 2, 4, 4]);
+        c.flush();
+        const away = (name: string, on: (x: number, y: number) => number) =>
+            Math.max(...points(c, name).map(([x, y]) => Math.abs(on(x, y))));
+        // The reflections of the circles in (BC) and (PQ).
+        const reflected = (circle: string, from: string, to: string) => {
+            const at = (name: string) =>
+                (c.getObj(name) as unknown as { coords: Vec3 }).coords;
+            const { CENTER, R } = c.getObj(circle) as unknown as {
+                CENTER: Vec3;
+                R: number;
+            };
+            const [p, q] = [at(from), at(to)];
+            return (x: number, y: number) =>
+                Math.hypot(
+                    x - (p[0] + q[0] - CENTER[0]),
+                    y - (p[1] + q[1] - CENTER[1]),
+                ) - R;
+        };
+        expect(points(c, "e").length).toBeGreaterThan(50);
+        expect(points(c, "l").length).toBeGreaterThan(50);
+        expect(away("e", reflected("a", "B", "C"))).toBeLessThan(1e-3);
+        expect(away("l", reflected("k", "P", "Q"))).toBeLessThan(1e-3);
+        // Around the deltoid only: within 3R/2 of the nine-point center.
+        const a = c.getObj("a") as unknown as { CENTER: Vec3; R: number };
+        const euler = [0, 1].map(
+            (i) =>
+                ["A", "B", "C"].reduce(
+                    (sum, name) =>
+                        sum +
+                        (c.getObj(name) as unknown as { coords: Vec3 }).coords[
+                            i
+                        ],
+                    -a.CENTER[i],
+                ) / 2,
+        );
+        expect(points(c, "h").length).toBeGreaterThan(100);
+        expect(
+            away("h", (x, y) => Math.hypot(x - euler[0], y - euler[1])),
+        ).toBeLessThan(1.5 * a.R + 1e-2);
+        // The pedal of a circle: the foot where N is.
+        const [x, y] = (c.getObj("T") as unknown as { coords: Vec3 }).coords;
+        expect(
+            Math.min(
+                ...points(c, "L").map((q) => Math.hypot(q[0] - x, q[1] - y)),
+            ),
+        ).toBeLessThan(0.15);
+    });
+
+    it("sweep the objects embedded in others", () => {
+        const c = figure();
+        [
+            "O = (0, 0)",
+            "A = (4, 0)",
+            "c = Circle(O, 2)",
+            "M = Point(c, 1)",
+            "N = Midpoint(Midpoint(A, M), A)",
+            "j = Locus(N, M)",
+        ].forEach((line) => type(c, line));
+        c.flush();
+        const found = points(c, "j");
+        expect(found.length).toBeGreaterThan(100);
+        expect(
+            Math.max(
+                ...found.map(([x, y]) => Math.abs(Math.hypot(x - 3, y) - 0.5)),
+            ),
+        ).toBeLessThan(1e-9);
+        // All around it.
+        const xs = found.map(([x]) => x);
+        expect(Math.min(...xs)).toBeCloseTo(2.5, 3);
+        expect(Math.max(...xs)).toBeCloseTo(3.5, 3);
+    });
+
     it("sums without a closed form, by the value of their bounds", async () => {
         const c = figure();
         const text = ["n = Slider(1, 10, 3)", "s = Sum(1 / k, k, 1, n)"];

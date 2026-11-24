@@ -64,8 +64,8 @@ export class locus_object extends construction_object {
         this.precision = DEFAULT_SAMPLES;
         this.familytype = "locus";
         if (target) {
-            this.dependencyChain = this.findDependencyChain();
             this.addParents(target, driver);
+            this.dependencyChain = this.findDependencyChain();
         }
     }
 
@@ -92,12 +92,13 @@ export class locus_object extends construction_object {
             return depends;
         };
 
-        return this.C.OBJS.V.filter(
-            (object) =>
-                object !== this.driver &&
-                ancestors.has(object) &&
-                dependsOnDriver(object),
-        );
+        // Each after what its definition embeds.
+        return [
+            ...this.C.OBJS.V.filter((object) => ancestors.has(object)).flatMap(
+                (object) => [...(object.embeds ?? []), object],
+            ),
+            ...(this.embeds ?? []),
+        ].filter((object) => object !== this.driver && dependsOnDriver(object));
     }
 
     computeGeometry(): void {
