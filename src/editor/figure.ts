@@ -612,7 +612,11 @@ export function lineOf(
         return `${name} = ${write((object as point_list_object).tree)}`;
     }
     if (tag === "Fl") {
-        const element = listText(object as point_list_object);
+        const tree = (object as point_list_object).tree as FormulaNode;
+        const element =
+            tree.kind === "cas"
+                ? text(tree)
+                : listText(object as point_list_object);
         return element && `${name} = ${element}`;
     }
     if (tag === "Seq") {
@@ -707,9 +711,11 @@ export function resolve(
                 ? buttonProgram(c, definition!.source, target)
                 : target instanceof event_object
                   ? eventProgram(c, definition!.source, target)
-                  : givesFunction(c, definition!.source)
-                    ? curve(c, definition!.source)
-                    : expression(c, definition!.source, target));
+                  : givesRoots(c, definition!.source)
+                    ? roots(c, definition!.source)
+                    : givesFunction(c, definition!.source)
+                      ? curve(c, definition!.source)
+                      : expression(c, definition!.source, target));
     else if (definition!.kind === "pointFormula")
         ({ overload, args } = formulaPoint(c, definition!.source));
     else if (definition!.kind === "equation")
@@ -2287,6 +2293,36 @@ export function commandVariables(
     return null;
 }
 
+// Whether `Z = …` is a list of points computed by Giac, `Root(g)`.
+function givesRoots(c: construction, source: string): boolean {
+    if (!source.includes("Root")) return false;
+    try {
+        const node = withObjects(new Set(readable(c).keys()), () =>
+            parseFormula(source),
+        );
+        return node.kind === "cas" && node.fn === "Root";
+    } catch {
+        return false;
+    }
+}
+
+function roots(
+    c: construction,
+    text: string,
+): { overload: Overload; args: Arg[] } {
+    const formula = formulaArg(c, text);
+    return {
+        overload: {
+            params: [],
+            tag: "Fl",
+            encode: (_, index) => [
+                formulaParameter(formula.source, formula.refs, index),
+            ],
+        },
+        args: argObjects([formula]),
+    };
+}
+
 // Whether `g = …` is the function g(x), as GeoGebra's `g = Derivative(f)`.
 function givesFunction(c: construction, source: string): boolean {
     const own = readable(c);
@@ -2689,8 +2725,12 @@ export function add(
         [[overload.tag, name, parameters, ...(style ? [0] : [])]],
         style ? [style] : [],
     );
+    const object = c.getObj(name)!;
+    // Its points as large as a point, not hidden by a line.
+    if (styled && object instanceof list_object && object.nature === "point")
+        object.size = c.prefs.point.size;
     c.endBatch();
-    return c.getObj(name)!;
+    return object;
 }
 
 // A point on the support, where `at` is.

@@ -208,6 +208,22 @@ describe("Computer algebra view in the editor", () => {
         expect(items()).toEqual([]);
     });
 
+    it("defines the list of a function's zeros", async () => {
+        const page = await editor();
+        const typed = fields(page).length;
+        fields(page)[typed - 1].focus();
+        await commands.keyboard("type", "Z := Racine(x^2 - 4)");
+        await commands.keyboard("press", "Enter");
+        await until(() => fields(page).length === typed + 1);
+        await until(() => rows(page).includes("Z = Racine(x^2 - 4)") || null);
+        await until(
+            () =>
+                answers(page)[typed - 1] ===
+                    "Z := \\left\\{\\left(-2, 0\\right), \\left(2, 0\\right)\\right\\}" ||
+                null,
+        );
+    });
+
     it("defines the objects of a system's solutions, its lines written in", async () => {
         const page = await editor();
         for (const line of [

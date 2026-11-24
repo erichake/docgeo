@@ -15,6 +15,7 @@ import {
     casRequest,
     casText,
     casTree,
+    isSolve,
     SYMBOL,
     type CasFn,
     type CasFunction,
@@ -23,6 +24,7 @@ import {
 } from "./cas_formula";
 import { derivative } from "./dgp_derivative";
 import { predicate } from "../predicates";
+import { realQuarticRoots } from "../objects/conic_algebra";
 import type { construction_object } from "../objects/construction_object";
 
 export const IDENTIFIER_START = /[$_\p{ID_Start}]/u;
@@ -2936,12 +2938,18 @@ let casProve = (
     _objects: construction_object[],
 ): number | null => null;
 
+// As casAnswer, of a request that reads the values of objects, asked once
+// they no longer change (see cas.ts).
+let casSettled = casAnswer;
+
 export function answerCas(
     read: typeof casAnswer,
     prove: typeof casProve,
+    settled = read,
 ): void {
     casAnswer = read;
     casProve = prove;
+    casSettled = settled;
 }
 
 // Of each command, what it last computed, which casShown writes.
@@ -2975,6 +2983,70 @@ export function casShown(
         : null;
 }
 
+const allFinite = (value: ScriptValue | null): value is ScriptValue =>
+    Array.isArray(value)
+        ? value.every(allFinite)
+        : typeof value === "number" && Number.isFinite(value);
+
+// The real roots of the polynomial of these coefficients, sorted, null when
+// its degree is more than 4.
+function polynomialRoots(coefficients: ScriptValue | null): number[] | null {
+    if (
+        !Array.isArray(coefficients) ||
+        coefficients.length > 5 ||
+        !coefficients.every((value) => typeof value === "number") ||
+        !allFinite(coefficients)
+    )
+        return null;
+    const scale = Math.max(...coefficients.map(Math.abs));
+    const [a, b, c, d, e] = [
+        ...Array<number>(5 - coefficients.length).fill(0),
+        ...coefficients.map((value) => value / (scale || 1)),
+    ];
+    return realQuarticRoots(a, b, c, d, e)
+        .sort((x, y) => x - y)
+        .filter(
+            (x, k, roots) =>
+                !k || x - roots[k - 1] > 1e-7 * Math.max(1, Math.abs(x)),
+        );
+}
+
+// A number, or a complex one whose imaginary part is only rounding.
+const realNumber = (value: ScriptValue): number | null =>
+    typeof value === "number"
+        ? value
+        : Array.isArray(value) &&
+            value.length === 2 &&
+            Math.abs(value[1] as number) <=
+                1e-9 * Math.max(1, Math.abs(value[0] as number))
+          ? (value[0] as number)
+          : null;
+
+// Those of the solutions that are real, sorted, but a system's: each a
+// number, or the values of a system's unknowns, the coordinates of a point.
+function realSolutions(node: CasNode, solutions: ScriptValue[]): ScriptValue[] {
+    const system = node.args.some(({ kind }) => kind === "vector");
+    const real = solutions.flatMap((solution): ScriptValue[] => {
+        if (!system && node.fn !== "Root") {
+            const value = realNumber(solution);
+            return value === null ? [] : [value];
+        }
+        const values = Array.isArray(solution)
+            ? solution.map(realNumber)
+            : [null];
+        return values.includes(null) ? [] : [values as number[]];
+    });
+    const key = (solution: ScriptValue) =>
+        (Array.isArray(solution) ? solution[0] : solution) as number;
+    return system ? real : real.sort((a, b) => key(a) - key(b));
+}
+
+const near = (a: ScriptValue, b: ScriptValue): boolean =>
+    Array.isArray(a) && Array.isArray(b)
+        ? a.length === b.length && a.every((item, k) => near(item, b[k]))
+        : Math.abs((a as number) - (b as number)) <=
+          1e-6 * Math.max(1, Math.abs(a as number));
+
 // Giac's answer, a formula of the request's variables and symbols, worth
 // the values of the parameters they stand for: requested once for any of
 // these values.
@@ -2993,6 +3065,7 @@ function compileCas(node: CasNode, compile: (node: FormulaNode) => Code): Code {
             )
             .get(part)!;
     let derived: Code | null | undefined;
+    const solving = isSolve(node.fn);
     const proved = node.fn === "Prove";
     const inner = proved ? node.args[0] : node;
     if (proved || PREDICATE.test(node.fn))
@@ -3033,11 +3106,14 @@ function compileCas(node: CasNode, compile: (node: FormulaNode) => Code): Code {
             // Its own site, so that both answers are kept.
             const answer =
                 built && casAnswer(bounds ? node.args : node, built.request);
-            return typeof answer === "string"
+            return built && (solving || typeof answer === "string")
                 ? {
-                      built: built!,
+                      built,
                       answer,
-                      tree: casTree(answer, built!.read, degrees),
+                      tree:
+                          typeof answer === "string"
+                              ? casTree(answer, built.read, degrees)
+                              : null,
                   }
                 : null;
         };
@@ -3054,8 +3130,13 @@ function compileCas(node: CasNode, compile: (node: FormulaNode) => Code): Code {
         const values = built.parameters.map(({ node: part, owner }) =>
             owner ? owner.value(part) : code(part)(frame),
         );
-        LAST.set(node, { answer, parameters: built.parameters, values });
-        return (
+        const last = () =>
+            LAST.set(node, {
+                answer: answer!,
+                parameters: built.parameters,
+                values,
+            });
+        const run = (tree: FormulaNode | null) =>
             tree &&
             evaluateValue(tree, {
                 resolveIdentifier: (name) => {
@@ -3063,8 +3144,73 @@ function compileCas(node: CasNode, compile: (node: FormulaNode) => Code): Code {
                     return symbol ? values[+symbol[1]] : code(name)(frame);
                 },
                 view: frame.env.view,
-            })
-        );
+            });
+        if (!solving) {
+            last();
+            return run(tree);
+        }
+        const { parameters, polynomial, unknowns } = built;
+        const solutions = run(tree);
+        const exact =
+            Array.isArray(solutions) &&
+            allFinite(solutions) &&
+            // Of symbols, none for what Giac can't solve.
+            (solutions.length || !parameters.length)
+                ? realSolutions(node, solutions)
+                : null;
+        // A polynomial is solved here, whatever its coefficients now are:
+        // Giac's formulas hold for some of them only.
+        const asks = parameters.length > 0 && polynomial !== null;
+        const text = asks ? casAnswer(node.args, polynomial) : null;
+        const roots =
+            typeof text === "string" && text.startsWith("poly1[")
+                ? polynomialRoots(
+                      run(
+                          casTree(
+                              text,
+                              new Set(
+                                  [...built.read].filter(
+                                      (name) => !unknowns.includes(name),
+                                  ),
+                              ),
+                              degrees,
+                          ),
+                      ),
+                  )
+                : null;
+        let found: ScriptValue[] | null =
+            roots && (node.fn === "Root" ? roots.map((x) => [x, 0]) : roots);
+        if (!found || (exact && near(exact, found))) found = exact;
+        // Giac's, of the values.
+        if (
+            !found &&
+            answer !== undefined &&
+            !(asks && text === undefined) &&
+            values.every((value) => typeof value === "number") &&
+            allFinite(values) &&
+            [...built.read].every(
+                (name) => SYMBOL.test(name) || unknowns.includes(name),
+            )
+        ) {
+            const numeric = casSettled(
+                node.args[0],
+                `evalf(${built.request.replace(
+                    /\bdg(\d+)\b/g,
+                    (_, k: string) => {
+                        const value = String(values[+k]);
+                        return `(${/[.e]/.test(value) ? value : `${value}.0`})`;
+                    },
+                )})`,
+            );
+            const computed =
+                typeof numeric === "string" &&
+                run(casTree(numeric, built.read, degrees));
+            if (Array.isArray(computed)) found = realSolutions(node, computed);
+        }
+        // Shown as Giac gives them, where they are those it gives.
+        if (found && found === exact && near(solutions!, exact)) last();
+        else LAST.delete(node);
+        return found;
     };
 }
 

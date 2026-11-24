@@ -69,7 +69,33 @@ function prove(site: object, fn: string, objects: construction_object[]) {
         ? +!answer.includes("[]")
         : null;
 }
-answerCas(readCas, prove);
+
+// Objects move for a while, dragged or animated: their values are asked
+// only once they no longer change.
+const SETTLED = 200;
+const unsettled = new WeakMap<object, { request: string; timer: number }>();
+
+function readSettled(site: object, request: string) {
+    const waiting = unsettled.get(site);
+    if (cas.answer(request) !== undefined) {
+        clearTimeout(waiting?.timer);
+        unsettled.delete(site);
+        return readCas(site, request);
+    }
+    const { object } = reading;
+    if (waiting?.request !== request) {
+        clearTimeout(waiting?.timer);
+        unsettled.set(site, {
+            request,
+            timer: window.setTimeout(
+                () => cas.read(site, request, object ?? undefined),
+                SETTLED,
+            ),
+        });
+    }
+    return undefined;
+}
+answerCas(readCas, prove, readSettled);
 
 // The answers the objects and the computer algebra views read, for their
 // .dgo.

@@ -8,6 +8,7 @@ import {
     casBound,
     casRequest,
     casTree,
+    isSolve,
     SYMBOL,
     type CasFunction,
 } from "./import/cas_formula";
@@ -345,17 +346,28 @@ function compute(c: construction): void {
                                 : equation(0, item),
                         ),
                     };
+                const point = (part: FormulaNode) =>
+                    part.kind === "vector"
+                        ? `\\left(${part.items.map((item) => texOf(item, shown)).join(", ")}\\right)`
+                        : texOf(part, shown);
+                const roots = (part: FormulaNode | null) =>
+                    part?.kind === "cas" && part.fn === "Root";
                 const tex = !display
                     ? answer === undefined
                         ? ""
                         : "?"
-                    : display.kind === "vector" &&
-                        ((node?.kind === "identifier" &&
-                            c.getObj(node.name) instanceof point_object) ||
-                            (node?.kind === "external" &&
-                                exactExternal(node.page, node.name)?.point))
-                      ? `\\left(${display.items.map((item) => texOf(item, shown)).join(", ")}\\right)`
-                      : texOf(display, shown);
+                    : // The points of Root, one of them.
+                      !kept && roots(node) && display.kind === "vector"
+                      ? braces(display.items.map(point))
+                      : !kept && node?.kind === "index" && roots(node.target)
+                        ? point(display)
+                        : display.kind === "vector" &&
+                            ((node?.kind === "identifier" &&
+                                c.getObj(node.name) instanceof point_object) ||
+                                (node?.kind === "external" &&
+                                    exactExternal(node.page, node.name)?.point))
+                          ? point(display)
+                          : texOf(display, shown);
                 return {
                     built,
                     answer,
@@ -375,7 +387,14 @@ function compute(c: construction): void {
                 !lineNumeric &&
                 !command &&
                 !!result.built &&
-                (exact.answer === null || exact.tex.length > TOO_LONG);
+                (exact.answer === null ||
+                    exact.tex.length > TOO_LONG ||
+                    // Of symbols, none for what Giac can't solve.
+                    (node?.kind === "cas" &&
+                        isSolve(node.fn) &&
+                        exact.shown.symbols.length > 0 &&
+                        exact.display?.kind === "vector" &&
+                        !exact.display.items.length));
             if (forced) result = attempt(true, line.mode);
             const { display, shown, tex } = result;
             if (display)

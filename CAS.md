@@ -2160,6 +2160,48 @@ définie de leurs solutions et dessinée, qui suit A, B et C) :
   glissés, définitions qui lisent des `$n` avec l'exemple de la parabole
   par trois points ; contrôle `npm run manual -- check` sans écart.
 
+### Hors chantier : zéros d'une fonction (2026-11-24)
+
+Décidé avec l'auteur, à partir de la cubique passant par quatre points dont
+on veut voir les zéros de la dérivée :
+
+- **`Root(f)`** (`Racine`, noms de GeoGebra, 零點 en chinois traditionnel),
+  ou d'une expression : les points de l'axe où f s'annule, réels, triés.
+  `Z := Root(g)` dans la vue, ou `Z = Root(g)` dans la Construction, est une
+  liste de points (`Fl`, balise existante, dont la formule est la commande) :
+  `Z(1)` s'emploie comme un point. La vue montre des points,
+  `{(-7.58, 0), (-2.06, 0)}`.
+- **Solutions dans la figure** (`Solve`, `Solutions`, `Root` ;
+  `compileCas`) : réelles seulement, triées, sauf celles d'un système,
+  gardées dans l'ordre de Giac. Avant, deux solutions complexes étaient
+  données pour des réelles, et l'ordre n'était pas celui de la vue.
+- **Équation que Giac ne résout pas en symboles** (une cubique : `[]`) :
+  - polynôme de degré 4 au plus : ses coefficients sont demandés une fois
+    en symboles (`symb2poly(equal2diff(…))`, requête de plus pour toute
+    équation qui lit des objets) et ses racines calculées dans le moteur
+    (`realQuarticRoots`), sans Giac pendant un glissement. Elles
+    remplacent aussi les formules de Giac là où celles-ci ne valent pas
+    (coefficient dominant nul, `x^3 = a` pour a < 0) ;
+  - sinon (`exp(x) = x + a`, degré 5) : Giac, par les valeurs (`evalf`),
+    200 ms après leur dernier changement (`readSettled` de `cas.ts`) ;
+    rien n'est montré d'ici là. Seule exception à la règle des requêtes
+    stables ;
+  - une réponse de symboles vide n'est plus crue : la ligne exacte de la
+    vue passe en numérique (flèche ≈ orange).
+- **Affichage** : une expression montre la réponse de Giac seulement si ses
+  valeurs sont bien les solutions données, dans le même ordre ; sinon ses
+  valeurs.
+- **Nouvelles listes de points** (suites, `{A, B}`, `Root`) : créées à la
+  taille d'un point (elles étaient cachées par l'axe) ; les figures
+  enregistrées sont inchangées.
+- **Poids** : moteur (tous les `engine-*`) 403 072 → 405 337 octets ;
+  `cas_view` 15 268 → 15 537 ; éditeur `main-*` 351 253 → 351 658.
+- **Tests** : `cas_commands.test.ts`, `cas_view.test.ts`,
+  `cas_editor.test.ts`.
+- **Manuel** (`calcul-formel.html`, 12 langues) : `Racine` dans le tableau
+  des commandes, la liste de points qu'elle définit, les équations résolues
+  quand les objets cessent de bouger, exemple de la parabole.
+
 ### Hors chantier : exact et numérique (2026-11-23)
 
 Décidé avec l'auteur : les coordonnées d'un point libre ne sont pas des

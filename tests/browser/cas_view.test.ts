@@ -239,6 +239,24 @@ describe("Computer algebra views", () => {
         c.dispose();
     });
 
+    it("show the zeros of a function as points, those of a cubic too", async () => {
+        const c = await figure(
+            ["a = Slider(-5, 5, 1)", "f(x) = x^2 - a", "h(x) = x^3 - 3 x + a"],
+            ["Z := Root(f)", "Z(2)", "Root(x^2 + 1)", "Solutions(h(x) = 0)"],
+        );
+        await vi.waitFor(
+            () =>
+                expect(shown()).toEqual([
+                    "Z := \\left\\{\\left(-\\sqrt{a}, 0\\right), \\left(\\sqrt{a}, 0\\right)\\right\\}",
+                    "\\left(\\sqrt{a}, 0\\right)",
+                    "\\left\\{\\right\\}",
+                    "\\left\\{-1.88, 0.35, 1.53\\right\\}",
+                ]),
+            { timeout: 20000, interval: 50 },
+        );
+        c.dispose();
+    });
+
     it("read the items of the figure's lists, and the functions that read them", async () => {
         const c = await figure(
             [

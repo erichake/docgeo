@@ -16,7 +16,7 @@ import {
     dgoFormula,
     type DgoContext,
 } from "./construction_object";
-import { callFunction, formatValue } from "./expression_object";
+import { callFunction, formatValue, functionOf } from "./expression_object";
 import { MAX_SCREEN } from "./point_object";
 import { axisBasis } from "./circle1_object";
 import { fitConic } from "./quadric5pts_object";
@@ -135,6 +135,7 @@ export class list_object extends construction_object {
                 const ref = this.refs.get(n);
                 return ref ? ref.scriptValue(this.vec3) : null;
             },
+            functionOf: functionOf(this.refs, () => this.C.formulaView()),
             view: () => this.C.formulaView(),
             callFunction: (name, args, derivatives) =>
                 callFunction(

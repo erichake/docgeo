@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import "../../src/construction";
 import type { construction } from "../../src/construction";
 import { createConstruction, disposeFigures } from "./figures";
+import { cas } from "../../src/cas";
 import { describeDgo, figureObjects, readDgo } from "../../src/dgo";
 import {
     figureIndex,
@@ -272,5 +273,101 @@ ${symbolic("k", "Factor(x^(2) - 5)")}
                 ]),
             { timeout: 20000, interval: 50 },
         );
+    });
+
+    it("gives an equation's real solutions, sorted, and a function's zeros as points", async () => {
+        const c = figure();
+        const text = [
+            "a = Slider(-5, 5, 2)",
+            "b = Slider(-5, 5, -3)",
+            "f(x) = x^3 + b x + a/2",
+            "g(x) = Derivative(f)",
+            "q = Solutions(f(x) = 0)",
+            "r = Solve(a x^2 = 2)",
+            "w = Solutions(exp(x) = x + 2)",
+            "v = Solutions(exp(x) = x + a)",
+            "Z = Root(g)",
+            "L = Root(x^2 - a)",
+            "d = Line(Element(Z, 1), Element(L, 2))",
+        ];
+        text.forEach((line) => type(c, line));
+        c.flush();
+        expect(lines(c)).toEqual(text);
+        const value = (name: string) => {
+            c.flush();
+            return c.getObj(name)!.scriptValue(false) as number[] | null;
+        };
+        const close = (found: unknown, expected: number[]) => {
+            const numbers = [found].flat(2) as number[];
+            expect(numbers).toHaveLength(expected.length);
+            expected.forEach((x, k) => expect(numbers[k]).toBeCloseTo(x, 6));
+        };
+        const slide = (name: string, to: number) => {
+            (c.getObj(name) as expression_object).value = to;
+            c.invalidateGeometry(c.getObj(name)!);
+        };
+        await vi.waitFor(
+            () => {
+                // Of a cubic, solved here.
+                close(value("q"), [-1.879385, 0.347296, 1.532089]);
+                close(value("r"), [-1, 1]);
+                // Neither answer of Giac's a formula.
+                close(value("w"), [-1.841406, 1.146193]);
+                close(value("v"), [-1.841406, 1.146193]);
+                close(value("Z"), [-1, 0, 1, 0]);
+                close(value("L"), [-Math.SQRT2, 0, Math.SQRT2, 0]);
+            },
+            { timeout: 20000, interval: 50 },
+        );
+        // Moved, without Giac but for what it alone solves, asked once the
+        // slider no longer moves.
+        for (const to of [3, 3.5, 4]) {
+            slide("a", to);
+            expect(value("v")).toBeNull();
+        }
+        close(value("q"), [-2, 1]);
+        close(value("r"), [-Math.SQRT1_2, Math.SQRT1_2]);
+        close(value("L"), [-2, 0, 2, 0]);
+        const request = (a: string) =>
+            cas.answer(`evalf(ggbsort(solve(exp(x)=x+(${a}),x)))`);
+        await vi.waitFor(() => close(value("v"), [-3.981339, 1.749031]), {
+            timeout: 20000,
+            interval: 50,
+        });
+        expect([request("3.0"), request("3.5")]).toEqual([
+            undefined,
+            undefined,
+        ]);
+        expect(request("4.0")).toContain("list[");
+        // Degenerate, or none real.
+        slide("b", 1);
+        slide("a", 0);
+        close(value("q"), [0]);
+        expect(value("r")).toEqual([]);
+        close(value("L"), [0, 0]);
+        expect(value("Z")).toEqual([]);
+        slide("a", -2);
+        expect(value("r")).toEqual([]);
+        expect(value("L")).toEqual([]);
+        expect(drawn(c, "r")).toBe("r = []");
+        expect(c.getObj("d")!.defined).toBe(false);
+        slide("b", -3);
+        slide("a", 2);
+        close(value("Z"), [-1, 0, 1, 0]);
+        // New points as large as a point.
+        expect(c.getObj("Z")).toMatchObject({ size: c.prefs.point.size });
+        // Read again, its answers kept with it.
+        const described = await describeDgo(c);
+        c.dispose();
+        const again = figure();
+        readDgo(again, described);
+        again.flush();
+        expect(lines(again)).toEqual(text);
+        close(again.getObj("Z")!.scriptValue(false), [-1, 0, 1, 0]);
+        close(
+            again.getObj("q")!.scriptValue(false),
+            [-1.879385, 0.347296, 1.532089],
+        );
+        expect(again.getObj("Z")).toMatchObject({ size: 6 });
     });
 });

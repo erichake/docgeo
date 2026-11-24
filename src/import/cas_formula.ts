@@ -24,6 +24,8 @@ export const CAS_ARITY = {
     Solve: 2,
     CSolve: 2,
     Solutions: 2,
+    // The points of the axis where a function is zero.
+    Root: 1,
     Sum: 4,
     Limit: 3,
     TaylorPolynomial: 4,
@@ -58,6 +60,7 @@ const GIAC: Partial<Record<CasFn, string>> = {
     Solve: "ggbsort(solve(%))",
     CSolve: "ggbsort(csolve(%))",
     Solutions: "ggbsort(solve(%))",
+    Root: "apply(dgr->[dgr,0],ggbsort(solve(%)))",
     Sum: "expand(sum(%))",
     Limit: "regroup(limit(%))",
     TaylorPolynomial: "convert(series(%),polynom)",
@@ -66,7 +69,10 @@ const GIAC: Partial<Record<CasFn, string>> = {
 // The functions' variables (see FUNCTION_VARIABLES), symbols for Giac.
 const VARIABLES = ["x", "y", "z", "t"];
 
-const SOLVES = new Set<CasFn>(["Solve", "CSolve", "Solutions"]);
+const SOLVES = new Set<CasFn>(["Solve", "CSolve", "Solutions", "Root"]);
+// Those that give real solutions.
+export const isSolve = (fn: CasFn): boolean =>
+    fn !== "CSolve" && SOLVES.has(fn);
 
 // What a command binds, its answer not reading it: the unknowns of Solve,
 // the index of Sum, the variable of Limit and of a definite Integral, named
@@ -153,7 +159,9 @@ const UNREAD = new Error("Not a computer algebra formula");
 // symbols. The order of a Taylor polynomial is written by its value
 // (`valueOf`, or else `numberOf`): a slider gives the polynomials of its
 // integers; so are the bounds of a sum when `bounds`, asked again so when
-// it has no closed form.
+// it has no closed form. `polynomial`, of a command that solves an equation,
+// asks for its coefficients (`poly1[…]`, whatever Giac leaves of the unknown
+// in them when it isn't a polynomial).
 export function casRequest(
     node: FormulaNode,
     degrees: boolean,
@@ -166,11 +174,13 @@ export function casRequest(
     parameters: CasParameter[];
     read: Set<string>;
     unknowns: string[];
+    polynomial: string | null;
 } | null {
     const parameters: CasParameter[] = [];
     const symbols = new Map<string, string>();
     const read = new Set<string>();
     let unknowns: string[] = [];
+    let polynomial: string | null = null;
     let bound = 0;
 
     const parameter = (part: FormulaNode, context: Context): string => {
@@ -444,6 +454,10 @@ export function casRequest(
         if (!system) named = [named[0] ?? implicit()];
         const variable = system ? `[${named.join(",")}]` : named[0];
         unknowns = named;
+        polynomial =
+            SOLVES.has(part.fn) && !system
+                ? `symb2poly(equal2diff(${text}),${variable})`
+                : null;
         return GIAC[part.fn]!.replace("%", () =>
             part.fn === "Expand" || part.fn === "Simplify"
                 ? text
@@ -455,7 +469,7 @@ export function casRequest(
         const context = { owner: null, functionOf, variables: new Map() };
         const request =
             node.kind === "cas" ? command(node, context) : write(node, context);
-        return { request, parameters, read, unknowns };
+        return { request, parameters, read, unknowns, polynomial };
     } catch (error) {
         if (error !== UNREAD) throw error;
         return null;
@@ -569,7 +583,7 @@ export function casTree(
             withObjects(new Set(), () =>
                 parseFormula(
                     answer
-                        .replace(/list\[/g, "[")
+                        .replace(/(list|poly1)\[/g, "[")
                         .replace(/(?<![=<>!])=(?!=)/g, "==")
                         .replace(/([+-])infinity/g, (_, sign: string) =>
                             sign === "-" ? "-inf" : "inf",
