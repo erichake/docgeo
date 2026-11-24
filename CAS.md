@@ -2273,3 +2273,7 @@ donc abandonné.
   (`#copier`), capture `calcul-formel-modes.webp` (`algebraModes` de
   `tools/manual/shots.mjs`) ; puces devenues fausses (objets lus par leur
   valeur, coordonnées arrondies en fractions courtes) corrigées.
+- **Macros** (2026-11-24, `LIEUX.md`, étape 7) : `LocusEquation`,
+  `Envelope` et `Prove` lisent les finals d'une macro par les objets de son
+  corps (`locus_equation.ts`, `real` et `moves`), ce qui était hors chantier
+  (décision 38).

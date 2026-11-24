@@ -592,8 +592,8 @@ describe("Macro-constructions", () => {
         compare();
         expect(P.alpha).toBe(2);
         expectClose(s.P1.coords, get(c, "U0").coords);
-        // Not asked to Giac.
-        expect(locusRequest(get<algebraic_object>(c, "h"))).toBe(null);
+        // Asked to Giac as if without macro (see cas_locus.test.ts).
+        expect(locusRequest(get<algebraic_object>(c, "h"))).not.toBe(null);
         // The tool finds it.
         expect(driverOf(get(c, "s"))).toBe(P);
         expect(driverOf(P)).toBe(null);

@@ -12,6 +12,7 @@ import {
 import { isCommand } from "../../src/editor/catalog";
 import { parseLine } from "../../src/editor/text";
 import { add } from "../../src/editor/figure";
+import { locusRequest } from "../../src/import/locus_equation";
 import type { algebraic_object } from "../../src/objects/algebraic_object";
 import type { expression_object } from "../../src/objects/expression_object";
 import type { point_on_object } from "../../src/objects/point_on_object";
@@ -383,6 +384,149 @@ describe("Algebraic curves", () => {
         ).toBeLessThan(0.15);
     });
 
+    it("read the bodies of macros, their initials the figure's objects", async () => {
+        const SIMSON = {
+            n: "Simson",
+            f: ["c", "P", "s"],
+            m: [
+                {
+                    i: [["point"], ["point"], ["point"]],
+                    b: [
+                        ["C3p", "c", [0, 1, 2]],
+                        ["On", "P", [3, 2]],
+                        ["Line", "la", [1, 2]],
+                        ["Line", "lb", [2, 0]],
+                        ["Perp", "pa", [5, 4]],
+                        ["Perp", "pb", [6, 4]],
+                        ["Int", "U", [5, 7, 0]],
+                        ["Int", "V", [6, 8, 0]],
+                        ["Line", "s", [9, 10]],
+                    ],
+                    f: [3, 4, 11],
+                },
+            ],
+        };
+        // Simson's, of a point given, on its circle; and what doesn't move.
+        const OF = {
+            n: "SimsonDe",
+            f: ["s", "c"],
+            m: [
+                {
+                    i: [["point"], ["point"], ["point"], ["point"]],
+                    b: [
+                        ["Line", "la", [1, 2]],
+                        ["Line", "lb", [2, 0]],
+                        ["Perp", "pa", [4, 3]],
+                        ["Perp", "pb", [5, 3]],
+                        ["Int", "U", [4, 6, 0]],
+                        ["Int", "V", [5, 7, 0]],
+                        ["Line", "s", [8, 9]],
+                        ["C3p", "c", [0, 1, 2]],
+                    ],
+                    f: [10, 11],
+                },
+            ],
+        };
+        // The symmetric of a circle's center in a point, by the other macro.
+        const CENTER = {
+            n: "Centre",
+            f: ["D"],
+            m: [
+                {
+                    i: [["circle"], ["point"]],
+                    b: [
+                        ["Mid", "m", [0, 2]],
+                        ["Sym", "D", [3, 0]],
+                    ],
+                    f: [4],
+                },
+            ],
+        };
+        const TWICE = {
+            n: "Deux",
+            f: ["E"],
+            m: [
+                {
+                    i: [["circle"], ["point"]],
+                    b: [
+                        ["Mac", "m", [2, 0, [1, 2]]],
+                        ["Out", "D", [3, 1]],
+                        ["Mid", "E", [4, 0]],
+                    ],
+                    f: [5],
+                },
+            ],
+        };
+        const c = createConstruction([800, 600]);
+        readDgo(c, {
+            dgo: 1,
+            v: { o: [400, 300], u: 40, w: 800, h: 600 },
+            o: [
+                ["Pt", "A", [-0.49, 2.51]],
+                ["Pt", "B", [-2.43, -2.55]],
+                ["Pt", "C", [4.06, -2.79]],
+                ["Mac", "m1", [0, 0, [0, 1, 2]]],
+                ["Out", "c", [3, 1]],
+                ["Out", "P", [3, 2, 2]],
+                ["Out", "s", [3, 3]],
+                ["C3p", "a", [0, 1, 2]],
+                ["On", "M", [7, 0.7]],
+                ["Mac", "m2", [1, 0, [0, 1, 2, 8]]],
+                ["Out", "t", [9, 1]],
+                ["Line", "l", [0, 2]],
+                ["Line", "k", [2, 1]],
+                ["Perp", "f", [11, 8]],
+                ["Perp", "g", [12, 8]],
+                ["Int", "U", [11, 13, 0]],
+                ["Int", "V", [12, 14, 0]],
+                ["Line", "w", [15, 16]],
+                ["LocE", "h", [6, 5]],
+                ["LocE", "i", [10, 8]],
+                ["LocE", "j", [17, 8]],
+                // M's midpoint with O, all through the macros.
+                ["Mac", "m3", [3, 0, [7, 8]]],
+                ["Out", "E", [21, 1]],
+                ["LocE", "q", [22, 8]],
+            ],
+            mac: [SIMSON, OF, CENTER, TWICE],
+        });
+        const requests = ["h", "i", "j", "q"].map((name) =>
+            locusRequest(c.getObj(name) as algebraic_object),
+        );
+        expect(requests).not.toContain(null);
+        // Each of the figure's points once.
+        requests.forEach((request) =>
+            expect(request!.split("251/100").length).toBeGreaterThan(1),
+        );
+        const { CENTER: O, R } = c.getObj("a") as unknown as {
+            CENTER: Vec3;
+            R: number;
+        };
+        await vi.waitFor(
+            async () => {
+                c.flush();
+                const { cas = {} } = (await describeDgo(c)) as {
+                    cas?: Record<string, string>;
+                };
+                const answers = requests.map((request) => cas[request!]);
+                expect(answers).not.toContain(undefined);
+                // The same deltoid.
+                expect(answers[0]).toBe(answers[2]);
+                expect(answers[1]).toBe(answers[2]);
+                const found = points(c, "q");
+                expect(found.length).toBeGreaterThan(50);
+                expect(
+                    Math.max(
+                        ...found.map(([x, y]) =>
+                            Math.abs(Math.hypot(x - O[0], y - O[1]) - R / 2),
+                        ),
+                    ),
+                ).toBeLessThan(1e-2);
+            },
+            { timeout: 20000, interval: 50 },
+        );
+    });
+
     it("sweep the objects embedded in others", () => {
         const c = figure();
         [
@@ -392,7 +536,12 @@ describe("Algebraic curves", () => {
             "M = Point(c, 1)",
             "N = Midpoint(Midpoint(A, M), A)",
             "j = Locus(N, M)",
+            // Also what is traced.
+            "k = LocusEquation(Midpoint(A, M), M)",
         ].forEach((line) => type(c, line));
+        expect(() => type(c, "l = LocusEquation(Midpoint(A, O), M)")).toThrow(
+            expect.objectContaining({ key: "locus_still" }),
+        );
         c.flush();
         const found = points(c, "j");
         expect(found.length).toBeGreaterThan(100);

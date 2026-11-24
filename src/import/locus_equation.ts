@@ -14,6 +14,8 @@ import { rational } from "./cas_formula";
 //   and the parameters of its points on objects staying symbols, which
 //   only the figure's fixed points and exact numbers keep from being
 //   general.
+// A macro's final is built from its body, whose initials are the figure's
+// objects, as if it had been constructed without the macro.
 
 type Point = [string, string];
 // A point, a line by a point and its direction, or a circle by its center
@@ -70,7 +72,51 @@ const through = (object: construction_object, point: construction_object) => {
     return Math.abs(value) < 1e-9 * (1 + Math.hypot(x, y));
 };
 
+// An initial of a macro in its body (see macro_object.ts), another object's
+// stand-in, the prototype of which it is.
+const standsFor = (object: construction_object): construction_object | null => {
+    const prototype = Object.getPrototypeOf(object);
+    return Object.prototype.hasOwnProperty.call(prototype, "C")
+        ? prototype
+        : null;
+};
+
+const parts = (object: construction_object) =>
+    object.dgo({
+        index: (o) => o as never,
+        image: (url) => url,
+        screen: (position) => position,
+    }) as [string, construction_object[]];
+
+// The objects an entry's parameters name.
+const named = (value: unknown): construction_object[] =>
+    typeof value !== "object" || value === null
+        ? []
+        : "dgo" in value
+          ? [value as construction_object]
+          : Object.values(value).flatMap(named);
+
+const reads = (object: construction_object): construction_object[] =>
+    named(parts(object)[1]);
+
 function system(prove: boolean, driver?: construction_object) {
+    // In the body of a macro, a locus sweeps the stand-in of its driver, the
+    // other initials staying as they are.
+    const inside = !!driver && !!standsFor(driver);
+    const real = (object: construction_object): construction_object => {
+        const other = inside ? null : standsFor(object);
+        return other ? real(other) : object;
+    };
+    const moved = new Map<construction_object, boolean>();
+    const moves = (object: construction_object): boolean => {
+        object = real(object);
+        if (object === driver) return true;
+        if (!moved.has(object)) {
+            moved.set(object, false);
+            moved.set(object, reads(object).some(moves));
+        }
+        return moved.get(object)!;
+    };
     const shapes = new Map<construction_object, Shape>();
     // Those of a locus that its driver doesn't move.
     const stills = new Map<construction_object, Shape>();
@@ -97,17 +143,12 @@ function system(prove: boolean, driver?: construction_object) {
     };
     const fresh = (keep?: boolean): Point => [variable(keep), variable(keep)];
     const scalar = (value: number) => (prove ? exact(value) : number(value));
-    const parts = (object: construction_object) =>
-        object.dgo({
-            index: (o) => o as never,
-            image: (url) => url,
-            screen: (position) => position,
-        }) as [string, construction_object[]];
     const coords = (v: number[]): Point => [number(v[0]), number(v[1])];
     const shape = (object: construction_object): Shape => {
+        object = real(object);
         const known = shapes.get(object) ?? stills.get(object);
         if (known) return known;
-        if (prove) {
+        if (prove || moves(object)) {
             const built = build(object);
             shapes.set(object, built);
             return built;
@@ -177,19 +218,25 @@ function system(prove: boolean, driver?: construction_object) {
         return o;
     };
     // Its number (an angle, a ratio, a radius) reads nothing that moves: no
-    // object moved by the driver, and for Prove, no object at all.
+    // object moved by the driver, and for Prove, no object at all, but a
+    // number typed as a macro's initial.
     const fixed = (
         object: construction_object,
         ...read: (construction_object | null)[]
     ) => {
         if (
-            object.parents.some(
+            (object.output ? reads(object) : object.parents).some(
                 (parent) =>
-                    !read.includes(parent) && (prove || shapes.has(parent)),
+                    !read.includes(parent) &&
+                    (prove ? !constant(parent) : moves(parent)),
             )
         )
             throw UNREAD;
     };
+    const constant = (object: construction_object): boolean =>
+        !standsFor(object) &&
+        !object.parents.length &&
+        !!(object as unknown as { program: unknown }).program;
     const at = (o: construction_object | null): number[] =>
         o ? (o as unknown as { coords: number[] }).coords : [0, 0];
     // What a rotation or a dilation does to a vector, read from its image.
@@ -241,7 +288,8 @@ function system(prove: boolean, driver?: construction_object) {
         const ends = () => (b ? [a, b] : parts(a)[1]).map(point);
         switch (tag) {
             case "Pt": {
-                if (!prove) break;
+                // Not the end of an arc, in a macro's body.
+                if (!prove || object.parents.length) break;
                 const p = fresh(true);
                 origin ??= p;
                 return p;
@@ -411,16 +459,24 @@ const attempt = <T>(request: () => T): T | null => {
     }
 };
 
+// A macro's application or one of its finals.
+const isApplied = (object: construction_object) =>
+    !!object.output || "macro" in object;
+
 // The request, null for a construction this translation doesn't know.
 export function locusRequest(curve: algebraic_object): string | null {
     const { target, driver } = curve;
     return attempt(() => {
-        if (curve.C.space || driver.output) throw UNREAD;
-        const { shapes, moving, still, apart, build, shape, line, variable } =
-            system(false, driver);
+        if (curve.C.space) throw UNREAD;
+        const { moving, still, apart, shape, line, variable } = system(
+            false,
+            driver,
+        );
         const { equations, variables } = moving;
-        for (const object of [driver, ...curve.dependencyChain])
-            shapes.set(object, build(object));
+        // In the figure's order, but for the bodies of macros, of which only
+        // what the target reads is built.
+        if (![driver, ...curve.dependencyChain].some(isApplied))
+            [driver, ...curve.dependencyChain].forEach(shape);
         const s = shape(target);
         if (Array.isArray(s)) equations.push(`x-(${s[0]})`, `y-(${s[1]})`);
         else {

@@ -185,6 +185,70 @@ describe("Prove and its predicates", () => {
         await proved(c, { s: 1, m: 1, n: 0, j: 1 });
     });
 
+    it("prove with macros' finals, as if constructed without macro", async () => {
+        const c = createConstruction([800, 600]);
+        const point = (name: string, at: number[]) => ["Pt", name, at];
+        readDgo(c, {
+            dgo: 1,
+            v: { o: [400, 300], u: 40, w: 800, h: 600 },
+            o: [
+                point("A", [-3, -1]),
+                point("B", [4, -2]),
+                point("C", [1, 3]),
+                ["Ex", "k", { t: "", v: 0.5, mn: 0, mx: 1, xy: [0, 0] }],
+                ["Mac", "m1", [0, 0, [0, 1, 2]]],
+                ["Out", "a", [4, 1]],
+                ["Mac", "m2", [0, 0, [1, 2, 0]]],
+                ["Out", "b", [6, 1]],
+                ["Mac", "m3", [0, 0, [2, 0, 1]]],
+                ["Out", "d", [8, 1]],
+                ["Mac", "m4", [0, 0, [2, 0, 0]]],
+                ["Out", "e", [10, 1]],
+                ["Mac", "m5", [1, 0, [0, 1, "1/2"]]],
+                ["Out", "I", [12, 1]],
+                ["Mac", "m6", [1, 0, [0, 1, 3]]],
+                ["Out", "J", [14, 1]],
+            ],
+            mac: [
+                {
+                    n: "Médiane",
+                    f: ["m"],
+                    m: [
+                        {
+                            i: [["point"], ["point"], ["point"]],
+                            b: [
+                                ["Mid", "I", [1, 2]],
+                                ["Line", "m", [0, 3]],
+                            ],
+                            f: [4],
+                        },
+                    ],
+                },
+                {
+                    n: "Homothétique",
+                    f: ["D"],
+                    m: [
+                        {
+                            i: [["point"], ["point"], ["number"]],
+                            b: [["Dil", "D", [0, 1, ["k", { k: 2 }]]]],
+                            f: [3],
+                        },
+                    ],
+                },
+            ],
+        });
+        [
+            "p = Prove(AreConcurrent(a, b, d))",
+            "q = Prove(AreConcurrent(a, b, e))",
+            "M = Midpoint(A, B)",
+            "s = Prove(AreEqual(I, M))",
+            "t = Prove(AreEqual(J, M))",
+        ].forEach((line) => type(c, line));
+        await proved(c, { p: 1, q: 0, s: 1 });
+        // Not a ratio a slider may change.
+        expect(value(c, "t")).toBe(null);
+    });
+
     it("are imported from GeoGebra", async () => {
         const c = figure();
         const point = (label: string, x: number, y: number) =>
