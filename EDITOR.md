@@ -1434,6 +1434,13 @@ cadrage (origine et unité) et la caméra (θ, φ). Le bouton « Repère » de l
 barre devient lui aussi annulable, et ne rallume plus la grille : il cache
 ou montre le repère tel qu'il est réglé.
 
+Une ligne saisie qui ajoute un objet lu sur les axes (`ON_AXES` :
+courbe de fonction ou paramétrée, équation, inéquation, surface, intégrale
+et sommes, boîte à moustaches) montre le repère de la vue active s'il est
+caché, dans la même étape d'annulation (2026-11-25). Un point ou un objet
+de géométrie donné par des coordonnées n'y touche pas, une redéfinition
+non plus.
+
 Le panneau se ferme par sa croix, son bouton ou Échap. Sous 900 px, les deux
 panneaux s'ouvrent alternativement ; sous 600 px, les propriétés recouvrent
 la figure. La barre tient toujours sur une ligne à 320 px. Tout le code

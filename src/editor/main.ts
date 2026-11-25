@@ -109,6 +109,7 @@ import {
     showWhile,
     regularOn,
     entryOf,
+    ON_AXES,
     figureIndex,
     formatArg,
     resolveArgument,
@@ -2584,6 +2585,7 @@ async function enterLine(
         const result = made(add(c, built));
         if (built.shown) showOnly(result as expression_object, built.shown);
         await refuseFlaws(cyclic);
+        if (ON_AXES.has(built.overload.tag)) revealAxes();
         if (result instanceof button_object) showProgram(result);
         done(result);
         return true;
@@ -5898,12 +5900,21 @@ function setEraser(on: boolean): void {
 
 // The axes with the grid as set, or in 3D the trihedron with the floor, as
 // DGPad's isAxis.
-function setAxes(on: boolean): void {
-    const grid = activeGrid();
+function setAxes(on: boolean, grid = activeGrid()): void {
     grid.hidden = on ? 0 : 1;
     if (!grid.is2D) grid.SHOWFLOOR = on;
     scene().invalidateProjection();
     showAxes();
+}
+
+// Shown if they aren't, in the view last pressed, or the first of the figure
+// if it's a computer algebra one.
+function revealAxes(): void {
+    const c = scene();
+    const view = isGraphic(c.views[c.active])
+        ? c.views[c.active]
+        : c.views.find(isGraphic);
+    if (view && view.grid.hidden !== 0) setAxes(true, view.grid);
 }
 
 // Near an axis drawn in the plane.

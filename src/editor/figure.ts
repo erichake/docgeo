@@ -2486,6 +2486,19 @@ const INTERVAL =
 
 const EQUATIONS = ["EqL", "EqC", "EqQ", "EqA", "PlE"];
 
+// What is read on the axes, shown when a line adds one.
+export const ON_AXES: ReadonlySet<string> = new Set([
+    ...EQUATIONS,
+    "Cur",
+    "PCur",
+    "Reg",
+    "Surf",
+    "Itg",
+    "LSum",
+    "USum",
+    "Box",
+]);
+
 // A line, a circle or a conic, as the equation's coefficients are now: of
 // degree 1, 2 with one coefficient for x² and y² and none for xy, or 2,
 // else an algebraic curve; a plane, of degree 1, when it reads z, which

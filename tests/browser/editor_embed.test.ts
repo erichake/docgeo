@@ -83,6 +83,78 @@ async function decoded(data: ArrayBuffer): Promise<Message> {
 }
 
 describe("embedded editor", () => {
+    it("shows the axes when a line typed adds what is read on them", async () => {
+        const { iframe, request } = await host();
+        const page = iframe.contentDocument!;
+        const axes = page.querySelector<HTMLElement>(
+            '.dge-bar [aria-label="Axes"]',
+        )!;
+        const pressed = () => axes.getAttribute("aria-pressed");
+        const saved = async () => decoded((await request("save")).result.data);
+        const load = (space: object = {}) =>
+            request("load", {
+                data: encoded({
+                    dgo: 1,
+                    v: {
+                        o: [400, 300],
+                        u: 40,
+                        w: 800,
+                        h: 600,
+                        ax: 0,
+                        ...space,
+                    },
+                    o: [["Pt", "A", [2, 3]]],
+                }),
+                format: "dgo",
+            });
+        const type = async (line: string) => {
+            const { length } = (await saved()).o;
+            const field = page.querySelector<HTMLInputElement>(
+                ".dge-entry .dge-input",
+            )!;
+            field.value = line;
+            field.dispatchEvent(
+                new (page.defaultView as typeof window).KeyboardEvent(
+                    "keydown",
+                    { key: "Enter", bubbles: true },
+                ),
+            );
+            await expect
+                .poll(async () => (await saved()).o.length)
+                .toBeGreaterThan(length);
+            return pressed();
+        };
+        await load();
+        for (const line of ["B = (1, 2)", "s = Segment(A, B)", "k = 5"])
+            expect(await type(line)).toBe("false");
+        expect(await type("f(x) = 5*x^2 - 2")).toBe("true");
+        expect((await saved()).v.ax).not.toBe(0);
+        // One step to undo, the curve and the axes.
+        page.body.dispatchEvent(
+            new (page.defaultView as typeof window).KeyboardEvent("keydown", {
+                key: "z",
+                ctrlKey: true,
+                bubbles: true,
+            }),
+        );
+        await expect.poll(async () => (await saved()).o.length).toBe(4);
+        expect(pressed()).toBe("false");
+        for (const line of [
+            "y = 2x + 1",
+            "x^2 + y^2 = 4",
+            "r(x, y) = x + y < 1",
+            "Curve((cos(t), sin(t)), t, 0, 2)",
+            "BoxPlot(1, 1, [1, 2, 3, 4, 5])",
+        ]) {
+            await load();
+            expect(await type(line), line).toBe("true");
+        }
+        for (const line of ["g(x, y) = x*y", "x + y + z = 1"]) {
+            await load({ "3d": 1, th: 1, ph: 0.5 });
+            expect(await type(line), line).toBe("true");
+        }
+    });
+
     it.each([false, true])(
         "sets the ring circle's radius on release (touch=%s)",
         async (touch) => {
