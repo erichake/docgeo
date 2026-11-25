@@ -392,7 +392,7 @@ const nl: Texts = {
         family_programs: "Programma's",
         tool_circle_point: "Cirkel (middelpunt en punt)",
         tool_circle_radius: "Cirkel (middelpunt en straal)",
-        tool_circle_direction: "Cirkel (middelpunt, richting en straal)",
+        tool_circle_direction: "Cirkel (middelpunt, straal en richting)",
         tool_circle_axis: "Cirkel (as en punt)",
         tool_central: "Puntspiegeling",
         tool_axial: "Lijnspiegeling",

@@ -388,7 +388,7 @@ const es: Texts = {
         family_programs: "Programas",
         tool_circle_point: "Circunferencia (centro y punto)",
         tool_circle_radius: "Circunferencia (centro y radio)",
-        tool_circle_direction: "Circunferencia (centro, dirección y radio)",
+        tool_circle_direction: "Circunferencia (centro, radio y dirección)",
         tool_circle_axis: "Circunferencia (eje y punto)",
         tool_central: "Simetría central",
         tool_axial: "Simetría axial",

@@ -397,7 +397,7 @@ const el: Texts = {
         family_programs: "Προγράμματα",
         tool_circle_point: "Κύκλος (κέντρο και σημείο)",
         tool_circle_radius: "Κύκλος (κέντρο και ακτίνα)",
-        tool_circle_direction: "Κύκλος (κέντρο, διεύθυνση και ακτίνα)",
+        tool_circle_direction: "Κύκλος (κέντρο, ακτίνα και διεύθυνση)",
         tool_circle_axis: "Κύκλος (άξονας και σημείο)",
         tool_central: "Κεντρική συμμετρία",
         tool_axial: "Αξονική συμμετρία",

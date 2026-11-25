@@ -171,7 +171,7 @@ window.DG_ICONS = {
             1,
             '<g class="dge-construction-icon" transform="scale(.75)"><path d="M3.5 26h8.2" stroke="var(--dge-icon-ink, #202d40)" stroke-width="1.15" /><circle cx="21.5" cy="12" r="8.2" stroke="var(--dge-icon-ink, #202d40)" stroke-width="1.25" /><path d="M21.5 12 28.3 7.415" stroke="var(--dge-icon-red, #e3473c)" stroke-width="1.1" /><circle cx="3.5" cy="26" r="2.25" stroke="var(--dge-icon-ink, #202d40)" stroke-width="1.05" fill="var(--dge-icon-blue, #3574e8)"/><circle cx="11.7" cy="26" r="2.25" stroke="var(--dge-icon-ink, #202d40)" stroke-width="1.05" fill="var(--dge-icon-blue, #3574e8)"/><circle cx="21.5" cy="12" r="2.25" stroke="var(--dge-icon-ink, #202d40)" stroke-width="1.05" fill="var(--dge-icon-blue, #3574e8)"/></g>',
         ],
-        "Circle (centre, direction and radius)": [
+        "Circle (centre, radius and direction)": [
             145,
             1,
             '<g class="dge-construction-icon" transform="scale(.75)"><path d="M13 21L13 2.5M11.32201061488529 5.571538966616304L13 2.5L14.67798938511471 5.571538966616305" stroke="var(--dge-icon-ink, #202d40)" stroke-width="1.2" /><ellipse cx="13" cy="22" rx="10.8" ry="5" stroke="var(--dge-icon-red, #e3473c)" stroke-width="1.25" fill="var(--dge-icon-red, #e3473c)" fill-opacity=".12"/><circle cx="13" cy="22" r="2.25" stroke="var(--dge-icon-ink, #202d40)" stroke-width="1.05" fill="var(--dge-icon-blue, #3574e8)"/><text x="25" y="15" fill="var(--dge-icon-red, #e3473c)" stroke="none" font-family="Georgia,serif" font-size="10" font-style="italic">r</text></g>',

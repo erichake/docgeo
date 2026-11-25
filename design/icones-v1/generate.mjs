@@ -263,7 +263,7 @@ add(
         dot(12, 12),
 );
 add(
-    "Circle (centre, direction and radius)",
+    "Circle (centre, radius and direction)",
     "Cercle · direction et rayon",
     p("M10 17V3.5M7.5 6 10 3.5 12.5 6", "guide") +
         ellipse(10, 16, 7.5, 3.7) +

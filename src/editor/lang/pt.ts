@@ -389,7 +389,7 @@ const pt: Texts = {
         family_programs: "Programas",
         tool_circle_point: "Círculo (centro e ponto)",
         tool_circle_radius: "Círculo (centro e raio)",
-        tool_circle_direction: "Círculo (centro, direção e raio)",
+        tool_circle_direction: "Círculo (centro, raio e direção)",
         tool_circle_axis: "Círculo (eixo e ponto)",
         tool_central: "Simetria central",
         tool_axial: "Simetria axial",

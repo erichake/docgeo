@@ -383,7 +383,7 @@ export default {
     family_programs: "Programs",
     tool_circle_point: "Circle (centre and point)",
     tool_circle_radius: "Circle (centre and radius)",
-    tool_circle_direction: "Circle (centre, direction and radius)",
+    tool_circle_direction: "Circle (centre, radius and direction)",
     tool_circle_axis: "Circle (axis and point)",
     tool_central: "Point reflection",
     tool_axial: "Line reflection",

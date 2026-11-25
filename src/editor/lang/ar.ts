@@ -381,7 +381,7 @@ const ar: Texts = {
         family_programs: "برامج",
         tool_circle_point: "دائرة (مركز ونقطة)",
         tool_circle_radius: "دائرة (مركز ونصف قطر)",
-        tool_circle_direction: "دائرة (مركز واتجاه ونصف قطر)",
+        tool_circle_direction: "دائرة (مركز ونصف قطر واتجاه)",
         tool_circle_axis: "دائرة (محور ونقطة)",
         tool_central: "تماثل مركزي",
         tool_axial: "تماثل محوري",

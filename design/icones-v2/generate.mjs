@@ -246,7 +246,7 @@ add(
         dot(16, 16, blue, 1.7),
 );
 add(
-    "Circle (centre, direction and radius)",
+    "Circle (centre, radius and direction)",
     arrow(13, 21, 13, 2.5, ink, 1.2, 3.5) +
         ellipse(13, 22, 10.8, 5, red, `fill="${red}" fill-opacity=".12"`) +
         dot(13, 22) +
@@ -633,7 +633,7 @@ function focus() {
 function palette() {
     const excluded = [
         "Sphere",
-        "Circle (centre, direction and radius)",
+        "Circle (centre, radius and direction)",
         "Circle (axis and point)",
     ];
     let y = 61;

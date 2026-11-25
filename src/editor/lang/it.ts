@@ -389,7 +389,7 @@ const it: Texts = {
         family_programs: "Programmi",
         tool_circle_point: "Circonferenza (centro e punto)",
         tool_circle_radius: "Circonferenza (centro e raggio)",
-        tool_circle_direction: "Circonferenza (centro, direzione e raggio)",
+        tool_circle_direction: "Circonferenza (centro, raggio e direzione)",
         tool_circle_axis: "Circonferenza (asse e punto)",
         tool_central: "Simmetria centrale",
         tool_axial: "Simmetria assiale",

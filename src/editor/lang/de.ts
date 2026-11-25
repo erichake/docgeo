@@ -395,7 +395,7 @@ const de: Texts = {
         family_programs: "Programme",
         tool_circle_point: "Kreis (Mittelpunkt und Punkt)",
         tool_circle_radius: "Kreis (Mittelpunkt und Radius)",
-        tool_circle_direction: "Kreis (Mittelpunkt, Richtung und Radius)",
+        tool_circle_direction: "Kreis (Mittelpunkt, Radius und Richtung)",
         tool_circle_axis: "Kreis (Achse und Punkt)",
         tool_central: "Punktspiegelung",
         tool_axial: "Achsenspiegelung",

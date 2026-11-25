@@ -387,7 +387,7 @@ const fr: Texts = {
         family_programs: "Programmes",
         tool_circle_point: "Cercle (centre et point)",
         tool_circle_radius: "Cercle (centre et rayon)",
-        tool_circle_direction: "Cercle (centre, direction et rayon)",
+        tool_circle_direction: "Cercle (centre, rayon et direction)",
         tool_circle_axis: "Cercle (axe et point)",
         tool_central: "Symétrie centrale",
         tool_axial: "Symétrie axiale",

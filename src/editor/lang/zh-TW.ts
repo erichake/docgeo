@@ -374,7 +374,7 @@ const zh_TW: Texts = {
         family_programs: "程式",
         tool_circle_point: "圓（圓心和點）",
         tool_circle_radius: "圓（圓心和半徑）",
-        tool_circle_direction: "圓（圓心、方向和半徑）",
+        tool_circle_direction: "圓（圓心、半徑和方向）",
         tool_circle_axis: "圓（軸和點）",
         tool_central: "中心對稱",
         tool_axial: "軸對稱",
