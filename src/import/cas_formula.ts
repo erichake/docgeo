@@ -111,6 +111,10 @@ const CALLS: Record<string, string> = {
     asin: "asin",
     acos: "acos",
     atan: "atan",
+    Si: "Si",
+    Ci: "Ci",
+    Ei: "Ei",
+    erf: "erf",
 };
 const TRIGONOMETRIC = new Set(["sin", "cos", "tan"]);
 const INVERSE = new Set(["asin", "acos", "atan"]);
@@ -512,7 +516,7 @@ const TREES = new Map<string, FormulaNode | null>();
 
 // Giac's answer as a formula of the request's variables and symbols,
 // trigonometric functions back in DGPad's degrees; null for what the
-// formulas' grammar doesn't read (`undef`, `erf(x)`…).
+// formulas' grammar doesn't read (`undef`, `Psi(x)`…).
 export function casTree(
     answer: string,
     read: Set<string>,

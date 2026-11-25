@@ -196,6 +196,16 @@
                     <code>Integral(e, v, a, b)</code> calcula o valor exato.
                 </li>
                 <li>
+                    Uma primitiva que não se escreve com as funções usuais
+                    emprega, se possível,
+                    <a href="formules.html#fonctions"
+                        ><code>Si</code>, <code>Ci</code>, <code>Ei</code> ou
+                        <code>erf</code></a
+                    >: em radianos, <code>Integral(sin(x)/x)</code> dá Si(x), e
+                    sua curva é traçada. Uma primitiva que Giac não completa,
+                    como a de <code>sqrt(1+x^4)</code>, fica indefinida.
+                </li>
+                <li>
                     Enquanto a resposta não chega, o objeto mantém seu último
                     valor. Uma resposta que o DocGeo não sabe ler deixa o objeto
                     indefinido. Uma derivada é calculada pelo DocGeo enquanto

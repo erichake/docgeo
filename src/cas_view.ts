@@ -660,7 +660,7 @@ function texOf(node: FormulaNode, shown: Shown): string {
             if (node.fn === "sqrt") return `\\sqrt{${arg}}`;
             if (node.fn === "abs") return `\\left|${arg}\\right|`;
             if (node.fn === "exp") return `e^{${arg}}`;
-            return `${FUNCTIONS[node.fn]}\\left(${arg}\\right)`;
+            return `${FUNCTIONS[node.fn] ?? name(node.fn)}\\left(${arg}\\right)`;
         }
     }
     return "?";

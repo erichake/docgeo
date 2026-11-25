@@ -197,6 +197,17 @@
                     <code>Integral(e, v, a, b)</code> computes the exact value.
                 </li>
                 <li>
+                    An antiderivative that usual functions cannot write uses
+                    <a href="formules.html#fonctions"
+                        ><code>Si</code>, <code>Ci</code>, <code>Ei</code> or
+                        <code>erf</code></a
+                    >
+                    where possible: in radians,
+                    <code>Integral(sin(x)/x)</code> gives Si(x), and its curve
+                    is drawn. An antiderivative that Giac does not complete,
+                    such as that of <code>sqrt(1+x^4)</code>, is undefined.
+                </li>
+                <li>
                     Until the answer arrives, the object keeps its last value.
                     An answer DocGeo can’t read makes the object undefined. A
                     derivative is computed by DocGeo while waiting for Giac.

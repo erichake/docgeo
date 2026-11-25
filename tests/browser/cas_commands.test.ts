@@ -175,25 +175,82 @@ describe("Computer algebra commands", () => {
         );
     });
 
+    it("give the antiderivatives that Si, Ci, Ei and erf write", async () => {
+        const c = figure();
+        c.degrees = false;
+        const text = [
+            "f(x) = 5*sin(x)/x",
+            "h(x) = Integral(f)",
+            "g(x) = Integral(cos(x)/x)",
+            "p(x) = Integral(exp(x)/x)",
+            "q(x) = Integral(exp(-x^2))",
+            "k(x) = Derivative(h)",
+            "m(x) = Si(x) + erf(x)",
+        ];
+        text.forEach((line) => type(c, line));
+        c.flush();
+        expect(lines(c)).toEqual(text);
+        await vi.waitFor(
+            () => {
+                c.flush();
+                expect(at(c, "h", 2)).toBeCloseTo(8.02706488, 8);
+                expect(at(c, "h", -2)).toBeCloseTo(-8.02706488, 8);
+                expect(at(c, "g", 3)).toBeCloseTo(0.119629786, 9);
+                expect(at(c, "p", -2)).toBeCloseTo(-0.0489005107, 9);
+                expect(at(c, "q", 0.3)).toBeCloseTo(0.291237887, 8);
+                expect(at(c, "k", 2)).toBeCloseTo((5 * Math.sin(2)) / 2, 12);
+                expect(at(c, "m", 0.3)).toBeCloseTo(
+                    0.2985040438 + 0.3286267595,
+                    9,
+                );
+            },
+            { timeout: 20000, interval: 50 },
+        );
+    });
+
+    it("read GeoGebra's special functions", () => {
+        const c = figure();
+        importGgb(
+            c,
+            `<geogebra><construction><expression label="f" exp="f(x) = sinIntegral(x) + cosIntegral(x) + expIntegral(x) + erf(x)"/><element type="function" label="f"/></construction></geogebra>`,
+        );
+        c.flush();
+        expect(at(c, "f", 1)).toBeCloseTo(
+            0.9460830704 + 0.3374039229 + 1.8951178164 + 0.8427007929,
+            9,
+        );
+    });
+
+    it("leave the names of Si, Ci, Ei and erf to the figure's functions", () => {
+        const c = figure();
+        type(c, "erf(x) = x + 1");
+        type(c, "r = erf(2)");
+        c.flush();
+        expect(c.getObj("r")!.scriptValue(false)).toBe(3);
+    });
+
     it("are undefined when Giac has no answer the formulas read", async () => {
         const c = figure();
-        type(c, "e = Integral(exp(-x^2))");
+        type(c, "e = Integral(sqrt(1+x^4))");
         type(c, "u = Factor(floor(x))");
         c.flush();
         await vi.waitFor(
             () => {
                 c.flush();
-                expect(drawn(c, "e")).toBe("e = 1/2*√π*erf(x)");
+                expect(drawn(c, "e")).toBe(
+                    "e = integrate(2/3/√(x^4+1),x)+1/3*x*√(x^4+1)",
+                );
             },
             { timeout: 20000, interval: 50 },
         );
-        expect(
-            evaluateFunction(
-                (c.getObj("u") as expression_object).formula!,
-                [1],
-                () => c.formulaView(),
-            ),
-        ).toBeNull();
+        for (const name of ["e", "u"])
+            expect(
+                evaluateFunction(
+                    (c.getObj(name) as expression_object).formula!,
+                    [1],
+                    () => c.formulaView(),
+                ),
+            ).toBeNull();
     });
 
     it("compute GeoGebra's commands and symbolic rows, a derivative being DocGeo's until Giac answers", async () => {

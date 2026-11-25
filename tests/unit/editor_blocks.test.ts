@@ -338,6 +338,12 @@ return s;`);
         expect(blocksProgram(state)).toBe("return 1;");
     });
 
+    it("reads the special functions", () => {
+        expect(roundTrip("return Si(a) + 2 * erf(c);")).toBe(
+            "return Si(a) + 2 * erf(c);",
+        );
+    });
+
     it("sets the value of expressions, as DGPad's buttons", () => {
         expect(
             roundTrip(`SET_EXP("de1", Math.floor(c * 6) + 1);

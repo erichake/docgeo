@@ -8,6 +8,7 @@ import {
     type Vec2,
     type Vec3,
 } from "../vec";
+import { SPECIAL } from "../special_functions";
 import {
     CAS_ARITY,
     casArity,
@@ -56,6 +57,7 @@ export type FormulaFn =
     | "round"
     | "exp"
     | "log"
+    | keyof typeof SPECIAL
     | "arg"
     | "perp"
     | "cross"
@@ -136,6 +138,10 @@ const FORMULA_ARITY: Record<FormulaFn, number> = {
     round: 1,
     exp: 1,
     log: 1,
+    Si: 1,
+    Ci: 1,
+    Ei: 1,
+    erf: 1,
     arg: 1,
     perp: 1,
     cross: 2,
@@ -1487,7 +1493,13 @@ class FormulaParser {
         const conic = name === "eccentricity" && args.length === 1 && args[0];
         if (conic && conic.kind === "identifier")
             return { kind: "userCall", name: conic.name, args: [] };
-        if (!(name in FORMULA_ARITY)) {
+        // Added after DGPad's, they leave their names to a figure's or a
+        // script's own functions.
+        if (
+            !(name in FORMULA_ARITY) ||
+            (name in SPECIAL &&
+                (args.length !== 1 || objects.has(name) || this.isLocal(name)))
+        ) {
             this.called.add(name);
             return { kind: "userCall", name, args };
         }
@@ -2236,6 +2248,11 @@ function evalCall(
             return realUnary(Math.exp, args[0]);
         case "log":
             return realUnary(Math.log, args[0]);
+        case "Si":
+        case "Ci":
+        case "Ei":
+        case "erf":
+            return realUnary(SPECIAL[fn], args[0]);
         // DGPad's arg, within [0, 2π).
         case "arg": {
             const [a] = args;
@@ -3369,6 +3386,7 @@ const REAL_FUNCTIONS: Partial<Record<FormulaFn, (x: number) => number>> = {
     round: Math.round,
     exp: Math.exp,
     log: Math.log,
+    ...SPECIAL,
 };
 const TRIGONOMETRIC: Partial<Record<FormulaFn, (x: number) => number>> = {
     sin: Math.sin,

@@ -1733,6 +1733,10 @@ export const FUNCTIONS: Command[] = [
         "floor",
         "ceil",
         "round",
+        "Si",
+        "Ci",
+        "Ei",
+        "erf",
     ].map((name) => formulaFunction(name, ["real"])),
     formulaFunction("atan2", ["real", "real"]),
     // The image of a point around a center, by an angle or a ratio.

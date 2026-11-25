@@ -313,6 +313,10 @@ const FUNCTIONS: Record<string, string | Expansion> = {
             ? `(exp(x(${a}))*[cos(y(${a})),sin(y(${a}))])`
             : `exp(${a})`,
     ln: "log",
+    sinIntegral: "Si",
+    cosIntegral: "Ci",
+    expIntegral: "Ei",
+    erf: "erf",
     log: ([a, b]) => (b ? `(log(${b})/log(${a}))` : `log(${a})`),
     round: ([a, n]) =>
         n ? `(round((${a})*10^(${n}))/10^(${n}))` : `round(${a})`,

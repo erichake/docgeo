@@ -173,6 +173,16 @@
                     <code>積分(e, v, a, b)</code> 計算精確值。
                 </li>
                 <li>
+                    無法用常用函數表示的原函數會盡可能用
+                    <a href="formules.html#fonctions"
+                        ><code>Si</code>、<code>Ci</code>、<code>Ei</code> 或
+                        <code>erf</code></a
+                    >
+                    表示：在弧度制下，<code>積分(sin(x)/x)</code> 給出
+                    Si(x)，並畫出其曲線。Giac 無法完整求出的原函數，例如
+                    <code>sqrt(1+x^4)</code> 的原函數，是未定義的。
+                </li>
+                <li>
                     在結果到達之前，物件保留其最後的值。DocGeo
                     無法讀取的結果使物件未定義。等待 Giac 時，導數由 DocGeo
                     自行計算。

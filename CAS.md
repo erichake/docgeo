@@ -893,7 +893,7 @@ même nom garde la priorité (règle 2 de `DGO.md`).
   réécritures (`list[` → `[`, `√x` → `sqrt(x)`), puis vérifiée nœud par
   nœud : nombres, + − × ÷ ^, fonctions de la liste ci-dessus, `ln`,
   `sign`, listes, `pi`, `e`, `i`, et seulement les variables et symboles
-  de la requête. Autre chose (`undef`, `erf`, une variable inconnue) :
+  de la requête. Autre chose (`undef`, `Psi`, une variable inconnue) :
   valeur indéfinie. L'arbre est gardé par texte de réponse et compilé une
   fois.
 - **Calcul** (`compileCas`) : la requête est reconstruite à chaque
@@ -2324,3 +2324,13 @@ donc abandonné.
   `Envelope` et `Prove` lisent les finals d'une macro par les objets de son
   corps (`locus_equation.ts`, `real` et `moves`), ce qui était hors chantier
   (décision 38).
+- **Fonctions spéciales** (2026-11-25) : `Si`, `Ci`, `Ei` et `erf`, que Giac
+  emploie dans ses primitives (`Integral(5*sin(x)/x)` = `5*Si(x)`), sont des
+  fonctions des formules (`src/special_functions.ts`), comme dans GeoGebra
+  (`sinIntegral`, `cosIntegral`, `expIntegral`, `erf`, importées) : lues dans
+  les réponses, écrites dans les requêtes, dérivées, copiées vers Maxima et
+  Mathematica, et tapées. Toujours en radians ; `Ci` est indéfinie pour
+  x < 0, comme dans GeoGebra. Une fonction de la figure du même nom passe
+  avant. Moteur +1,1 Ko. D'un argument complexe, elles restent indéfinies :
+  la primitive de `sin(x^2)` ou de `exp(x^2)` est montrée, sans courbe.
+  Une primitive que Giac n'achève pas (`√(1+x^4)`) reste « ? ».

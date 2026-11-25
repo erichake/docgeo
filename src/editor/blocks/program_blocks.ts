@@ -1366,6 +1366,11 @@ class Decompiler {
                     fields: { OP: fn.toUpperCase() },
                     inputs: { LIST: { block: this.list(args) } },
                 };
+            case "Si":
+            case "Ci":
+            case "Ei":
+            case "erf":
+                return expression(`${fn}(${this.code(a)[0]})`);
         }
         return unsupported();
     }

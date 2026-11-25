@@ -208,6 +208,8 @@ describe("Giac's answers", () => {
             "+infinity",
             "-infinity",
             "exp(1)",
+            "sqrt(pi)/2*erf(x)",
+            "5*Si(x)+Ci(dg0)-Ei(-x)",
         ])
             expect(casTree(answer, read, false), answer).not.toBeNull();
     });
@@ -215,7 +217,8 @@ describe("Giac's answers", () => {
     it("refuses what the formulas don't read", () => {
         for (const answer of [
             "undef",
-            "sqrt(pi)/2*erf(x)",
+            "erfc(x)",
+            "Si(x,1)",
             "y+1",
             "x:=2",
             "infinity",

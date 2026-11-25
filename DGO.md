@@ -536,7 +536,9 @@ qui lit une variable et que Giac ne lit pas rend la commande indéfinie.
 Les nombres sont envoyés exacts (0,1 est 1/10). La valeur est la réponse
 de Giac, relue comme une formule et évaluée avec les valeurs du moment ;
 indéfinie tant qu'elle n'est pas arrivée, ou si la grammaire des formules
-ne la lit pas (`erf`). Sans réponse de Giac (absent, pas encore arrivée,
+ne la lit pas (`Psi`). Depuis le 2026-11-25, les formules lisent `Si`, `Ci`,
+`Ei` et `erf` (une fonction de la figure du même nom passe avant) ; un
+DocGeo plus ancien les donne indéfinies. Sans réponse de Giac (absent, pas encore arrivée,
 ou partie que Giac ne lit pas), `Derivative` est la dérivée symbolique de
 DocGeo (`dgp_derivative.ts`), de même valeur. Une expression dont la
 formule est une seule commande montre la réponse de Giac plutôt que sa

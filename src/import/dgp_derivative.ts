@@ -198,6 +198,37 @@ export function derivative(
                 return binary("*", call("exp", u), du());
             case "log":
                 return binary("/", du(), u);
+            // Computed in radians.
+            case "Si":
+            case "Ci":
+                return binary(
+                    "*",
+                    binary(
+                        "/",
+                        call(
+                            fn === "Si" ? "sin" : "cos",
+                            binary("/", u, ANGLE_UNIT),
+                        ),
+                        u,
+                    ),
+                    du(),
+                );
+            case "Ei":
+                return binary("*", binary("/", call("exp", u), u), du());
+            case "erf":
+                return binary(
+                    "*",
+                    binary(
+                        "/",
+                        binary(
+                            "*",
+                            number(2),
+                            call("exp", negate(binary("^", u, number(2)))),
+                        ),
+                        call("sqrt", { kind: "constant", name: "PI" }),
+                    ),
+                    du(),
+                );
             case "floor":
             case "ceil":
             case "round":

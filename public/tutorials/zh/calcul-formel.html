@@ -173,6 +173,16 @@
                     <code>积分(e, v, a, b)</code> 计算精确值。
                 </li>
                 <li>
+                    无法用常用函数表示的原函数会尽可能用
+                    <a href="formules.html#fonctions"
+                        ><code>Si</code>、<code>Ci</code>、<code>Ei</code> 或
+                        <code>erf</code></a
+                    >
+                    表示：在弧度制下，<code>积分(sin(x)/x)</code> 给出
+                    Si(x)，并画出其曲线。Giac 无法完整求出的原函数，例如
+                    <code>sqrt(1+x^4)</code> 的原函数，是未定义的。
+                </li>
+                <li>
                     在结果到达之前，对象保留其最后的值。DocGeo
                     无法读取的结果使对象未定义。等待 Giac 时，导数由 DocGeo
                     自行计算。

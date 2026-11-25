@@ -176,6 +176,24 @@ describe("Computer algebra views", () => {
         );
     });
 
+    it("show the antiderivatives that Si and erf write", async () => {
+        const c = await figure(
+            ["f(x) = 5*sin(x)/x", "h(x) = Integral(f)"],
+            ["Integral(f)", "Integral(exp(-x^2))", "Si(1)"],
+        );
+        await vi.waitFor(
+            () => {
+                c.flush();
+                expect(shown()).toEqual([
+                    "5 \\mathrm{Si}\\left(x\\right)",
+                    "\\frac{1}{2} \\sqrt{\\pi} \\mathrm{erf}\\left(x\\right)",
+                    "\\mathrm{Si}\\left(1\\right)",
+                ]);
+            },
+            { timeout: 20000, interval: 50 },
+        );
+    });
+
     it("solve systems, take their solutions by rank, the figure's curve following", async () => {
         // The parabola through A, B and C, as GeoGebra's CAS view finds it.
         const c = await figure(

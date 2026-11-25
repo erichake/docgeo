@@ -19,6 +19,15 @@ const FUNCTIONS: Record<string, string> = {
     asin: "ArcSin",
     acos: "ArcCos",
     atan: "ArcTan",
+    Si: "SinIntegral",
+    Ci: "CosIntegral",
+    Ei: "ExpIntegralEi",
+    erf: "Erf",
+};
+const MAXIMA: Record<string, string> = {
+    Si: "expintegral_si",
+    Ci: "expintegral_ci",
+    Ei: "expintegral_ei",
 };
 const PRECEDENCE: Record<string, number> = {
     "==": 0,
@@ -120,7 +129,7 @@ export function casText(
             case "call":
                 return [
                     call(
-                        m ? (FUNCTIONS[node.fn] ?? node.fn) : node.fn,
+                        (m ? FUNCTIONS : MAXIMA)[node.fn] ?? node.fn,
                         all(node.args),
                     ),
                     ATOM,

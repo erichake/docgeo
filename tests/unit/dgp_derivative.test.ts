@@ -37,6 +37,11 @@ describe("DGP derivative", () => {
         ],
         ["asin(t/4)+acos(t/4)+atan(t)", 1 / 5],
         ["abs(1-t)+floor(t)+(t>1)", 1],
+        [
+            "Si(t)+Ci(t)+Ei(t)+erf(t)",
+            (Math.sin(2) + Math.cos(2) + Math.exp(2)) / 2 +
+                (2 * Math.exp(-4)) / Math.sqrt(Math.PI),
+        ],
         ["t^t", 4 * (Math.log(2) + 1)],
         ["t<1 ? t : -t^2", -4],
     ])("derives %s", (source, expected) => {
