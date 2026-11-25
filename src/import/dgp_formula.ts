@@ -780,6 +780,13 @@ export function withVariables<T>(names: Iterable<string>, read: () => T): T {
     }
 }
 
+// Reads later as it would now.
+export function readingLater<A, T>(read: (value: A) => T): (value: A) => T {
+    const [names, variables] = [objects, repeated];
+    return (value) =>
+        withObjects(names, () => withVariables(variables, () => read(value)));
+}
+
 class FormulaParser {
     private readonly lexer: FormulaLexer;
     private current: Token;

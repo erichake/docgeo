@@ -397,3 +397,27 @@ un locuteur.
 
 Suite complète à la fin du chantier : navigateur 1664 sur 1664, unitaires 310 sur 310,
 `tsc`.
+
+**Compléments à l'étape 6 — 2026-11-25.** Précision de l'utilisateur : par
+« macros dans les séquences », il entendait surtout les transformations
+(outils et macros point → point), pour le disque de Poincaré et des pavages.
+- **Point écrit dans la ligne, ou élément de liste, à transformer** :
+  accepté par les outils, dans une suite ou non (`Rotation(A, (1, 1), 30°)`,
+  `Inversion(g, Élément(L, n))`), et par les macros point → point dans une
+  suite (`Moitié(A, (n, 1))`).
+- **Terme non défini** d'une suite de cercles : plus d'erreur, rien n'est
+  dessiné.
+- **Inversion d'une droite ou d'un cercle** : chaque terme est droit ou non
+  selon qu'il passe par le centre, y compris au glissement, à toute
+  profondeur (inverse d'un inverse, rotation d'un inverse) et dans le corps
+  d'une macro. La suite relit sa définition, une fois par combinaison
+  d'inverses droits ou non rencontrée (`form` de `sequence_object.ts`). Un
+  terme que cette forme ne permet pas (centre d'une droite) est non défini.
+- **Tests** : `sequences` (2 de plus), qui échouent sans les corrections.
+
+Restent, à concevoir avec l'auteur : l'image d'un objet (autre qu'un point)
+par une macro point → point dans une suite ; l'image d'une suite entière, ou
+d'un élément d'une suite de cercles, de segments ou d'arcs, par une
+transformation. Hors suite, la forme de l'inverse d'une droite reste celle
+de sa création. Poids : moteur 405 337 → 406 405 octets (+1,1 Ko) ; éditeur
+inchangé.

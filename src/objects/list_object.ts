@@ -76,6 +76,8 @@ export class list_object extends construction_object {
     // Its points', as a point's (see POINT_SHAPES).
     shape = "circle";
     items: (FormulaValue | null)[][] = [];
+    // Theirs, in a Sequence whose items differ.
+    protected natures: ListNature[] = [];
     screenItems: (Vec2 | null)[][] = [];
     private path!: DOMElement;
     texts: DOMElement[] = [];
@@ -197,15 +199,16 @@ export class list_object extends construction_object {
     }
 
     project(): void {
-        this.screenItems = this.items.map((values) =>
-            this.nature === "circle"
+        this.screenItems = this.items.map((values, rank) => {
+            const nature = this.natures[rank] ?? this.nature;
+            return nature === "circle"
                 ? this.circleScreen(values)
-                : this.nature === "conic"
+                : nature === "conic"
                   ? this.conicScreen(values)
                   : values.map((value, index) => {
                         // The "label" nature's second formula is a value to format
                         // as text, not a position.
-                        if (this.nature === "label" && index > 0) return null;
+                        if (nature === "label" && index > 0) return null;
                         if (value === null || typeof value === "number")
                             return null;
                         const screen = this.C.pt3D([
@@ -216,8 +219,8 @@ export class list_object extends construction_object {
                         return screen.every((v) => Math.abs(v) < MAX_SCREEN)
                             ? screen
                             : null;
-                    }),
-        );
+                    });
+        });
     }
 
     // The circle's center on the screen, and its images of two orthogonal
@@ -228,9 +231,10 @@ export class list_object extends construction_object {
         radius,
         axis,
     ]: (FormulaValue | null)[]): (Vec2 | null)[] {
-        const r = radius === null ? null : realPart(radius);
-        if (!center || typeof center === "number" || r === null || r < 0)
+        if (!center || typeof center === "number" || radius === null)
             return [null];
+        const r = realPart(radius);
+        if (r === null || r < 0) return [null];
         const normal =
             axis && typeof axis !== "number"
                 ? vNormalize([axis[0], axis[1], axis[2] ?? 0] as Vec3)
@@ -377,8 +381,9 @@ export class list_object extends construction_object {
                 .map((run) => `M${run}Z`)
                 .join("");
         return this.screenItems
-            .map((points) => {
-                if (this.nature === "point") {
+            .map((points, rank) => {
+                const nature = this.natures[rank] ?? this.nature;
+                if (nature === "point") {
                     const p = points[0];
                     if (!p) return "";
                     const [x, y] = p;
@@ -392,8 +397,8 @@ export class list_object extends construction_object {
                     }
                     return `M${x - r} ${y} a${r},${r} 0 1,0 ${2 * r},0 a${r},${r} 0 1,0 ${-2 * r},0`;
                 }
-                if (this.nature === "circle") return ellipsePath(points);
-                if (this.nature === "conic")
+                if (nature === "circle") return ellipsePath(points);
+                if (nature === "conic")
                     return points[0]
                         ? ellipsePath(points)
                         : points
@@ -404,7 +409,7 @@ export class list_object extends construction_object {
                                       : "",
                               )
                               .join("");
-                if (this.nature === "arc") {
+                if (nature === "arc") {
                     const [start, ...curve] = points;
                     if (!points.length || !points.every(Boolean)) return "";
                     const center = curve.length % 3 ? curve.pop() : null;
@@ -412,12 +417,12 @@ export class list_object extends construction_object {
                 }
                 const [p1, p2] = points;
                 if (!p1 || !p2) return "";
-                if (this.nature === "segment")
+                if (nature === "segment")
                     return `M${p1[0]} ${p1[1]} L${p2[0]} ${p2[1]}`;
                 const extended = this.extendLine(p1, p2);
                 if (!extended) return "";
                 const [e1, e2] =
-                    this.nature === "ray" ? [p1, extended[1]] : extended;
+                    nature === "ray" ? [p1, extended[1]] : extended;
                 return `M${e1[0]} ${e1[1]} L${e2[0]} ${e2[1]}`;
             })
             .join(" ");

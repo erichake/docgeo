@@ -961,6 +961,8 @@ alignement]]` police, `[30, url, l, h, zoom, opacité, u]` image (largeur
     demi-droite, un cercle, un arc, un secteur, une conique ou un polygone.
     Au plus 10 000 tours. À chaque tour, une intersection suivie reprend la
     branche enregistrée, sans mémoire des tours précédents.
+    Depuis le 2026-11-25, l'inverse (`Inv`) d'une droite ou d'un cercle y
+    est droit ou non selon le tour, quoi qu'en dise la marque enregistrée.
 23. `min` et `max` : nombre, `null` (bord de la fenêtre) ou formule d'autres
     objets, comme `a*c/d`.
 24. Programme « onchange » de DGPad (`BLK`) : quand la valeur de

@@ -222,8 +222,8 @@ export function accepts(arg: Arg, param: Param): boolean {
                   ? arg.nested
                       ? "lists"
                       : "points"
-                  : param === "shift"
-                    ? "shift"
+                  : ["shift", "transformable", "invertible"].includes(param)
+                    ? param
                     : "point")
             : ["any", "traced", "readable"].includes(param))
     )

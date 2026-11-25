@@ -15,6 +15,7 @@ import {
     type FormulaNode,
     type Program,
     withObjects,
+    readingLater,
     withVariables,
     type ScriptValue,
 } from "./import/dgp_formula";
@@ -119,6 +120,8 @@ import {
     SEQUENCE_VARIABLE,
     sequence_variable,
     sequenceShape,
+    type RepeatedInversion,
+    type RepeatedItem,
 } from "./objects/sequence_object";
 import { createMidpoint } from "./objects/midpoint_object";
 import { createParallel } from "./objects/parallel_line_object";
@@ -1470,7 +1473,12 @@ export interface Scope {
     offset: Vec2;
     // Those of the Sequence repeating the object being read.
     variables?: Map<string, sequence_variable>;
+    inverted?: Inverted;
 }
+
+// Whether the inverse of a line or a circle is straight in what a Sequence
+// repeats, where its entry says it is or not.
+type Inverted = (inversion: RepeatedInversion) => boolean;
 
 // What reads entries after `objects`, which their indices go on from.
 function entryReader(
@@ -1530,8 +1538,12 @@ function entryReader(
         formula,
         pointFormula,
         vec3,
-        repeating: (variables) =>
-            entryReader({ ...scope, variables }, objects)(name),
+        // Read again later, its macros being those of now.
+        repeating: (variables, inverted) =>
+            entryReader(
+                { ...scope, macros: [...scope.macros], variables, inverted },
+                objects,
+            )(name),
     });
     const points = (values: Json, count: number): point_object[] =>
         list(values, count).map((value) => at(value, point_object));
@@ -1659,7 +1671,10 @@ interface Reader extends Scope {
     pointFormula(value: Json): [Program, Map<string, construction_object>];
     vec3: boolean;
     // What reads the object a Sequence of these variables repeats.
-    repeating(variables: Map<string, sequence_variable>): Reader;
+    repeating(
+        variables: Map<string, sequence_variable>,
+        inverted: Inverted,
+    ): Reader;
 }
 
 // What builds an application's body: its objects stay out of the figure.
@@ -2200,7 +2215,7 @@ function application(
     rank: number,
     initials: (construction_object | string)[],
 ): macro_object {
-    const { c, root, macros, images } = reader;
+    const { c, root, macros, images, inverted } = reader;
     const macro = macros[index];
     const method = macro.methods[rank];
     const objects: construction_object[] = [];
@@ -2231,6 +2246,7 @@ function application(
             macros: macros.slice(0, index),
             images,
             offset: [0, 0],
+            inverted,
         },
         local,
         method.body,
@@ -2251,6 +2267,12 @@ function application(
         ),
     );
 }
+
+// What a Sequence of inverses whose first one is straight is drawn as.
+const CURVED: Partial<Record<ListNature, ListNature>> = {
+    line: "circle",
+    segment: "arc",
+};
 
 const BUILDERS: Record<string, Builder> = {
     Pt: (parameters, { c, name }) =>
@@ -2451,22 +2473,26 @@ const BUILDERS: Record<string, Builder> = {
     Secs: threePoints((c, name, p, q, r) =>
         createArc3pts(c, name, p, q, r, true, true),
     ),
-    Inv: (parameters, { c, name, at }) => {
-        const [index, object, straight] = list(parameters, 2, 3);
+    Inv: (parameters, { c, name, at, inverted }) => {
+        const [index, object, mark] = list(parameters, 2, 3);
         const circle = at(index, primitive_circle_object);
         const source = at(object, point_object, ...TRANSFORMABLE);
         check(
             source instanceof point_object
-                ? straight === undefined
-                : invertible(source) &&
-                      (straight === undefined || straight === 1),
+                ? mark === undefined
+                : invertible(source) && (mark === undefined || mark === 1),
         );
+        const straight = mark === 1;
         return createInversion(
             c,
             name,
             circle,
             source as point_object | transformable,
-            straight === 1,
+            inverted &&
+                (source instanceof primitive_line_object ||
+                    source instanceof primitive_circle_object)
+                ? inverted({ circle, source, straight })
+                : straight,
         );
     },
     TC: (parameters, { c, name, points }) => {
@@ -2971,21 +2997,34 @@ const BUILDERS: Record<string, Builder> = {
                     embed(new sequence_variable(reader.c, variable)),
                 ]),
             );
-            const item = withVariables(variables, () =>
-                reader.repeating(own).at(formulas[0], construction_object),
+            const build = withVariables(variables, () =>
+                readingLater((turned: number[]): RepeatedItem => {
+                    const inversions: RepeatedInversion[] = [];
+                    const item = reader
+                        .repeating(own, (inversion) => {
+                            const turns = turned.includes(inversions.length);
+                            const straight = inversion.straight !== turns;
+                            inversions.push({ ...inversion, straight });
+                            return straight;
+                        })
+                        .at(formulas[0], construction_object);
+                    const drawn = repeated(item, reader.vec3);
+                    check(drawn !== null && item.embedded === true);
+                    const [nature, read] = drawn;
+                    return { item, nature, read, inversions };
+                }),
             );
-            const drawn = repeated(item, reader.vec3);
-            check(drawn !== null && item.embedded === true);
+            const first = build([]);
             return createSequence(
                 reader.c,
                 reader.name,
-                drawn![0],
+                (first.inversions.length && CURVED[first.nature]) ||
+                    first.nature,
                 parsed,
                 [],
                 refs,
                 reader.vec3,
-                item,
-                own,
+                { first, build, variables: own },
             );
         }
         return createSequence(

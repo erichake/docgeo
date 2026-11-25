@@ -65,13 +65,41 @@ const MEET = {
     ],
 };
 
+// The middle of two points, and the inverse of a line, through the center or
+// not.
+const MIDDLE = {
+    n: "Moitié",
+    f: ["M"],
+    m: [
+        {
+            i: [["point"], ["point"]],
+            b: [["Mid", "M", [0, 1]]],
+            f: [2],
+        },
+    ],
+};
+const INVERTED = {
+    n: "Inverse",
+    f: ["c"],
+    m: [
+        {
+            i: [["point"], ["circle"], ["point"], ["point"]],
+            b: [
+                ["Line", "d", [3, 4]],
+                ["Inv", "c", [2, 5]],
+            ],
+            f: [6],
+        },
+    ],
+};
+
 function scene(space: boolean, ...sources: string[]) {
     const c = createConstruction([800, 600]);
     readDgo(c, {
         dgo: 1,
         v: { ...VIEW, ...(space && { "3d": 1 }) },
         o: [],
-        mac: [CIRCUM, ALONG, MEET],
+        mac: [CIRCUM, ALONG, MEET, MIDDLE, INVERTED],
     });
     sources.forEach((source) => type(c, source));
     c.flush();
@@ -276,6 +304,134 @@ describe("Sequences of objects", () => {
         expect(JSON.stringify(items(c, "f"))).toBe(before);
         expect(JSON.stringify(await describeDgo(c))).toBe(saved);
         expect(JSON.stringify(items(await reopened(c), "f"))).toBe(before);
+    });
+
+    it("map points written in the line, and a list's items", async () => {
+        const text = [
+            "A = (0, 0)",
+            "B = (4, 0)",
+            "g = Circle(A, 2)",
+            "L = {(1, 0), (2, 0), (4, 0)}",
+            "d = Line(A, B)",
+            "P = Rotation(A, (1, 0), 90°)",
+            "r = Sequence(Rotation(A, (n, 0), 90°), n, 1, 2)",
+            "h = Sequence(Dilation(A, (n, 1), 2), n, 1, 2)",
+            "s = Sequence(Reflect(B, (n, 1)), n, 1, 2)",
+            "q = Sequence(Reflect(d, (n, 1)), n, 1, 2)",
+            "t = Sequence(Translation([1, n], (n, 1)), n, 1, 2)",
+            "i = Sequence(Inversion(g, Element(L, n)), n, 1, 3)",
+            "m = Sequence(Moitié(A, (n, 1)), n, 1, 2)",
+            "w = Sequence(Moitié(A, Moitié(A, Element(L, n))), n, 1, 2)",
+        ];
+        const c = scene(false, ...text);
+        expect(lines(c)).toEqual(text);
+        expectClose((c.getObj("P") as point_object).coords, [0, 1, 0]);
+        const ends = (name: string) =>
+            items(c, name).map(([point]) =>
+                [...point].map((v) => Math.round(v * 1e9) / 1e9 || 0),
+            );
+        expect(ends("r")).toEqual([
+            [0, 1],
+            [0, 2],
+        ]);
+        expect(ends("h")).toEqual([
+            [2, 2],
+            [4, 2],
+        ]);
+        expect(ends("s")).toEqual([
+            [7, -1],
+            [6, -1],
+        ]);
+        expect(ends("q")).toEqual([
+            [1, -1],
+            [2, -1],
+        ]);
+        expect(ends("t")).toEqual([
+            [2, 2],
+            [3, 3],
+        ]);
+        expect(ends("i")).toEqual([
+            [4, 0],
+            [2, 0],
+            [1, 0],
+        ]);
+        expect(ends("m")).toEqual([
+            [0.5, 0.5],
+            [1, 0.5],
+        ]);
+        expect(ends("w")).toEqual([
+            [0.25, 0],
+            [0.5, 0],
+        ]);
+        const other = await reopened(c);
+        expect(lines(other)).toEqual(text);
+        expect(items(other, "w")).toEqual(items(c, "w"));
+    });
+
+    it("draw each inverse straight or not, through the center or not", async () => {
+        const text = [
+            "A = (0, 0)",
+            "B = (0.5, 1)",
+            "g = Circle(A, 2)",
+            "c = Sequence(Inversion(g, Line((n, 1), (n, 2))), n, -1, 1)",
+            "d = Sequence(Inversion(g, Line((n, 1), (n, 2))), n, 0, 1)",
+            "k = Sequence(Inversion(g, Circle((n, 0), 1)), n, 1, 2)",
+            "s = Sequence(Inversion(g, Segment((n, 1), (n, 2))), n, 0, 1)",
+            "a = Sequence(Inversion(g, Segment((n, 1), (n, 2))), n, 1, 0, -1)",
+            "i = Sequence(Inversion(g, Inversion(g, Line((n, 1), (n, 2)))), n, 0, 1)",
+            "r = Sequence(Rotation(A, Inversion(g, Line((n, 1), (n, 2))), 90°), n, 0, 1)",
+            "m = Sequence(Inverse(A, g, (n, 1), (n, 2)), n, 0, 1)",
+            "o = Sequence(Circle(Center(Inversion(g, Circle((n, 0), 1))), 1), n, 0, 2)",
+            "v = Sequence(Circle(Inversion(g, (n, 0)), B), n, 0, 1)",
+        ];
+        const c = scene(false, ...text);
+        expect(lines(c)).toEqual(text);
+        const radii = (name: string) =>
+            items(c, name).map((item) => {
+                const r = item[1] as unknown;
+                return typeof r === "number" ? Math.round(r * 1e9) / 1e9 : r;
+            });
+        const line = expect.any(Array);
+        expect(radii("c")).toEqual([2, line, 2]);
+        expect(items(c, "c")[1].map(([x]) => x)).toEqual([0, 0]);
+        expect(radii("d")).toEqual([line, 2]);
+        expect(list(c, "d").nature).toBe("circle");
+        expect(radii("k")).toEqual([line, 1.333333333]);
+        expect(
+            items(c, "k")[0].map(([x]) => Math.round(x * 1e9) / 1e9),
+        ).toEqual([2, 2]);
+        expect(items(c, "s").map(({ length }) => length > 3)).toEqual([
+            false,
+            true,
+        ]);
+        expect(items(c, "a").map(({ length }) => length > 3)).toEqual([
+            true,
+            false,
+        ]);
+        expect(radii("i")).toEqual([line, line]);
+        items(c, "i").forEach((points, n) =>
+            points.forEach(([x]) => expect(x).toBeCloseTo(n, 9)),
+        );
+        expect(radii("r")).toEqual([line, 2]);
+        expect(radii("m")).toEqual([line, 2]);
+        // No center for a line.
+        expect(radii("o")).toEqual([1, undefined, 1]);
+        expect(radii("v")[0]).toBeUndefined();
+        for (const name of ["c", "d", "k", "s", "a", "i", "r", "m"]) {
+            expect(path(c, name), name).not.toMatch(/NaN|undefined/);
+            expect(path(c, name).split("M"), name).toHaveLength(
+                items(c, name).length + 1,
+            );
+        }
+        const other = await reopened(c);
+        expect(lines(other)).toEqual(text);
+        expect(await describeDgo(other)).toEqual(await describeDgo(c));
+        for (const name of ["c", "k", "i", "m"])
+            expect(path(other, name), name).toBe(path(c, name));
+        // A drag may make another one straight.
+        move(c, "A", [1, 0, 0]);
+        expect(radii("c")[2]).toEqual(line);
+        expect(radii("c")[1]).toBe(2);
     });
 
     it("are in space too", () => {

@@ -13,7 +13,11 @@ import {
 } from "../import/dgp_formula";
 import { angle_object } from "./angle_object";
 import { conic_arc_object } from "./conic_arc_object";
-import type { construction_object, DgoContext } from "./construction_object";
+import {
+    construction_object,
+    embed,
+    type DgoContext,
+} from "./construction_object";
 import { expression_object } from "./expression_object";
 import { intersection_object } from "./intersection_object";
 import { list_object, MAX_LIST_COUNT, type ListNature } from "./list_object";
@@ -25,6 +29,7 @@ import { primitive_circle_object } from "./primitive_circle_object";
 import { primitive_line_object } from "./primitive_line_object";
 import { primitive_quadric_object } from "./primitive_quadric_object";
 import { segment_object } from "./segment_object";
+import { straightImage } from "./transformed_object";
 import { vAdd } from "../vec";
 
 export const SEQUENCE_VARIABLE = new RegExp(
@@ -65,6 +70,37 @@ export class sequence_variable extends expression_object {
     dgo(): [string, unknown] {
         return ["var", this.name];
     }
+}
+
+// The inverse of a line or a circle, built as a line or not.
+export interface RepeatedInversion {
+    circle: primitive_circle_object;
+    source: primitive_line_object | primitive_circle_object;
+    straight: boolean;
+}
+
+// An object a Sequence repeats, out of the figure (see embedded), reading
+// the variables of its loops, with the inverses it is built from, each
+// after those it depends on.
+export interface RepeatedItem {
+    item: construction_object;
+    nature: ListNature;
+    read: () => unknown[][];
+    inversions: RepeatedInversion[];
+}
+
+// What it repeats, as saved, and what builds it with the inverses of these
+// ranks straight if they were not, and conversely.
+export interface Repetition {
+    first: RepeatedItem;
+    build: (turned: number[]) => RepeatedItem;
+    variables: Map<string, sequence_variable>;
+}
+
+// One of its forms, with what computes it.
+interface Form extends RepeatedItem {
+    embeds: construction_object[];
+    found: intersection_object[];
 }
 
 // The nature of a Sequence that repeats the object, and its items, the
@@ -131,12 +167,10 @@ const NO_COUNT = parseFormula("0");
 // undefined point.
 export class sequence_object extends list_object {
     loops: SequenceLoop[];
-    // The object it repeats, if not formulas, out of the figure (see
-    // embedded), reading the variables of its loops.
+    // The object it repeats, if not formulas.
     readonly item: construction_object | null;
-    private variables: Map<string, sequence_variable>;
-    private read: (() => unknown[][]) | null;
-    private found: intersection_object[];
+    // By the ranks of the inverses turned, null when it can't be so built.
+    private forms = new Map<string, Form | null>();
     // Read by name, its points, in lists for nested Sequences.
     private values: ScriptValue[] = [];
 
@@ -148,17 +182,19 @@ export class sequence_object extends list_object {
         formulas: FormulaNode[],
         refs: Map<string, construction_object>,
         vec3 = false,
-        item: construction_object | null = null,
-        variables = new Map<string, sequence_variable>(),
+        private repetition: Repetition | null = null,
     ) {
         super(c, name, nature, NO_COUNT, formulas, refs, vec3);
         this.loops = loops;
-        this.item = item;
-        this.variables = variables;
-        this.read = item && repeated(item, vec3)![1];
-        if (item) this.addParents(item);
+        this.item = repetition?.first.item ?? null;
+        if (this.item) this.addParents(this.item);
         const embeds = this.embeds ?? [];
-        this.found = intersections(embeds);
+        if (repetition)
+            this.forms.set("", {
+                ...repetition.first,
+                embeds,
+                found: intersections(embeds),
+            });
         this.readsView ||= embeds.some(({ readsView }) => readsView);
         this.readsView ||= loops.some(({ from, to, step }) =>
             [from, to, step ?? NO_COUNT].some(usesView),
@@ -185,15 +221,50 @@ export class sequence_object extends list_object {
         ];
     }
 
+    private form(turned: number[]): Form | null {
+        const key = turned.join();
+        let form = this.forms.get(key);
+        if (form === undefined) {
+            // What it computes needs a line, or a circle.
+            try {
+                const built = this.repetition!.build(turned);
+                const holder = new construction_object(this.C, null, "list");
+                holder.addParents(built.item);
+                const embeds = embed(holder).embeds!;
+                form = { ...built, embeds, found: intersections(embeds) };
+            } catch {
+                form = null;
+            }
+            this.forms.set(key, form);
+        }
+        return form;
+    }
+
     // Its items for the values its variables have, each intersection taken
-    // as at first, whatever it was for the previous ones.
-    private repeat(): (FormulaValue | null)[][] {
-        this.C.OBJS.frame++;
-        this.found.forEach((point) => (point.defined = false));
-        this.embeds!.forEach((object) => object.computeGeometry());
-        return this.item!.defined
-            ? (this.read!() as (FormulaValue | null)[][])
-            : [[null]];
+    // as at first, whatever it was for the previous ones, each inverse
+    // straight or not as it is now.
+    private repeat(): [(FormulaValue | null)[][], ListNature] {
+        const turned: number[] = [];
+        for (;;) {
+            const form = this.form(turned);
+            if (!form) break;
+            this.C.OBJS.frame++;
+            form.found.forEach((point) => (point.defined = false));
+            form.embeds.forEach((object) => object.computeGeometry());
+            const rank = form.inversions.findIndex(
+                ({ circle, source, straight }) =>
+                    circle.defined &&
+                    source.defined &&
+                    straightImage(circle, source) !== straight,
+            );
+            if (rank >= 0) {
+                turned.push(rank);
+                continue;
+            }
+            if (!form.item.defined) break;
+            return [form.read() as (FormulaValue | null)[][], form.nature];
+        }
+        return [[[null]], this.nature];
     }
 
     computeGeometry(): void {
@@ -207,6 +278,7 @@ export class sequence_object extends list_object {
         const real = (formula: FormulaNode) =>
             realPart(evaluateFormula(formula, env));
         const items: (FormulaValue | null)[][] = [];
+        const natures: ListNature[] = [];
         // Every loop's turns, which an empty inner loop doesn't add to the
         // items.
         let turns = 0;
@@ -221,15 +293,16 @@ export class sequence_object extends list_object {
             for (let n = 0; n < count && turns < most; n++) {
                 turns++;
                 bound.set(variable, a + n * s);
-                const read = this.variables.get(variable);
+                const read = this.repetition?.variables.get(variable);
                 if (read) read.value = a + n * s;
                 if (depth + 1 < this.loops.length) {
                     values.push(run(depth + 1));
                     continue;
                 }
                 if (this.item) {
-                    const repeated = this.repeat();
+                    const [repeated, nature] = this.repeat();
                     items.push(...repeated);
+                    natures.push(...repeated.map(() => nature));
                     values.push(repeated[0][0] ?? NaN);
                     continue;
                 }
@@ -244,8 +317,11 @@ export class sequence_object extends list_object {
             return values;
         };
         this.values = run(0);
-        this.found.forEach((point) => (point.branch = null));
+        this.forms.forEach((form) =>
+            form?.found.forEach((point) => (point.branch = null)),
+        );
         this.items = items;
+        this.natures = natures;
         this.count = items.length;
         this.defined = this.count > 0;
     }
@@ -263,8 +339,7 @@ export function createSequence(
     formulas: FormulaNode[],
     refs: Map<string, construction_object>,
     vec3 = false,
-    item: construction_object | null = null,
-    variables?: Map<string, sequence_variable>,
+    repetition: Repetition | null = null,
 ): sequence_object {
     return c.add(
         new sequence_object(
@@ -275,8 +350,7 @@ export function createSequence(
             formulas,
             refs,
             vec3,
-            item,
-            variables,
+            repetition,
         ),
     );
 }
