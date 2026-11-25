@@ -583,7 +583,12 @@ const STYLE: Record<string, Property> = {
         "circle",
         (value) => POINT_SHAPES.includes(value as string),
     ),
-    pb: field(point_object, "border", 1, isNumber),
+    pb: field<point_object | list_object>(
+        [point_object, list_object],
+        "border",
+        (tag) => (LOOKS[tag] === LIST ? 0 : 1),
+        isNumber,
+    ),
     ho: flag(point_object, "hollow"),
     np: field(point_object, "namePosition", 0, isNumber),
     no: field(

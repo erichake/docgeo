@@ -2804,6 +2804,12 @@ export function add(
     return object;
 }
 
+// A list of points, drawn as points.
+export const isDots = (object: construction_object): object is list_object =>
+    object instanceof list_object &&
+    object.nature === "point" &&
+    !(object instanceof expression_list_object);
+
 // A point on the support, where `at` is.
 export function addPointOn(
     c: construction,

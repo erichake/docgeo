@@ -75,6 +75,7 @@ export class list_object extends construction_object {
     count = 0;
     // Its points', as a point's (see POINT_SHAPES).
     shape = "circle";
+    border = 0;
     items: (FormulaValue | null)[][] = [];
     // Theirs, in a Sequence whose items differ.
     protected natures: ListNature[] = [];
@@ -506,7 +507,7 @@ export class list_object extends construction_object {
             .stl("pointer-events", "none")
             .stl(
                 t.nature === "point"
-                    ? `fill:${t.fill_color};stroke:${t.shape === "cross" ? t.stroke_color : "none"};stroke-width:2`
+                    ? `fill:${t.fill_color};stroke:${t.border || t.shape === "cross" ? t.stroke_color : "none"};stroke-width:${(t.shape === "cross" && 2 * t.border) || t.border || 2}`
                     : `fill:${["segment", "line", "ray"].includes(t.nature) ? "none" : t.fill_color};fill-opacity:${t.opacity ?? 0};stroke:${t.stroke_color};stroke-width:${t.size}`,
             );
         return dom.add(t.path);

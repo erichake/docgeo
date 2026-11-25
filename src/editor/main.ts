@@ -132,6 +132,7 @@ import {
     turtleStart,
     type Spec,
     type Studio,
+    isDots,
 } from "./figure";
 import { conicStandIns } from "./conic_preview";
 import {
@@ -2143,6 +2144,15 @@ function visibilityToggle(objects: construction_object[]): DOMElement {
         .cls("dge-dot")
         .att("type", "button")
         .stl("--dge-color", first.stroke_color);
+    if (isDots(first))
+        dot.att("data-shape", first.shape)
+            .stl("--dge-fill", first.fill_color)
+            .stl(
+                "--dge-color",
+                first.border || first.shape === "cross"
+                    ? first.stroke_color
+                    : first.fill_color,
+            );
     if (first instanceof point_object)
         dot.att("data-shape", first.shape).stl(
             "--dge-fill",

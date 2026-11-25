@@ -19,6 +19,7 @@ import { propertiesPanel } from "../../src/editor/properties";
 import { parseLine } from "../../src/editor/text";
 import { isCommand } from "../../src/editor/catalog";
 import type { expression_object } from "../../src/objects/expression_object";
+import type { list_object } from "../../src/objects/list_object";
 import type { point_object } from "../../src/objects/point_object";
 import type { point_on_object } from "../../src/objects/point_on_object";
 import type { polygon_object } from "../../src/objects/polygon_object";
@@ -189,6 +190,41 @@ describe("Object properties", () => {
         expect(c.getObj("A")!.strokeOpacity).toBeCloseTo(0.7, 1);
         target.dispose();
         properties.panel.dispose();
+    });
+
+    it("gives a list of points the settings of a point", async () => {
+        const { c, properties, change, field } = setup();
+        add(c, resolve(c, parseLine("L = {(1, 1), (2, 1)}", isCommand)));
+        c.flush();
+        const list = c.getObj("L") as list_object;
+        const drawn = () => list.dom.dom().innerHTML;
+        properties.select(list);
+        expect(drawn()).toContain("stroke: none");
+        // Filled with their color, unless filled apart.
+        change("color", "#cc2244");
+        expect(field("fill_color").value).toBe("#cc2244");
+        expect(drawn()).toContain("fill: rgb(204, 34, 68)");
+        change("fill_color", "#00ff00");
+        change("color", "#0000ff");
+        change("point_border", "3");
+        change("point_size", "9");
+        change("point_shape", "rect");
+        expect(drawn()).toContain("fill: rgb(0, 255, 0)");
+        expect(drawn()).toContain("stroke: rgb(0, 0, 255)");
+        expect(drawn()).toContain("stroke-width: 3");
+        for (const key of ["thickness", "dashed", "fill_opacity"] as const)
+            expect(
+                properties.panel.find(`[aria-label="${message(key)}"]`),
+            ).toBeNull();
+        const restored = createConstruction([800, 600]);
+        readDgo(restored, await describeDgo(c));
+        expect(restored.getObj("L")).toMatchObject({
+            stroke_color: "#0000ff",
+            fill_color: "#00ff00",
+            border: 3,
+            size: 9,
+            shape: "rect",
+        });
     });
 
     it("renders point styles, preserves one trace and saves the settings", async () => {

@@ -1444,7 +1444,7 @@ de la couleur de son objet la suit. Sans `rgb`, la couleur est celle de `c`.
 | `p`  | tous                     | précision (lieu : nombre d'échantillons)                                                   | -1 (`Loc`, `LocE` : 1000, `Html` : 4) |
 | `l`  | tous                     | calque (entier, sous les `Html`)                                                           | 0                                 |
 | `sp` | points, listes de points | `circle`, `cross`, `diamond`, `rect`                                                       | `circle`                          |
-| `pb` | points                   | épaisseur du contour                                                                       | 1                                 |
+| `pb` | points, listes de points | épaisseur du contour (listes : depuis le 2026-11-25)                                       | 1 (listes : 0, sans contour)      |
 | `ho` | points                   | creux : sans remplissage                                                                   | 0                                 |
 | `np` | points                   | direction du nom (radians)                                                                 | 0                                 |
 | `nd` | points                   | distance du nom (pixels)                                                                   | `null` (deux fois la taille)      |

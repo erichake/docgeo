@@ -25,6 +25,7 @@ import { blocksView, isTurtle, releaseBlocks } from "./blocks/view";
 import { accepts } from "./catalog";
 import {
     createdColors,
+    isDots,
     definitionSource,
     figureGlobals,
     figureTurtles,
@@ -86,8 +87,7 @@ const measured = (object: construction_object): boolean =>
     object instanceof angle_object ||
     object instanceof fixed_angle_object ||
     object instanceof polygon_object ||
-    (object instanceof list_object &&
-        !(object instanceof expression_list_object));
+    (object instanceof list_object && object.nature === "label");
 
 // Whose definition is its value, formula, HTML or program rather than its
 // line: a slider's is its command.
@@ -543,7 +543,7 @@ export function propertiesPanel(options: {
     }
 
     // Its button, after the field so that the label opens the field, brings
-    // each object back to its `initial` color.
+    // each object back to its `initial` color. Gives what shows it again.
     function color<T extends construction_object>(
         box: DOMElement,
         key: MessageKey,
@@ -551,11 +551,10 @@ export function propertiesPanel(options: {
         read: (object: T) => string,
         initial: (object: T) => string,
         change: (object: T, value: string) => void,
-    ): void {
+    ): (() => void) | undefined {
         if (!common(targets)) return;
         const field = $.create("input").att("type", "color");
         const input = field.dom() as HTMLInputElement;
-        input.value = first(field, targets, (object) => hexColor(read(object)));
         const reset = $.create("button")
             .cls("dge-reset")
             .att("type", "button")
@@ -572,14 +571,17 @@ export function propertiesPanel(options: {
                     ? "visible"
                     : "hidden",
             );
-        showReset();
-        fields.push(reset);
-        reset.on("click", () => {
-            apply(targets, (object) => change(object, initial(object)));
+        const show = () => {
             input.value = first(field, targets, (object) =>
                 hexColor(read(object)),
             );
             showReset();
+        };
+        show();
+        fields.push(reset);
+        reset.on("click", () => {
+            apply(targets, (object) => change(object, initial(object)));
+            show();
             options.changed();
         });
         row(
@@ -598,6 +600,7 @@ export function propertiesPanel(options: {
             false,
         );
         field.on("change", options.changed, false);
+        return show;
     }
 
     function choice<T extends construction_object>(
@@ -657,6 +660,7 @@ export function propertiesPanel(options: {
         const lines = objects.every((object) => object instanceof image_object)
             ? section("image_frame")
             : appearance;
+        let showFill: (() => void) | undefined;
         color(
             lines,
             "color",
@@ -664,16 +668,27 @@ export function propertiesPanel(options: {
             (object) => object.stroke_color,
             (object) => createdColors(object)[0],
             (object, value) => {
+                // A list's points are filled with it, unless filled apart.
+                if (
+                    isDots(object) &&
+                    hexColor(object.fill_color) ===
+                        hexColor(object.stroke_color)
+                )
+                    object.fill_color = value;
                 object.stroke_color = value;
+                showFill?.();
             },
         );
         const points = objects.filter(
             (object) => object instanceof point_object,
         );
+        const dots = objects.filter(
+            (object) => object instanceof point_object || isDots(object),
+        );
         number(
             appearance,
             "point_size",
-            points,
+            dots,
             (object) => object.size,
             0,
             50,
@@ -685,7 +700,9 @@ export function propertiesPanel(options: {
         number(
             lines,
             "thickness",
-            objects.filter((object) => !(object instanceof point_object)),
+            objects.filter(
+                (object) => !(object instanceof point_object || isDots(object)),
+            ),
             (object) => object.size,
             0,
             50,
@@ -697,7 +714,7 @@ export function propertiesPanel(options: {
         number(
             appearance,
             "point_border",
-            points,
+            dots,
             (object) => object.border,
             0,
             20,
@@ -747,13 +764,14 @@ export function propertiesPanel(options: {
             (object) =>
                 !(object instanceof image_object) &&
                 !(object instanceof expression_object) &&
+                !isDots(object) &&
                 (object.opacity !== undefined ||
                     object instanceof locus_object),
         );
-        color(
+        showFill = color(
             appearance,
             "fill_color",
-            [...panels, ...filled],
+            [...panels, ...filled, ...objects.filter(isDots)],
             (object) => object.fill_color,
             (object) => createdColors(object)[1],
             (object, value) => {
@@ -779,6 +797,7 @@ export function propertiesPanel(options: {
                 (object) =>
                     !(
                         object instanceof point_object ||
+                        isDots(object) ||
                         object instanceof expression_object ||
                         object instanceof button_object
                     ),
@@ -925,12 +944,12 @@ export function propertiesPanel(options: {
             },
         );
 
-        if (common(points)) {
+        if (common(dots)) {
             const point = section("point_settings");
             choice(
                 point,
                 "point_shape",
-                points,
+                dots,
                 (object) => object.shape,
                 ["circle", "cross", "diamond", "rect"].map((shape) => [
                     shape,
