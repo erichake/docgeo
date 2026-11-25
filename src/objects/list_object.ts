@@ -78,6 +78,10 @@ export class list_object extends construction_object {
     items: (FormulaValue | null)[][] = [];
     // Theirs, in a Sequence whose items differ.
     protected natures: ListNature[] = [];
+    // Its polygons' sides may be curved, their vertices along them.
+    curved = false;
+    private runs: (FormulaValue | null)[][] = [];
+    private runsOf: unknown;
     screenItems: (Vec2 | null)[][] = [];
     private path!: DOMElement;
     texts: DOMElement[] = [];
@@ -191,6 +195,26 @@ export class list_object extends construction_object {
         this.defined = this.count > 0;
     }
 
+    natureOf(index: number): ListNature {
+        return this.natures[index] ?? this.nature;
+    }
+
+    // Its items, or its polygons, each by its vertices.
+    get elements(): (FormulaValue | null)[][] {
+        if (this.nature !== "polygons") return this.items;
+        if (this.runsOf !== this.items) {
+            this.runsOf = this.items;
+            const runs: (FormulaValue | null)[][] = [[]];
+            this.items.forEach(([point]) =>
+                point ? runs.at(-1)!.push(point) : runs.push([]),
+            );
+            // After the last one's end.
+            if (!runs.at(-1)!.length) runs.pop();
+            this.runs = runs;
+        }
+        return this.runs;
+    }
+
     // Read by name, a list of points is their values.
     scriptValue(): ScriptValue | null {
         return this.nature === "point"
@@ -200,7 +224,7 @@ export class list_object extends construction_object {
 
     project(): void {
         this.screenItems = this.items.map((values, rank) => {
-            const nature = this.natures[rank] ?? this.nature;
+            const nature = this.natureOf(rank);
             return nature === "circle"
                 ? this.circleScreen(values)
                 : nature === "conic"
@@ -382,7 +406,7 @@ export class list_object extends construction_object {
                 .join("");
         return this.screenItems
             .map((points, rank) => {
-                const nature = this.natures[rank] ?? this.nature;
+                const nature = this.natureOf(rank);
                 if (nature === "point") {
                     const p = points[0];
                     if (!p) return "";

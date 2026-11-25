@@ -415,9 +415,41 @@ Suite complète à la fin du chantier : navigateur 1664 sur 1664, unitaires 310 
   terme que cette forme ne permet pas (centre d'une droite) est non défini.
 - **Tests** : `sequences` (2 de plus), qui échouent sans les corrections.
 
-Restent, à concevoir avec l'auteur : l'image d'un objet (autre qu'un point)
-par une macro point → point dans une suite ; l'image d'une suite entière, ou
-d'un élément d'une suite de cercles, de segments ou d'arcs, par une
-transformation. Hors suite, la forme de l'inverse d'une droite reste celle
+L'image d'un objet par une macro point → point et celle d'une suite entière
+sont faites ci-dessous. Hors suite, la forme de l'inverse d'une droite reste celle
 de sa création. Poids : moteur 405 337 → 406 405 octets (+1,1 Ko) ; éditeur
 inchangé.
+
+**Images de suites — 2026-11-25.** Conception validée par l'auteur le même
+jour, en vue des pavages du disque de Poincaré.
+- **`Élément(S, n)` d'une suite d'objets** est un objet de la nature de
+  l'élément (`list_element_object.ts`, balise `El`), partout où un objet
+  s'écrit (`Inversion(Élément(G, i), P)`). Hors suite, sa nature est celle de
+  sa création.
+- **Image d'une suite** ou d'une liste de points par une transformation
+  (`list_image_object.ts`, sans nouvelle balise), sur une ligne, à
+  transformer ou à répéter (`Séquence(Rotation(A, S, n*60°), n, 1, 6)`),
+  termes à la suite.
+- **Macro point → point** : image d'un objet dans une suite, ou d'une suite ;
+  refusée si c'est une courbe quelconque. Ses points d'essai sur une droite
+  ou un cercle ne sont plus à des places rondes, où le centre de la macro
+  a toutes les chances d'être (hors suite aussi).
+- **Calcul** : `repeating_list_object.ts`, commun aux suites et aux images. Un
+  objet répété a des *choix* (image droite ou non, nature d'un élément),
+  refaits à chaque terme ; il est relu une fois par combinaison rencontrée.
+- **Polygones inversés** : échantillonnés une fois, puis transformés par leurs
+  sommets.
+- **Pavage {7, 3}** revu à la capture dans le lecteur compilé : trois
+  inversions successives, 2 800 arcs, 20 ms par glissement du centre.
+- **Tests** : `list_images` (8 tests).
+- **Manuel** (12 langues) : `expressions.html#transformer-une-suite`,
+  `commandes.html`, `macros.html`. Exemples tapés dans l'éditeur compilé, dans
+  chaque langue, sauf ceux des macros. Traductions non relues par un locuteur.
+
+Restent : une suite ne se désigne pas à la souris par un outil ; le premier
+élément d'une suite décide si la macro conserve droites et cercles ; une
+macro ne prend pas une suite écrite dans la définition. Poids : moteur
+406 405 → 411 271 octets (**+4,9 Ko, 3 Ko étaient prévus**) ; éditeur
+`main-*` +0,8 Ko. Suite complète : navigateur 1677 sur 1678, unitaires 310
+sur 310, `tsc` ; `sheet` (« give GEO of their names at the caret ») échoue
+aussi sur la version d'avant en suite complète, et passe seul.

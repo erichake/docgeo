@@ -64,12 +64,13 @@ export abstract class primitive_arc_object extends primitive_circle_object {
         return alpha <= normalizeAngle(to - from) + 2 * tolerance;
     }
 
-    // Béziers' points along it, then its sector's center.
+    // Béziers' points along it, two at least, whose ends are on its circle,
+    // then its sector's center.
     bezier(): Vec3[] {
         const from = this.sweepFlag ? this.startAlpha : this.endAlpha;
         const to = this.sweepFlag ? this.endAlpha : this.startAlpha;
         const span = normalizeAngle(to - from);
-        const count = Math.max(1, Math.ceil((span * 4) / Math.PI));
+        const count = Math.max(2, Math.ceil((span * 4) / Math.PI));
         const step = span / count;
         const pull = (4 / 3) * Math.tan(step / 4);
         const at = (alpha: number, along: number) => {

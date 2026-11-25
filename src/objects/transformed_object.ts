@@ -152,6 +152,20 @@ export const imageLooks = (source: transformable): string[] => [
     "Loc",
 ];
 
+// Whether the image of a line or a circle, round, is to be straight, its
+// points being on a line; unknown for a straight one.
+export function alignedImage(image: construction_object): boolean | undefined {
+    if (!(
+        image instanceof arc3pts_object || image instanceof circle3pts_object
+    ))
+        return undefined;
+    const { P1, P2, P3 } = image;
+    if (!P1.defined || !P2.defined || !P3.defined) return undefined;
+    const u = vSub(P2.coords, P1.coords);
+    const v = vSub(P3.coords, P1.coords);
+    return vNorm(vCross(u, v)) <= 1e-7 * vNorm(u) * vNorm(v);
+}
+
 const SIDE_SAMPLES = 32;
 
 function curvedPolygon(
@@ -160,6 +174,7 @@ function curvedPolygon(
     source: polygon_object,
     map: (point: point_object) => point_object,
     privatePoints: point_object[],
+    bends: boolean,
 ): polygon_object {
     const driver = new point_object(c, null, [0, 0, 0]);
     const image = map(driver);
@@ -167,8 +182,13 @@ function curvedPolygon(
     const vertices: point_object[] = [];
     const pool: point_object[] = [];
     const polygon = new polygon_object(c, name, vertices);
+    polygon.listed = true;
+    polygon.bent = bends;
     const sample = (): void => {
         vertices.length = 0;
+        // Already sampled, its sides aren't again.
+        const sampling = bends && !source.curved;
+        polygon.bent = bends || source.curved || source.bent;
         source.points.forEach((start, i, points) => {
             const end = points[(i + 1) % points.length];
             const direction = vSub(end.coords, start.coords);
@@ -219,6 +239,7 @@ function curvedPolygon(
                 if (!m) append(null);
             };
             let p = at(0);
+            if (!sampling) return append(p);
             for (let k = 0; k < SIDE_SAMPLES; k++) {
                 const q = at((k + 1) / SIDE_SAMPLES);
                 subdivide(k / SIDE_SAMPLES, p, (k + 1) / SIDE_SAMPLES, q, 8);
@@ -238,11 +259,13 @@ function curvedPolygon(
 
 // Points of the object whose images build its image of this look, none
 // for a locus or a curved polygon: its vertices or its ends, points
-// of a line, of a circle, of an arc or of a conic, away from the pole.
+// of a line, of a circle, of an arc or of a conic, away from the pole, or
+// from where a macro's may be (`unknown`).
 function pointsOf(
     source: transformable,
     look: string,
-    pole?: () => Vec3,
+    pole: (() => Vec3) | undefined,
+    unknown: boolean,
 ): (point_object | (() => Vec3))[] {
     if (source instanceof plane_object)
         return [
@@ -273,8 +296,8 @@ function pointsOf(
             return look === "Ray"
                 ? [source.P1, at(1)]
                 : look === "Line"
-                  ? [at(1), at(-1)]
-                  : [at(-1), at(1), at(2)];
+                  ? [at(unknown ? 1.0713 : 1), at(unknown ? -0.9371 : -1)]
+                  : [at(-0.9371), at(1.0713), at(2.1291)];
         const base = () => foot(source, pole());
         const side = (k: number) => () => vAdd(base(), vScale(source.VEC, k));
         return look === "Line"
@@ -289,6 +312,9 @@ function pointsOf(
             : [start, () => middle(source), end];
     }
     if (source instanceof primitive_circle_object) {
+        const turn = unknown ? 0.3719 : 0;
+        if (look === "Line" && unknown)
+            return [0, 1].map((k) => () => source.pointAt(turn + k));
         if (look === "Line") {
             const away = (quarter: boolean) => () => {
                 const u =
@@ -302,7 +328,7 @@ function pointsOf(
             return [away(false), away(true)];
         }
         return [0, 1, 2].map(
-            (k) => () => source.pointAt((k * 2 * Math.PI) / 3),
+            (k) => () => source.pointAt(turn + (k * 2 * Math.PI) / 3),
         );
     }
     const conic = source as primitive_quadric_object;
@@ -321,15 +347,10 @@ export function createTransformed(
     name: string | null | undefined,
     source: transformable,
     map: (point: point_object) => point_object,
-    {
-        look = imageLook(source),
-        pole,
-        mark,
-        template = map(source as never),
-    }: ImageOptions = {},
+    { look = imageLook(source), pole, mark, template }: ImageOptions = {},
 ): construction_object {
     const points: point_object[] = [];
-    const images = pointsOf(source, look, pole).map((point) => {
+    const images = pointsOf(source, look, pole, !!template).map((point) => {
         if (!(point instanceof point_object)) {
             point = new source_point(c, source, point);
             points.push(point);
@@ -338,6 +359,7 @@ export function createTransformed(
         points.push(image);
         return image;
     });
+    const entry = template ?? map(source as never);
     const [p, q, r] = images;
     const space = c.space;
     let object: construction_object;
@@ -352,9 +374,10 @@ export function createTransformed(
             faces: source.faces,
         });
     else if (source instanceof polygon_object) {
+        const bends = look === "Loc" || !!pole;
         const polygon =
-            look === "Loc" || pole
-                ? curvedPolygon(c, name, source, map, points)
+            bends || source.listed
+                ? curvedPolygon(c, name, source, map, points, bends)
                 : new polygon_object(c, name, images);
         polygon.ownVertices = polygon.vertices;
         polygon.section = source.section;
@@ -408,7 +431,7 @@ export function createTransformed(
     else
         object = new quadric5pts_object(c, name, p, q, r, images[3], images[4]);
     // The figure's objects don't know the private ones.
-    [template, ...points].forEach((own) =>
+    [entry, ...points].forEach((own) =>
         own.parents.forEach(
             (parent) =>
                 (parent.children = parent.children.filter(
@@ -417,9 +440,9 @@ export function createTransformed(
         ),
     );
     object.parents = [];
-    object.embeds = template.embeds;
-    object.addParents(...template.parents);
-    object.readsView = template.readsView;
+    object.embeds = entry.embeds;
+    object.addParents(...entry.parents);
+    object.readsView = entry.readsView;
     object.look = look;
     const { computeGeometry, project } = object;
     Object.assign(object, {
@@ -432,7 +455,7 @@ export function createTransformed(
             project.call(object);
         },
         dgo(context: never) {
-            const [tag, parameters] = template.dgo(context);
+            const [tag, parameters] = entry.dgo(context);
             return [
                 tag,
                 mark === undefined

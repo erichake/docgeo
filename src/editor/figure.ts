@@ -80,15 +80,15 @@ import { polygon_object } from "../objects/polygon_object";
 import { panelNames, parsePanel, panel_object } from "../objects/panel_object";
 import { normalOf, polyhedron_object } from "../objects/polyhedron_object";
 import { list_object, type ListNature } from "../objects/list_object";
+import { ELEMENT_LOOKS } from "../objects/list_element_object";
+import { repeated, sequence_variable } from "../objects/repeating_list_object";
 import {
     embeddedList,
     point_list_object,
     type ListTree,
 } from "../objects/point_list_object";
 import {
-    repeated,
     SEQUENCE_VARIABLE,
-    sequence_variable,
     sequenceShape,
     type sequence_object,
 } from "../objects/sequence_object";
@@ -928,7 +928,14 @@ export function resolveArgument(
                       ...call.args.slice(1),
                   ]
                 : [listed(call.command), ...call.args];
-            if (named || list) {
+            // A list of objects has an object, as the other commands.
+            if (
+                (named || list) &&
+                !(
+                    list instanceof construction_object &&
+                    accepts(list, "listed")
+                )
+            ) {
                 // A list of lists' list, or its point.
                 const nested =
                     list instanceof construction_object &&
@@ -2119,35 +2126,28 @@ function repeatedCall(
         complete === null ||
         !Number.isInteger(final) ||
         final < 1 ||
-        final > macro.finals.length ||
-        // The image of an object, by a macro that maps points.
-        (typeof last !== "string" &&
-            !(last instanceof point_object) &&
-            mapsPoints(c.macros, macro.methods[complete]))
+        final > macro.finals.length
     )
         throw refused;
-    return readEmbedded(
-        c,
-        [
-            "Out",
-            [
-                [
-                    "Mac",
-                    [
-                        at,
-                        complete,
-                        initials.map((initial) =>
-                            typeof initial === "string"
-                                ? initial
-                                : ref(initial),
-                        ),
-                    ],
-                ],
-                final,
-            ],
-        ],
-        new Map(),
-    );
+    const application = [
+        at,
+        complete,
+        initials.map((initial) =>
+            typeof initial === "string" ? initial : ref(initial),
+        ),
+    ];
+    // The image of an object, by a macro that maps points.
+    if (
+        typeof last !== "string" &&
+        !(last instanceof point_object) &&
+        mapsPoints(c.macros, macro.methods[complete])
+    )
+        return readEmbedded(
+            c,
+            ["Mac", [...application, imageVerdict(c, application, last)]],
+            new Map(),
+        );
+    return readEmbedded(c, ["Out", [["Mac", application], final]], new Map());
 }
 
 // IterationList(f, z, s, n): s, f(s), f(f(s))…, f a formula of z (see
@@ -2641,12 +2641,13 @@ export function createdColors(object: construction_object): [string, string] {
     return [style?.c ?? stroke, style?.fc ?? style?.c ?? fill];
 }
 
-// The object a transformation maps, other than a point.
+// The object a transformation maps, other than a point, or the list an
+// element is taken from.
 function mapped(
-    { params }: Overload,
+    { params, tag }: Overload,
     args: (Arg | undefined)[],
-): transformable | null {
-    const source = args[mappedSlot(params)];
+): transformable | list_object | null {
+    const source = args[tag === "El" ? 0 : mappedSlot(params)];
     return source instanceof construction_object &&
         !(source instanceof point_object)
         ? (source as transformable)
@@ -2662,6 +2663,8 @@ export function builtTag(
 ): string {
     const source = mapped(overload, args);
     if (!source) return overload.tag;
+    if (source instanceof list_object)
+        return overload.tag === "El" ? ELEMENT_LOOKS[source.nature]! : "Seq";
     return imageLook(
         source,
         overload.tag === "Inv"

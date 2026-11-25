@@ -8,6 +8,7 @@ import { box_plot_object } from "../objects/box_plot_object";
 import { integral_object } from "../objects/integral_object";
 import { surface_object } from "../objects/surface_object";
 import { list_object } from "../objects/list_object";
+import { isListed } from "../objects/repeating_list_object";
 import { point_list_object } from "../objects/point_list_object";
 import { locus_object } from "../objects/locus_object";
 import { point_on_object } from "../objects/point_on_object";
@@ -76,8 +77,8 @@ export type Param =
     | "linear"
     | "sphere"
     // What a transformation maps: a point, a line, a circle, a polygon, a
-    // conic, a curve, a plane, a sphere or a polyhedron; by an inversion or
-    // a macro, none of the last three.
+    // conic, a curve, a list of points or of objects, a plane, a sphere or a
+    // polyhedron; by an inversion or a macro, none of the last three.
     | "transformable"
     | "invertible"
     | "polyhedron"
@@ -111,6 +112,8 @@ export type Param =
     | "points"
     // A list of lists.
     | "lists"
+    // A list of objects, other than points.
+    | "listed"
     // Any object: what a checkbox shows.
     | "any"
     // What translates, besides a vector: a formula giving one, or a
@@ -217,14 +220,15 @@ export function accepts(arg: Arg, param: Param): boolean {
     if (
         arg.embedded &&
         (arg instanceof formula_point_object || arg instanceof point_list_object
-            ? param !==
-              (arg instanceof point_list_object
-                  ? arg.nested
-                      ? "lists"
-                      : "points"
-                  : ["shift", "transformable", "invertible"].includes(param)
-                    ? param
-                    : "point")
+            ? !["transformable", "invertible"].includes(param) &&
+              param !==
+                  (arg instanceof point_list_object
+                      ? arg.nested
+                          ? "lists"
+                          : "points"
+                      : param === "shift"
+                        ? "shift"
+                        : "point")
             : ["any", "traced", "readable"].includes(param))
     )
         return false;
@@ -330,7 +334,15 @@ export function accepts(arg: Arg, param: Param): boolean {
                     kind,
                 ) ||
                 arg instanceof plotted_object ||
-                arg instanceof locus_object
+                arg instanceof locus_object ||
+                (arg instanceof list_object && isListed(arg))
+            );
+        case "listed":
+            return (
+                arg instanceof list_object &&
+                isListed(arg) &&
+                arg.nature !== "point" &&
+                !arg.embedded
             );
         case "readable":
             return readable(arg);
@@ -570,6 +582,15 @@ const numbered = (params: Param[]): Overload => ({
         return away === undefined ? [at(a), at(b), order + 1] : null;
     },
 });
+
+// An element of a list of objects, whose kind its entry ends with.
+const listElement: Overload = {
+    ...withReal("El", ["listed"]),
+    decode: (parameters, at) => {
+        const [list, rank] = parameters as unknown[];
+        return isIndex(list) ? [at(list), realArgument(rank, at)] : null;
+    },
+};
 
 // Objects, then a number.
 function withReal(tag: string, params: Param[]): Overload {
@@ -1472,6 +1493,7 @@ export const COMMANDS: Command[] = [
             element("points", "Fp"),
             element("lists", "Fl"),
             element("lists", "Fp", 2),
+            listElement,
         ],
     },
     // Of a point, shifted by an offset in pixels; a panel of HTML, framed;

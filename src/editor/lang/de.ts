@@ -465,6 +465,7 @@ const de: Texts = {
         designate_readable: "Wählen Sie ein Objekt",
         designate_points: "Wählen Sie eine Liste von Punkten",
         designate_lists: "Wählen Sie eine Liste von Listen",
+        designate_listed: "Wählen Sie eine Liste von Objekten",
         unsupported: "Nicht importiert: %",
         family_macros: "Makros",
         new_macro: "Neues Makro",

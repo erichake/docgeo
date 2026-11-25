@@ -447,6 +447,7 @@ export default {
     designate_readable: "Designate an object",
     designate_points: "Designate a list of points",
     designate_lists: "Designate a list of lists",
+    designate_listed: "Designate a list of objects",
     unsupported: "Not imported: %",
     family_macros: "Macros",
     new_macro: "New macro",

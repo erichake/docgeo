@@ -457,6 +457,7 @@ const es: Texts = {
         designate_readable: "Selecciona un objeto",
         designate_points: "Selecciona una lista de puntos",
         designate_lists: "Selecciona una lista de listas",
+        designate_listed: "Selecciona una lista de objetos",
         unsupported: "No importado: %",
         family_macros: "Macros",
         new_macro: "Nueva macro",

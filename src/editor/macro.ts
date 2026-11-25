@@ -18,6 +18,7 @@ import { event_object } from "../objects/event_object";
 import { expression_object } from "../objects/expression_object";
 import { free_vector_object } from "../objects/free_vector_object";
 import { image_object } from "../objects/image_object";
+import { list_object } from "../objects/list_object";
 import { locus_object } from "../objects/locus_object";
 import {
     MACRO_TYPES,
@@ -33,6 +34,7 @@ import type { primitive_quadric_object } from "../objects/primitive_quadric_obje
 import { imageLook, type transformable } from "../objects/transformed_object";
 import { vAdd, vDot, vNorm, vNormalize, vScale, vSub, type Vec3 } from "../vec";
 import { figureIndex, imageStyle, nextName } from "./figure";
+import { formatName, TextError } from "./text";
 import { semicircle_object } from "../objects/semicircle_object";
 
 // Defining a macro-construction from the figure: see MACROS.md.
@@ -654,12 +656,13 @@ export function applyMacro(
         mapsPoints(c.macros, macro.methods[method])
     ) {
         const look = imageVerdict(c, [index, method, refs], source);
-        const name = names?.[0] ?? prefix + nextName(c, look);
+        const list = source instanceof list_object;
+        const name = names?.[0] ?? prefix + nextName(c, list ? "Seq" : look);
         c.beginBatch();
         addDgoEntries(
             c,
             [["Mac", name, [index, method, refs, look], 0]],
-            [imageStyle(source, look, figureIndex(c))],
+            [imageStyle(source, list ? "Seq" : look, figureIndex(c))],
         );
         c.endBatch();
         return [c.getObj(name)!];
@@ -715,6 +718,7 @@ export function imageVerdict(
             ? object.points.map((point) => point.defined && point.coords)
             : object.points
         ).filter((point): point is Vec3 => !!point);
+    if (source instanceof list_object) return listVerdict(c, call, source);
     const kind = source as transformable;
     if (kind instanceof polygon_object) {
         const sampled = trial<polygon_object>("Loc");
@@ -742,6 +746,42 @@ export function imageVerdict(
         return image === "Loc" ? look : image;
     }
     return round(points) ? imageLook(kind, false) : "Loc";
+}
+
+// That of the images of a list's elements, its first one's, "Pt" for points.
+// Those drawn as a locus aren't a list.
+function listVerdict(
+    c: construction,
+    [index, method, refs]: unknown[],
+    source: list_object,
+): string {
+    if (source.nature === "point") return "Pt";
+    const refused = new TextError(
+        "arguments",
+        formatName(c.macros[index as number].name),
+    );
+    // Its elements would have to name it.
+    if (source.embedded) throw refused;
+    c.beginBatch();
+    addDgoEntries(
+        c,
+        [["El", "‧e", [(refs as unknown[]).at(-1), 1], 0]],
+        [{ h: 1 }],
+    );
+    c.endBatch();
+    const element = c.getObj("‧e")!;
+    try {
+        const at = figureObjects(c).indexOf(element);
+        const look = imageVerdict(
+            c,
+            [index, method, [...(refs as unknown[]).slice(0, -1), at]],
+            element,
+        );
+        if (look === "Loc" && source.nature !== "polygons") throw refused;
+        return look;
+    } finally {
+        c.removeObject(element);
+    }
 }
 
 // Equal, up to rounding errors, at the scale of `at`.

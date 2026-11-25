@@ -694,6 +694,7 @@ pour une seule valeur (2026-11-17).
 | `ELst`  | points d'une expression                                                     | `[expression]` (12)                                      |
 | `Pts`   | liste de points `{A, (1, 2), …}` de GeoGebra                                | `[formule, …]` (29, 30)                                  |
 | `Fl`    | liste donnée par une formule, comme `Élément(c, 1)` d'une liste de listes   | `[formule]` (30)                                         |
+| `El`    | élément d'une liste d'objets, comme `Élément(S, n)`                         | `[liste, rang, nature]` (41)                             |
 | `Itr`   | itération de segments                                                       | `[[P1, Q1, …], niveaux, [[ax,ay,bx,by], …]]`             |
 | `Txt`   | texte attaché à un point                                                    | `[point, [dx, dy], texte]` (8)                           |
 | `Img`   | image                                                                       | `[clé, largeur, hauteur, A, B?, C?]` (9)                 |
@@ -1141,6 +1142,24 @@ n)` et `UpperSum(f, a, b, n)` de GeoGebra : a, b et n sont des nombres
     un point où la courbe repasse, ou se ferme, compte une fois. Avec un lieu,
     à la ligne brisée près ; un contact sans traversée n'est pas trouvé, comme
     pour `Cur`.
+41. Ajoutés le 2026-11-25 (`LIEUX.md`). `El` : l'élément de ce rang (nombre
+    ou formule, à partir de 1) d'une liste de nature `point`, `segment`,
+    `line`, `ray`, `circle`, `conic`, `arc` ou `polygons`, comme objet de la
+    nature donnée (`sector` pour un secteur), indéfini tant que l'élément est
+    d'une autre ou que le rang est hors de la liste ; la liste est un objet
+    de la figure, pas une liste écrite dans la définition.
+    À la place du point d'une transformation (28) ou du dernier initial d'une
+    macro qui à un point associe un point, une telle liste : la liste des
+    images de ses éléments (les points d'une liste de listes, à la suite), de
+    mêmes natures ; par `Inv` (`[c, L]`, sans marque) ou une macro, chaque
+    image d'une droite, d'un cercle, d'un segment ou d'un arc est droite ou
+    non selon ses points. Le quatrième paramètre de `Mac` est alors le type
+    de l'image du premier élément, `"Pt"` pour des points. Un polygone
+    d'une liste aux côtés courbes n'est pas échantillonné à nouveau : seuls
+    ses sommets sont transformés. Une telle liste peut être l'objet d'une
+    `Seq` (22), ses éléments à la suite, et au plus 10 000 éléments environ
+    (100 000 sommets). `Mac` peut aussi donner, dans une `Seq`, l'image d'un
+    objet (quatrième paramètre : son type à la première valeur).
 
 ### Macro-constructions
 

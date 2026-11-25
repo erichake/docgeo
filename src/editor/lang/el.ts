@@ -465,6 +465,7 @@ const el: Texts = {
         designate_readable: "Επιλέξτε ένα αντικείμενο",
         designate_points: "Επιλέξτε μια λίστα σημείων",
         designate_lists: "Επιλέξτε μια λίστα λιστών",
+        designate_listed: "Επιλέξτε μια λίστα αντικειμένων",
         unsupported: "Δεν εισήχθη: %",
         family_macros: "Μακροεντολές",
         new_macro: "Νέα μακροεντολή",

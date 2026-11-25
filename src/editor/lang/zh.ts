@@ -437,6 +437,7 @@ const zh: Texts = {
         designate_readable: "选择一个对象",
         designate_points: "选择一个点列表",
         designate_lists: "选择一个列表的列表",
+        designate_listed: "选择一个对象的列表",
         unsupported: "未导入：%",
         family_macros: "宏",
         new_macro: "新建宏",

@@ -115,13 +115,25 @@ import {
 import { createLocus, locus_object } from "./objects/locus_object";
 import { createAlgebraic } from "./objects/algebraic_object";
 import {
-    createSequence,
+    createListElement,
+    ELEMENT_LOOKS,
+    elementKind,
+    rankOf,
+    type ElementKind,
+} from "./objects/list_element_object";
+import { list_image_object } from "./objects/list_image_object";
+import {
+    isListed,
     repeated,
-    SEQUENCE_VARIABLE,
     sequence_variable,
-    sequenceShape,
-    type RepeatedInversion,
+    type Choice,
     type RepeatedItem,
+    type Repetition,
+} from "./objects/repeating_list_object";
+import {
+    createSequence,
+    SEQUENCE_VARIABLE,
+    sequenceShape,
 } from "./objects/sequence_object";
 import { createMidpoint } from "./objects/midpoint_object";
 import { createParallel } from "./objects/parallel_line_object";
@@ -154,8 +166,11 @@ import {
     type translation_vector,
 } from "./objects/translation_object";
 import {
+    alignedImage,
     createTransformed,
+    imageLook,
     imageLooks,
+    straightImage,
     type transformable,
 } from "./objects/transformed_object";
 import { createRay } from "./objects/ray_line_object";
@@ -1471,14 +1486,14 @@ export interface Scope {
     macros: Macro[];
     images: Record<string, Json>;
     offset: Vec2;
-    // Those of the Sequence repeating the object being read.
-    variables?: Map<string, sequence_variable>;
-    inverted?: Inverted;
+    // Those of the list repeating the object being read.
+    variables?: Map<string, construction_object>;
+    choose?: Choose;
 }
 
-// Whether the inverse of a line or a circle is straight in what a Sequence
-// repeats, where its entry says it is or not.
-type Inverted = (inversion: RepeatedInversion) => boolean;
+// What the choice to make is, of a list's Choice, in what it repeats (see
+// repeating_list_object.ts).
+type Choose = <T>(taken: T, now: () => T | undefined) => T;
 
 // What reads entries after `objects`, which their indices go on from.
 function entryReader(
@@ -1539,9 +1554,9 @@ function entryReader(
         pointFormula,
         vec3,
         // Read again later, its macros being those of now.
-        repeating: (variables, inverted) =>
+        repeating: (variables, choose) =>
             entryReader(
-                { ...scope, macros: [...scope.macros], variables, inverted },
+                { ...scope, macros: [...scope.macros], variables, choose },
                 objects,
             )(name),
     });
@@ -1583,7 +1598,7 @@ function entryReader(
 export const readEmbedded = (
     c: construction,
     value: Json,
-    variables?: Map<string, sequence_variable>,
+    variables?: Map<string, construction_object>,
 ): construction_object => {
     const objects = figureObjects(c);
     return withObjects(new Set(objects.map(({ name }) => name)), () =>
@@ -1670,10 +1685,10 @@ interface Reader extends Scope {
     ): { source: string; refs: Map<string, Instance<C[number]>> };
     pointFormula(value: Json): [Program, Map<string, construction_object>];
     vec3: boolean;
-    // What reads the object a Sequence of these variables repeats.
+    // What reads the object a list of these variables repeats.
     repeating(
-        variables: Map<string, sequence_variable>,
-        inverted: Inverted,
+        variables: Map<string, construction_object>,
+        choose: Choose,
     ): Reader;
 }
 
@@ -2102,6 +2117,7 @@ function ofSegment<T extends construction_object & { side?: segment_object }>(
 // second one, a point or an object (see transformed_object.ts), `map`
 // reading the others and making the image of a point.
 function transformation(
+    tag: string,
     min: number,
     max: number,
     map: (
@@ -2112,7 +2128,19 @@ function transformation(
     return (parameters, reader) => {
         const values = list(parameters, min, max);
         const image = map(values, reader);
-        const source = reader.at(values[1], point_object, ...TRANSFORMABLE);
+        const source = reader.at(
+            values[1],
+            point_object,
+            list_object,
+            ...TRANSFORMABLE,
+        );
+        if (source instanceof list_object)
+            return listImage(
+                reader,
+                source,
+                (element) => [tag, [values[0], element, ...values.slice(2)]],
+                ([first, , ...rest], ref) => [first, ref, ...rest],
+            );
         return source instanceof point_object
             ? reader.c.add(image(reader.name, source))
             : createTransformed(reader.c, reader.name, source, (point) =>
@@ -2215,7 +2243,7 @@ function application(
     rank: number,
     initials: (construction_object | string)[],
 ): macro_object {
-    const { c, root, macros, images, inverted } = reader;
+    const { c, root, macros, images, choose } = reader;
     const macro = macros[index];
     const method = macro.methods[rank];
     const objects: construction_object[] = [];
@@ -2246,7 +2274,7 @@ function application(
             macros: macros.slice(0, index),
             images,
             offset: [0, 0],
-            inverted,
+            choose,
         },
         local,
         method.body,
@@ -2268,11 +2296,90 @@ function application(
     );
 }
 
-// What a Sequence of inverses whose first one is straight is drawn as.
+// What a list of these variables repeats, `read` with what may depend on
+// them.
+function repeats(
+    reader: Reader,
+    variables: Map<string, construction_object>,
+    read: (reader: Reader) => construction_object,
+): Repetition {
+    const build = readingLater((made: unknown[]): RepeatedItem => {
+        const choices: Choice[] = [];
+        const choose: Choose = (saved, now) => {
+            const taken = (made[choices.length] ?? saved) as typeof saved;
+            choices.push({ taken, now });
+            return taken;
+        };
+        const item = read(reader.repeating(variables, choose));
+        const drawn = repeated(item, reader.vec3);
+        check(drawn !== null && item.embedded === true);
+        const [nature, items] = drawn;
+        return { item, nature, read: items, choices };
+    });
+    return { first: build([]), build, variables };
+}
+
+// What a list whose first item may be straight, others not, is drawn as:
+// some choices are whether an image is straight.
 const CURVED: Partial<Record<ListNature, ListNature>> = {
     line: "circle",
     segment: "arc",
 };
+const drawnAs = ({ first: { nature, choices } }: Repetition): ListNature =>
+    (choices.some(({ taken }) => typeof taken === "boolean") &&
+        CURVED[nature]) ||
+    nature;
+
+// The image of a list by a transformation: what `map` gives the entry of
+// that of an element, and `saved` the list's parameters from that image's
+// and from the list's reference.
+function listImage(
+    reader: Reader,
+    source: list_object,
+    map: (element: Json) => Json,
+    saved: (parameters: unknown[], ref: unknown) => unknown[],
+): construction_object {
+    check(isListed(source));
+    const rank = embed(new sequence_variable(reader.c, "k"));
+    rank.value = 1;
+    const own = new Map<string, construction_object>([
+        ...(reader.variables ?? []),
+        // Names no variable has.
+        ["‧list", source],
+        ["‧rank", rank],
+    ]);
+    const element: Json = [
+        "El",
+        [
+            ["var", "‧list"],
+            ["k", { k: ["var", "‧rank"] }],
+        ],
+    ];
+    const repetition = repeats(reader, own, (reader) =>
+        reader.at(map(element), construction_object),
+    );
+    const { item } = repetition.first;
+    return reader.c.add(
+        new list_image_object(
+            reader.c,
+            reader.name,
+            drawnAs(repetition),
+            reader.vec3,
+            source,
+            repetition,
+            rank,
+            (context) => {
+                const [tag, parameters] = (item.output?.node ?? item).dgo(
+                    context,
+                );
+                return [
+                    tag,
+                    saved(parameters as unknown[], context.index(source)),
+                ];
+            },
+        ),
+    );
+}
 
 const BUILDERS: Record<string, Builder> = {
     Pt: (parameters, { c, name }) =>
@@ -2311,15 +2418,15 @@ const BUILDERS: Record<string, Builder> = {
         return createPointOn(c, name, support, onParameter(support, alpha));
     },
     Mid: ofSegment(createMidpoint),
-    Sym: transformation(2, 2, ([center], { c, at }) => {
+    Sym: transformation("Sym", 2, 2, ([center], { c, at }) => {
         const o = at(center, point_object);
         return (name, point) => new symmetry_object(c, name, o, point);
     }),
-    Refl: transformation(2, 2, ([line], { c, at }) => {
+    Refl: transformation("Refl", 2, 2, ([line], { c, at }) => {
         const d = at(line, primitive_line_object);
         return (name, point) => new reflection_object(c, name, d, point);
     }),
-    Rot: transformation(3, 4, ([center, , angle, axis], reader) => {
+    Rot: transformation("Rot", 3, 4, ([center, , angle, axis], reader) => {
         const o = center === null ? null : reader.at(center, point_object);
         const a = radius(angle, reader);
         const d =
@@ -2329,13 +2436,13 @@ const BUILDERS: Record<string, Builder> = {
         return (name, point) =>
             new rotation_object(reader.c, name, o, point, a, d);
     }),
-    Dil: transformation(3, 3, ([center, , ratio], reader) => {
+    Dil: transformation("Dil", 3, 3, ([center, , ratio], reader) => {
         const o = center === null ? null : reader.at(center, point_object);
         const k = radius(ratio, reader);
         return (name, point) =>
             new dilation_object(reader.c, name, o, point, k);
     }),
-    Tra: transformation(2, 2, ([vector], reader) => {
+    Tra: transformation("Tra", 2, 2, ([vector], reader) => {
         // An object, written in the definition or not, or a formula.
         const u =
             isNumber(vector) || (Array.isArray(vector) && !isRecord(vector[1]))
@@ -2473,10 +2580,20 @@ const BUILDERS: Record<string, Builder> = {
     Secs: threePoints((c, name, p, q, r) =>
         createArc3pts(c, name, p, q, r, true, true),
     ),
-    Inv: (parameters, { c, name, at, inverted }) => {
+    Inv: (parameters, reader) => {
+        const { c, name, at, choose } = reader;
         const [index, object, mark] = list(parameters, 2, 3);
         const circle = at(index, primitive_circle_object);
-        const source = at(object, point_object, ...TRANSFORMABLE);
+        const source = at(object, point_object, list_object, ...TRANSFORMABLE);
+        if (source instanceof list_object) {
+            check(mark === undefined);
+            return listImage(
+                reader,
+                source,
+                (element) => ["Inv", [index, element]],
+                ([circle], ref) => [circle, ref],
+            );
+        }
         check(
             source instanceof point_object
                 ? mark === undefined
@@ -2488,11 +2605,36 @@ const BUILDERS: Record<string, Builder> = {
             name,
             circle,
             source as point_object | transformable,
-            inverted &&
+            choose &&
                 (source instanceof primitive_line_object ||
                     source instanceof primitive_circle_object)
-                ? inverted({ circle, source, straight })
+                ? choose(straight, () =>
+                      circle.defined && source.defined
+                          ? straightImage(circle, source)
+                          : undefined,
+                  )
                 : straight,
+        );
+    },
+    // An element of a list, from 1, as an object of this kind, by default
+    // the one it is of.
+    El: (parameters, reader) => {
+        const { c, name, at, choose } = reader;
+        const [index, value, saved] = list(parameters, 2, 3);
+        const source = at(index, list_object);
+        const owned = Array.isArray(index) && index[0] === "var";
+        const rank = radius(value, reader);
+        const now = () => elementKind(source, rankOf(rank, c)) ?? undefined;
+        check(isListed(source) && (owned || !source.embedded));
+        const kind = saved ?? now() ?? source.nature;
+        check(typeof kind === "string" && kind in ELEMENT_LOOKS);
+        return createListElement(
+            c,
+            name,
+            source,
+            rank,
+            choose ? choose(kind as ElementKind, now) : (kind as ElementKind),
+            owned,
         );
     },
     TC: (parameters, { c, name, points }) => {
@@ -2997,34 +3139,20 @@ const BUILDERS: Record<string, Builder> = {
                     embed(new sequence_variable(reader.c, variable)),
                 ]),
             );
-            const build = withVariables(variables, () =>
-                readingLater((turned: number[]): RepeatedItem => {
-                    const inversions: RepeatedInversion[] = [];
-                    const item = reader
-                        .repeating(own, (inversion) => {
-                            const turns = turned.includes(inversions.length);
-                            const straight = inversion.straight !== turns;
-                            inversions.push({ ...inversion, straight });
-                            return straight;
-                        })
-                        .at(formulas[0], construction_object);
-                    const drawn = repeated(item, reader.vec3);
-                    check(drawn !== null && item.embedded === true);
-                    const [nature, read] = drawn;
-                    return { item, nature, read, inversions };
-                }),
+            const repetition = withVariables(variables, () =>
+                repeats(reader, own, (reader) =>
+                    reader.at(formulas[0], construction_object),
+                ),
             );
-            const first = build([]);
             return createSequence(
                 reader.c,
                 reader.name,
-                (first.inversions.length && CURVED[first.nature]) ||
-                    first.nature,
+                drawnAs(repetition),
                 parsed,
                 [],
                 refs,
                 reader.vec3,
-                { first, build, variables: own },
+                repetition,
             );
         }
         return createSequence(
@@ -3211,7 +3339,7 @@ const BUILDERS: Record<string, Builder> = {
         return image;
     },
     Mac: (parameters, reader) => {
-        const { c, name, at, macros } = reader;
+        const { c, name, at, macros, choose } = reader;
         const [index, rank, values, extra] = list(parameters, 3, 4);
         check(Number.isInteger(index) && Number.isInteger(rank));
         const method = macros[index as number]?.methods[rank as number];
@@ -3231,20 +3359,55 @@ const BUILDERS: Record<string, Builder> = {
                         MACRO_TYPES[types[i]](initial),
                 ),
             );
+        const maps = types.at(-1) === "point" && method.finals.length === 1;
+        if (maps && source instanceof list_object) {
+            const listed = [...(values as Json[]).slice(0, -1)];
+            return listImage(
+                reader,
+                source,
+                (element) =>
+                    source.nature === "point"
+                        ? [
+                              "Out",
+                              [["Mac", [index, rank, [...listed, element]]], 1],
+                          ]
+                        : ["Mac", [index, rank, [...listed, element], extra]],
+                ([index, rank, initials], ref) => [
+                    index,
+                    rank,
+                    [...(initials as unknown[]).slice(0, -1), ref],
+                    extra,
+                ],
+            );
+        }
         // A transformation macro's image of an object, of the look found
-        // when it was applied (see TRANSFORMATIONS.md).
+        // when it was applied (see TRANSFORMATIONS.md), straight or not as
+        // it is now in what a list repeats.
         if (
-            types.at(-1) === "point" &&
-            method.finals.length === 1 &&
+            maps &&
             typeof source !== "string" &&
             !(source instanceof point_object)
         ) {
+            const bends =
+                choose !== undefined &&
+                (source instanceof primitive_line_object ||
+                    source instanceof primitive_circle_object) &&
+                ["Line", "Seg", "Cir", "Arc"].includes(extra as string) &&
+                imageLook(source, false) !== "Loc";
             check(
                 invertible(source) &&
-                    imageLooks(source as transformable).includes(
-                        extra as string,
-                    ),
+                    (bends ||
+                        imageLooks(source as transformable).includes(
+                            extra as string,
+                        )),
             );
+            let image: construction_object | undefined;
+            const look = bends
+                ? imageLook(
+                      source,
+                      choose(false, () => image && alignedImage(image)),
+                  )
+                : (extra as string);
             const template = new construction_object(c, null, "expression");
             template.addParents(
                 ...initials.filter(
@@ -3265,7 +3428,7 @@ const BUILDERS: Record<string, Builder> = {
                     extra,
                 ],
             ];
-            return createTransformed(
+            image = createTransformed(
                 c,
                 name,
                 source as transformable,
@@ -3286,8 +3449,9 @@ const BUILDERS: Record<string, Builder> = {
                     check(node.finals[0] instanceof point_object);
                     return new applied_point(c, node, point);
                 },
-                { look: extra as string, template },
+                { look, template },
             );
+            return image;
         }
         check(
             typeof source === "string"

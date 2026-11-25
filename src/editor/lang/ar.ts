@@ -445,6 +445,7 @@ const ar: Texts = {
         designate_readable: "حدّد كائنًا",
         designate_points: "حدّد قائمة نقاط",
         designate_lists: "حدّد قائمة قوائم",
+        designate_listed: "حدّد قائمة كائنات",
         unsupported: "لم يُستورد: %",
         family_macros: "وحدات ماكرو",
         new_macro: "ماكرو جديد",

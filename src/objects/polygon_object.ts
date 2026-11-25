@@ -84,6 +84,12 @@ export class polygon_object extends construction_object {
     // has a vertex on each edge, undefined where the plane misses the edge:
     // unlike DGPad's polygons, it keeps its defined vertices.
     section = false;
+    // A list's, whose vertices are points along its sides, curved or not; an
+    // image whose vertices are such points.
+    curved = false;
+    bent = false;
+    // Its vertices change in number.
+    listed = false;
     // GeoGebra's fixed polygons, and those it doesn't let select, aren't
     // dragged by their vertices.
     fixed = false;
