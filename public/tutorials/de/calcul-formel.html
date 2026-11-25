@@ -130,6 +130,13 @@
                             </td>
                         </tr>
                         <tr>
+                            <td><code>Nullstellen(f, a, b)</code></td>
+                            <td>
+                                dieselben Punkte zwischen a und b, numerisch
+                                bestimmt, für jede Funktion
+                            </td>
+                        </tr>
+                        <tr>
                             <td><code>Summe(e, k, a, b)</code></td>
                             <td>Summe der e für ganze k von a bis b</td>
                         </tr>
@@ -173,6 +180,20 @@
                     keine reelle Nullstelle hat. <code>Z(1)</code> wird wie ein
                     Punkt verwendet: <code>Gerade(Z(1), A)</code>. Man kann auch
                     <code>Z = Nullstelle(g)</code> in der Konstruktion eingeben.
+                </li>
+                <li>
+                    Ist f nicht algebraisch (Sinus, Exponentialfunktion…), wird
+                    <code>Nullstelle(f)</code>, in der Konstruktion eingegeben,
+                    zu <code>Nullstellen(f, windowL(), windowR())</code>: die
+                    sichtbaren Nullstellen, die dem Fenster folgen, wenn man es
+                    verschiebt. Um die Grenzen festzulegen, schreiben Sie sie
+                    hin: <code>Nullstellen(f, -10, 10)</code>.
+                </li>
+                <li>
+                    Ein Werkzeug, das einen Punkt erwartet, nimmt den
+                    angeklickten Punkt einer Liste statt der darunter
+                    verlaufenden Kurve: einen Punkt, den man dann von einem
+                    Punkt der Liste zum anderen zieht.
                 </li>
                 <li>
                     In der Figur wird eine nicht polynomiale Gleichung, deren

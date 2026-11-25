@@ -2216,7 +2216,7 @@ n'avait qu'un point, là où GeoGebra donne tous ceux de la fenêtre.
   sauf `+ - * /`, puissances d'exposant constant, racine carrée et valeur
   absolue), devient comme dans GeoGebra `Roots(f, a, b)` (`rootsInView` de
   `src/editor/figure.ts`), a et b étant les bords de la fenêtre,
-  `windowcx() ∓ windoww()/2` : la liste suit les pans et les zooms. Une
+  `windowL()` et `windowR()` : la liste suit les pans et les zooms. Une
   fonction définie sur un intervalle donne plutôt ses propres bornes.
 - **À la souris** : où un outil attend un point, le point d'une liste passe
   avant la courbe qui est dessous (`supportsOf` de `src/editor/pick.ts`),
@@ -2228,7 +2228,8 @@ n'avait qu'un point, là où GeoGebra donne tous ceux de la fenêtre.
   déjà enregistrée n'est pas changée.
 - **Poids** : moteur 412 403 → 413 508 octets ; éditeur `main-*`
   369 021 → 370 088.
-- **Tests** : `cas_commands.test.ts`, `editor.test.ts`. Manuel à compléter.
+- **Tests** : `cas_commands.test.ts`, `editor.test.ts`. **Manuel** :
+  `calcul-formel.html`, `formules.html`, 12 langues.
 
 ### Hors chantier : exact et numérique (2026-11-23)
 

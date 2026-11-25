@@ -289,6 +289,7 @@ return k + blockly_var_a + b;`);
         "d(P, Q) + x(P) - y([a, 2])",
         "Math.Angle180(P, Q, R) + Angle360(P, Q, [a, 2])",
         "pixel() * windoww() + windowh() - windowcx() / windowcy() + phi() + theta()",
+        "windowL() + windowR() + windowT() - windowB()",
         "[a, b, c]",
         "Math.PI * a",
     ])("computes %s the same", (formula) => {

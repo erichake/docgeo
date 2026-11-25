@@ -129,6 +129,13 @@
                             </td>
                         </tr>
                         <tr>
+                            <td><code>Racines(f, a, b)</code></td>
+                            <td>
+                                les mêmes points entre a et b, trouvés par
+                                calcul approché, pour toute fonction
+                            </td>
+                        </tr>
+                        <tr>
                             <td><code>Somme(e, k, a, b)</code></td>
                             <td>somme des e pour k entier de a à b</td>
                         </tr>
@@ -171,6 +178,20 @@
                     <code>Z(1)</code> s’emploie comme un point :
                     <code>Droite(Z(1), A)</code>. On peut aussi taper
                     <code>Z = Racine(g)</code> dans la Construction.
+                </li>
+                <li>
+                    Si f n’est pas algébrique (sinus, exponentielle…),
+                    <code>Racine(f)</code> tapé dans la Construction devient
+                    <code>Racines(f, windowL(), windowR())</code> : les zéros
+                    visibles, qui suivent la fenêtre quand on la déplace. Pour
+                    fixer les bornes, écrivez-les :
+                    <code>Racines(f, -10, 10)</code>.
+                </li>
+                <li>
+                    Un outil qui attend un point prend le point d’une liste sur
+                    lequel on clique, de préférence à la courbe qui passe
+                    dessous : c’est un point qu’on glisse ensuite d’un point de
+                    la liste à l’autre.
                 </li>
                 <li>
                     Dans la figure, une équation non polynomiale dont Giac ne

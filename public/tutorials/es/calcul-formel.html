@@ -129,6 +129,13 @@
                             </td>
                         </tr>
                         <tr>
+                            <td><code>Raíces(f, a, b)</code></td>
+                            <td>
+                                los mismos puntos entre a y b, hallados por
+                                cálculo aproximado, para cualquier función
+                            </td>
+                        </tr>
+                        <tr>
                             <td><code>Suma(e, k, a, b)</code></td>
                             <td>suma de los e para k entero de a a b</td>
                         </tr>
@@ -168,6 +175,20 @@
                     real. <code>Z(1)</code> se usa como un punto:
                     <code>Recta(Z(1), A)</code>. También se puede escribir
                     <code>Z = Raíz(g)</code> en la Construcción.
+                </li>
+                <li>
+                    Si f no es algebraica (seno, exponencial…),
+                    <code>Raíz(f)</code> escrito en la Construcción se convierte
+                    en <code>Raíces(f, windowL(), windowR())</code>: los ceros
+                    visibles, que siguen a la ventana cuando se desplaza. Para
+                    fijar los límites, escríbelos:
+                    <code>Raíces(f, -10, 10)</code>.
+                </li>
+                <li>
+                    Una herramienta que espera un punto toma el punto de una
+                    lista en el que se hace clic, antes que la curva que pasa
+                    por debajo: un punto que luego se arrastra de un punto de la
+                    lista a otro.
                 </li>
                 <li>
                     En la figura, una ecuación no polinómica cuyas soluciones

@@ -179,9 +179,7 @@ describe("references to cells", () => {
         expect(parseFormula("2*!AA12:B3")).toMatchObject({
             right: external("", "AA12:B3"),
         });
-        expect(parseFormula("Tableur2!B3")).toEqual(
-            external("Tableur2", "B3"),
-        );
+        expect(parseFormula("Tableur2!B3")).toEqual(external("Tableur2", "B3"));
         expect(parseFormula("'Page 2'!!B2:B21")).toEqual(
             external("Page 2", "!B2:B21"),
         );
@@ -313,6 +311,10 @@ describe("evaluateFormula", () => {
         expect(value("windowh()")).toBe(20);
         expect(value("windowcx()")).toBe(15);
         expect(value("windowcy()")).toBe(5);
+        expect(value("windowL()")).toBe(-5);
+        expect(value("windowR()")).toBe(35);
+        expect(value("windowT()")).toBe(15);
+        expect(value("windowB()")).toBe(-5);
     });
 
     it("evaluates x()/y() and standard trig", () => {

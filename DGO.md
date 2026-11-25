@@ -538,7 +538,9 @@ de Giac, relue comme une formule et évaluée avec les valeurs du moment ;
 indéfinie tant qu'elle n'est pas arrivée, ou si la grammaire des formules
 ne la lit pas (`Psi`). Depuis le 2026-11-25, les formules lisent `Si`, `Ci`,
 `Ei` et `erf` (une fonction de la figure du même nom passe avant) ; un
-DocGeo plus ancien les donne indéfinies. Sans réponse de Giac (absent, pas encore arrivée,
+DocGeo plus ancien les donne indéfinies. De même `windowL()`, `windowR()`,
+`windowT()` et `windowB()`, les abscisses des bords gauche et droit de la
+fenêtre et les ordonnées de son haut et de son bas. Sans réponse de Giac (absent, pas encore arrivée,
 ou partie que Giac ne lit pas), `Derivative` est la dérivée symbolique de
 DocGeo (`dgp_derivative.ts`), de même valeur. Une expression dont la
 formule est une seule commande montre la réponse de Giac plutôt que sa

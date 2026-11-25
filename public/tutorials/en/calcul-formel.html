@@ -130,6 +130,13 @@
                             </td>
                         </tr>
                         <tr>
+                            <td><code>Roots(f, a, b)</code></td>
+                            <td>
+                                the same points between a and b, found
+                                numerically, for any function
+                            </td>
+                        </tr>
+                        <tr>
                             <td><code>Sum(e, k, a, b)</code></td>
                             <td>sum of the e for k integer from a to b</td>
                         </tr>
@@ -170,6 +177,19 @@
                     <code>Z(1)</code> is used as a point:
                     <code>Line(Z(1), A)</code>. You can also type
                     <code>Z = Root(g)</code> in the Construction panel.
+                </li>
+                <li>
+                    If f isn’t algebraic (sine, exponential…),
+                    <code>Root(f)</code> typed in the Construction panel becomes
+                    <code>Roots(f, windowL(), windowR())</code>: the visible
+                    zeros, which follow the window when it is moved. To fix the
+                    bounds, write them: <code>Roots(f, -10, 10)</code>.
+                </li>
+                <li>
+                    A tool that expects a point takes the point of a list that
+                    is clicked, rather than the curve passing under it: a point
+                    that can then be dragged from one point of the list to
+                    another.
                 </li>
                 <li>
                     In the figure, a non-polynomial equation whose solutions

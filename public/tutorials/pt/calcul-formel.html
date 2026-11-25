@@ -130,6 +130,13 @@
                             </td>
                         </tr>
                         <tr>
+                            <td><code>Raízes(f, a, b)</code></td>
+                            <td>
+                                os mesmos pontos entre a e b, obtidos por
+                                cálculo aproximado, para qualquer função
+                            </td>
+                        </tr>
+                        <tr>
                             <td><code>Soma(e, k, a, b)</code></td>
                             <td>soma dos e para k inteiro de a a b</td>
                         </tr>
@@ -169,6 +176,18 @@
                     <code>Z(1)</code> usa-se como um ponto:
                     <code>Reta(Z(1), A)</code>. Também se pode escrever
                     <code>Z = Raiz(g)</code> na Construção.
+                </li>
+                <li>
+                    Se f não for algébrica (seno, exponencial…),
+                    <code>Raiz(f)</code> escrito na Construção passa a
+                    <code>Raízes(f, windowL(), windowR())</code>: os zeros
+                    visíveis, que seguem a janela quando é deslocada. Para fixar
+                    os limites, escreva-os: <code>Raízes(f, -10, 10)</code>.
+                </li>
+                <li>
+                    Uma ferramenta que espera um ponto toma o ponto de uma lista
+                    em que se clica, em vez da curva que passa por baixo: um
+                    ponto que depois se arrasta de um ponto da lista para outro.
                 </li>
                 <li>
                     Na figura, uma equação não polinomial cujas soluções o Giac

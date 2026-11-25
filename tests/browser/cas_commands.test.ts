@@ -450,7 +450,7 @@ ${symbolic("k", "Factor(x^(2) - 5)")}
         c.flush();
         const text = lines(c);
         expect(text.filter((line) => line.includes("Root"))).toEqual([
-            "Z = Roots(f, windowcx() - windoww()/2, windowcx() + windoww()/2)",
+            "Z = Roots(f, windowL(), windowR())",
             "G = Roots(g, 0, 5)",
             "P = Root(p)",
             "T = Roots(1 - cos(x), -7, 7)",
@@ -458,7 +458,7 @@ ${symbolic("k", "Factor(x^(2) - 5)")}
             "V = Roots(tan(x), -4, 4)",
             "W = Roots(f - 1, 0, a + 4)",
             "Y = Roots(exp(-x^2), -60, 60)",
-            "D = Roots(Derivative(f), windowcx() - windoww()/2, windowcx() + windoww()/2)",
+            "D = Roots(Derivative(f), windowL(), windowR())",
         ]);
         const zeros = (name: string, figure = c) => {
             figure.flush();

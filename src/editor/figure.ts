@@ -2365,8 +2365,8 @@ function rootsInView(c: construction, text: string): string {
         curve instanceof curve_object
             ? curve.bounds.map(boundText)
             : [null, null];
-    const [start, end] = ["-", "+"].map(
-        (side, k) => bounds[k] ?? `windowcx() ${side} windoww()/2`,
+    const [start, end] = ["L", "R"].map(
+        (side, k) => bounds[k] ?? `window${side}()`,
     );
     return text.replace(
         /^\s*Root(.*)\)\s*$/s,

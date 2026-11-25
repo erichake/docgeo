@@ -1341,6 +1341,10 @@ class Decompiler {
             case "windowh":
             case "windowcx":
             case "windowcy":
+            case "windowL":
+            case "windowR":
+            case "windowT":
+            case "windowB":
             case "pixel":
             case "phi":
             case "theta":

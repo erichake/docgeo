@@ -39,6 +39,7 @@ export type FormulaFn =
     | "windowh"
     | "windowcx"
     | "windowcy"
+    | Side
     | "theta"
     | "phi"
     | "x"
@@ -107,6 +108,10 @@ type ListFn =
     | "BACKGROUND"
     | Statistic;
 
+// The sides of the window.
+const SIDES = ["windowL", "windowR", "windowT", "windowB"] as const;
+type Side = (typeof SIDES)[number];
+
 // Of a list of numbers (see statistic).
 const STATISTICS = ["mean", "median", "q1", "q3", "sd", "sampleSD"] as const;
 type Statistic = (typeof STATISTICS)[number];
@@ -120,6 +125,10 @@ const FORMULA_ARITY: Record<FormulaFn, number> = {
     windowh: 0,
     windowcx: 0,
     windowcy: 0,
+    windowL: 0,
+    windowR: 0,
+    windowT: 0,
+    windowB: 0,
     theta: 0,
     phi: 0,
     x: 1,
@@ -1497,8 +1506,10 @@ class FormulaParser {
         // script's own functions.
         if (
             !(name in FORMULA_ARITY) ||
-            (name in SPECIAL &&
-                (args.length !== 1 || objects.has(name) || this.isLocal(name)))
+            ((name in SPECIAL || SIDES.includes(name as Side)) &&
+                (args.length !== FORMULA_ARITY[name as FormulaFn] ||
+                    objects.has(name) ||
+                    this.isLocal(name)))
         ) {
             this.called.add(name);
             return { kind: "userCall", name, args };
@@ -1854,6 +1865,7 @@ const VIEW_FUNCTIONS: ReadonlySet<FormulaFn> = new Set([
     "windowh",
     "windowcx",
     "windowcy",
+    ...SIDES,
     "theta",
     "phi",
 ]);
@@ -2177,6 +2189,16 @@ function evalCall(
         case "windowcy": {
             const { height, origin, unit } = env.view();
             return (origin[1] - height / 2) / unit;
+        }
+        case "windowL":
+        case "windowR": {
+            const { width, origin, unit } = env.view();
+            return ((fn === "windowR" ? width : 0) - origin[0]) / unit;
+        }
+        case "windowT":
+        case "windowB": {
+            const { height, origin, unit } = env.view();
+            return (origin[1] - (fn === "windowB" ? height : 0)) / unit;
         }
         case "theta":
             return env.view().theta / angleUnit(env);

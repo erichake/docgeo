@@ -129,6 +129,13 @@
                             </td>
                         </tr>
                         <tr>
+                            <td><code>SnijpuntenxAsNum(f, a, b)</code></td>
+                            <td>
+                                dezelfde punten tussen a en b, numeriek
+                                berekend, voor elke functie
+                            </td>
+                        </tr>
+                        <tr>
                             <td><code>Som(e, k, a, b)</code></td>
                             <td>som van de e voor gehele k van a tot b</td>
                         </tr>
@@ -172,6 +179,21 @@
                     nulpunt heeft. <code>Z(1)</code> wordt als een punt
                     gebruikt: <code>Rechte(Z(1), A)</code>. Je kunt ook
                     <code>Z = SnijpuntenxAs(g)</code> in de Constructie typen.
+                </li>
+                <li>
+                    Als f niet algebraïsch is (sinus, exponentiële functie…),
+                    wordt <code>SnijpuntenxAs(f)</code>, getypt in de
+                    Constructie,
+                    <code>SnijpuntenxAsNum(f, windowL(), windowR())</code>: de
+                    zichtbare nulpunten, die het venster volgen wanneer je het
+                    verschuift. Om de grenzen vast te leggen, schrijf je ze
+                    zelf: <code>SnijpuntenxAsNum(f, -10, 10)</code>.
+                </li>
+                <li>
+                    Een gereedschap dat een punt verwacht, neemt het aangeklikte
+                    punt van een lijst in plaats van de kromme eronder: een punt
+                    dat je daarna van het ene punt van de lijst naar het andere
+                    sleept.
                 </li>
                 <li>
                     In de figuur wordt een niet-polynomiale vergelijking waarvan
