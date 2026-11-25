@@ -222,6 +222,28 @@
                 <code>2*i</code> : <code>2i</code> est un nombre complexe.
             </p>
 
+            <h2 id="transformer-une-suite">Transformer une suite</h2>
+            <p>
+                Une transformation prend aussi une suite, ou une liste de points
+                : <code>T = Rotation(O, S, 60°)</code> est la suite des images,
+                que l’on peut transformer à son tour, ou répéter :
+                <code>Séquence(Rotation(O, S, n*60°), n, 1, 5)</code>.
+            </p>
+            <p>
+                <code>Élément(S, n)</code> est l’objet numéro n d’une suite
+                d’objets, à partir de 1 : un segment, un cercle, un arc… Si G
+                est une suite de 7 cercles et S un motif,
+                <code>Séquence(Inversion(Élément(G, i), S), i, 1, 7)</code>
+                rassemble les inverses de S dans ces cercles ; recommencer avec
+                le résultat pave peu à peu le disque de Poincaré. Une telle
+                suite a au plus 10 000 objets environ.
+            </p>
+            <p>
+                Par une inversion, chaque objet devient droit ou rond, segment
+                ou arc, selon qu’il passe ou non par le centre ; les polygones
+                ont des côtés courbes.
+            </p>
+
             <h2 id="les-programmes">Programmes</h2>
             <p>
                 Une expression peut être un programme : instructions séparées

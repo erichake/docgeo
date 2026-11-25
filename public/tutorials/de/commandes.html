@@ -932,7 +932,11 @@
                 <a href="menu-outils.html#transformer-un-objet"
                     >Ein Objekt abbilden</a
                 >): <code>t2 = Spiegelung(d, t)</code>. Die Reihenfolge von
-                GeoGebra (P zuerst) wird nicht angenommen.
+                GeoGebra (P zuerst) wird nicht angenommen. P kann auch eine
+                Folge oder eine Punktliste sein (siehe
+                <a href="expressions.html#transformer-une-suite"
+                    >Eine Folge abbilden</a
+                >).
             </p>
             <div class="table">
                 <table>
@@ -1498,7 +1502,7 @@
                             </td>
                         </tr>
                         <tr>
-                            <td rowspan="2"><strong>Element</strong></td>
+                            <td rowspan="3"><strong>Element</strong></td>
                             <td class="syntax">
                                 <code>Element(L, n)</code>, <code>L(n)</code>
                             </td>
@@ -1516,6 +1520,13 @@
                             <td>
                                 ist M eine Liste von Listen: ihre Liste Nummer i
                                 oder Punkt Nummer j dieser Liste
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="syntax"><code>Element(S, n)</code></td>
+                            <td>
+                                wenn S eine Folge von Objekten ist: ihr Objekt
+                                Nummer n
                             </td>
                         </tr>
                         <tr>

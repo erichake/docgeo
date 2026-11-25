@@ -232,6 +232,29 @@
                 eine komplexe Zahl.
             </p>
 
+            <h2 id="transformer-une-suite">Eine Folge abbilden</h2>
+            <p>
+                Eine Abbildung nimmt auch eine Folge oder eine Punktliste:
+                <code>T = Drehung(O, S, 60°)</code> ist die Folge der Bilder,
+                die man wieder abbilden oder wiederholen kann:
+                <code>Folge(Drehung(O, S, n*60°), n, 1, 5)</code>.
+            </p>
+            <p>
+                <code>Element(S, n)</code> ist das Objekt Nummer n einer Folge
+                von Objekten, ab 1: eine Strecke, ein Kreis, ein Bogen… Ist G
+                eine Folge von 7 Kreisen und S ein Motiv, so fasst
+                <code>Folge(Inversion(Element(G, i), S), i, 1, 7)</code> die
+                Inversionsbilder von S an diesen Kreisen zusammen; wiederholt
+                man das mit dem Ergebnis, wird nach und nach die
+                Poincaré-Scheibe parkettiert. Eine solche Folge hat höchstens
+                etwa 10 000 Objekte.
+            </p>
+            <p>
+                Bei einer Inversion wird jedes Objekt gerade oder rund, Strecke
+                oder Bogen, je nachdem, ob es durch das Zentrum geht; Vielecke
+                haben gekrümmte Seiten.
+            </p>
+
             <h2 id="les-programmes">Programme</h2>
             <p>
                 Ein Ausdruck kann ein Programm sein: Anweisungen, getrennt durch

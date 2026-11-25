@@ -221,6 +221,28 @@
                 Write <code>2*i</code>: <code>2i</code> is a complex number.
             </p>
 
+            <h2 id="transformer-une-suite">Transforming a sequence</h2>
+            <p>
+                A transformation also takes a sequence, or a list of points:
+                <code>T = Rotation(O, S, 60°)</code> is the sequence of the
+                images, which can be transformed in turn, or repeated:
+                <code>Sequence(Rotation(O, S, n*60°), n, 1, 5)</code>.
+            </p>
+            <p>
+                <code>Element(S, n)</code> is the object number n of a sequence
+                of objects, from 1: a segment, a circle, an arc… If G is a
+                sequence of 7 circles and S a motif,
+                <code>Sequence(Inversion(Element(G, i), S), i, 1, 7)</code>
+                gathers the inverses of S in these circles; doing it again with
+                the result gradually tiles the Poincaré disk. Such a sequence
+                has about 10,000 objects at most.
+            </p>
+            <p>
+                By an inversion, each object becomes straight or round, a
+                segment or an arc, depending on whether it passes through the
+                center; polygons have curved sides.
+            </p>
+
             <h2 id="les-programmes">Programs</h2>
             <p>
                 An expression can be a program: statements separated by

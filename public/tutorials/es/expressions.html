@@ -226,6 +226,29 @@
                 <code>2*i</code>: <code>2i</code> es un número complejo.
             </p>
 
+            <h2 id="transformer-une-suite">Transformar una secuencia</h2>
+            <p>
+                Una transformación también toma una secuencia, o una lista de
+                puntos: <code>T = Rotación(O, S, 60°)</code> es la secuencia de
+                las imágenes, que se puede transformar a su vez, o repetir:
+                <code>Secuencia(Rotación(O, S, n*60°), n, 1, 5)</code>.
+            </p>
+            <p>
+                <code>Elemento(S, n)</code> es el objeto número n de una
+                secuencia de objetos, a partir de 1: un segmento, una
+                circunferencia, un arco… Si G es una secuencia de 7
+                circunferencias y S un motivo,
+                <code>Secuencia(Inversión(Elemento(G, i), S), i, 1, 7)</code>
+                reúne los inversos de S en esas circunferencias; repetirlo con
+                el resultado va teselando el disco de Poincaré. Una secuencia
+                así tiene como máximo unos 10 000 objetos.
+            </p>
+            <p>
+                Por una inversión, cada objeto se vuelve recto o redondo,
+                segmento o arco, según pase o no por el centro; los polígonos
+                tienen lados curvos.
+            </p>
+
             <h2 id="les-programmes">Programas</h2>
             <p>
                 Una expresión puede ser un programa: instrucciones separadas por

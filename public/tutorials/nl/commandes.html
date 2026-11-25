@@ -931,7 +931,11 @@
                 <a href="menu-outils.html#transformer-un-objet"
                     >Een object transformeren</a
                 >): <code>t2 = Spiegeling(d, t)</code>. De volgorde van GeoGebra
-                (P eerst) wordt niet aanvaard.
+                (P eerst) wordt niet aanvaard. P kan ook een rij of een lijst
+                van punten zijn (zie
+                <a href="expressions.html#transformer-une-suite"
+                    >Een rij transformeren</a
+                >).
             </p>
             <div class="table">
                 <table>
@@ -1510,7 +1514,7 @@
                             </td>
                         </tr>
                         <tr>
-                            <td rowspan="2"><strong>Element</strong></td>
+                            <td rowspan="3"><strong>Element</strong></td>
                             <td class="syntax">
                                 <code>Element(L, n)</code>, <code>L(n)</code>
                             </td>
@@ -1528,6 +1532,12 @@
                             <td>
                                 als M een lijst van lijsten is: haar lijst
                                 nummer i, of punt nummer j van die lijst
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="syntax"><code>Element(S, n)</code></td>
+                            <td>
+                                als S een rij objecten is: haar object nummer n
                             </td>
                         </tr>
                         <tr>

@@ -828,7 +828,11 @@
                 <a href="menu-outils.html#transformer-un-objet"
                     >Transforming an object</a
                 >): <code>t2 = Reflect(d, t)</code>. GeoGebra’s order (P first)
-                is not accepted.
+                is not accepted. P can also be a sequence or a list of points
+                (see
+                <a href="expressions.html#transformer-une-suite"
+                    >Transforming a sequence</a
+                >).
             </p>
             <div class="table">
                 <table>
@@ -1319,7 +1323,7 @@
                             </td>
                         </tr>
                         <tr>
-                            <td rowspan="2"><strong>Element</strong></td>
+                            <td rowspan="3"><strong>Element</strong></td>
                             <td class="syntax">
                                 <code>Element(L, n)</code>, <code>L(n)</code>
                             </td>
@@ -1337,6 +1341,13 @@
                             <td>
                                 if M is a list of lists: its list number i, or
                                 point number j of that list
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="syntax"><code>Element(S, n)</code></td>
+                            <td>
+                                if S is a sequence of objects: its object number
+                                n
                             </td>
                         </tr>
                         <tr>

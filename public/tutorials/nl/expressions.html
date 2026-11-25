@@ -225,6 +225,28 @@
                 <code>2*i</code>: <code>2i</code> is een complex getal.
             </p>
 
+            <h2 id="transformer-une-suite">Een rij transformeren</h2>
+            <p>
+                Een transformatie neemt ook een rij, of een lijst van punten:
+                <code>T = Draaiing(O, S, 60°)</code> is de rij van de beelden,
+                die op haar beurt getransformeerd of herhaald kan worden:
+                <code>Rij(Draaiing(O, S, n*60°), n, 1, 5)</code>.
+            </p>
+            <p>
+                <code>Element(S, n)</code> is object nummer n van een rij
+                objecten, vanaf 1: een lijnstuk, een cirkel, een boog… Is G een
+                rij van 7 cirkels en S een motief, dan brengt
+                <code>Rij(Inversie(Element(G, i), S), i, 1, 7)</code> de
+                inversen van S in deze cirkels samen; dit herhalen met het
+                resultaat betegelt geleidelijk de schijf van Poincaré. Zo’n rij
+                heeft hooguit ongeveer 10 000 objecten.
+            </p>
+            <p>
+                Bij een inversie wordt elk object recht of rond, lijnstuk of
+                boog, al naargelang het door het centrum gaat; veelhoeken hebben
+                gebogen zijden.
+            </p>
+
             <h2 id="les-programmes">Programma’s</h2>
             <p>
                 Een uitdrukking kan een programma zijn: instructies gescheiden

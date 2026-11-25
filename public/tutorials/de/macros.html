@@ -164,6 +164,13 @@
                     erzeugt eine Folge für jedes benannte Endobjekt.
                 </li>
                 <li>
+                    Ein Makro, das einem Punkt einen Punkt zuordnet, gibt auch
+                    das Bild eines Objekts in einer Folge,
+                    <code>Folge(MeinMakro(A, Kreis(B, n)), n, 1, 5)</code>, oder
+                    einer ganzen Folge, <code>MeinMakro(A, S)</code>, sofern
+                    dieses Bild keine beliebige Kurve ist.
+                </li>
+                <li>
                     Ein Endobjekt, das ein Punkt auf einem Objekt ist, kann der
                     bewegliche Punkt einer Ortslinie sein: Nach
                     <code>c, P, s = SimsonGerade(A, B, C)</code> ist

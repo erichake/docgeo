@@ -155,6 +155,13 @@
                     creates a sequence for each final named.
                 </li>
                 <li>
+                    A macro that maps a point to a point also gives the image of
+                    an object in a sequence,
+                    <code>Sequence(MyMacro(A, Circle(B, n)), n, 1, 5)</code>, or
+                    of a whole sequence, <code>MyMacro(A, S)</code>, unless that
+                    image is an arbitrary curve.
+                </li>
+                <li>
                     A final that is a point on an object can be the moving point
                     of a locus: after
                     <code>c, P, s = SimsonLine(A, B, C)</code>,

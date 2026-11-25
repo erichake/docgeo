@@ -229,6 +229,29 @@
                 <code>2*i</code>: <code>2i</code> è un numero complesso.
             </p>
 
+            <h2 id="transformer-une-suite">Trasformare una successione</h2>
+            <p>
+                Una trasformazione prende anche una successione, o una lista di
+                punti: <code>T = Rotazione(O, S, 60°)</code> è la successione
+                delle immagini, che si può trasformare a sua volta, o ripetere:
+                <code>Successione(Rotazione(O, S, n*60°), n, 1, 5)</code>.
+            </p>
+            <p>
+                <code>Elemento(S, n)</code> è l’oggetto numero n di una
+                successione di oggetti, a partire da 1: un segmento, una
+                circonferenza, un arco… Se G è una successione di 7
+                circonferenze e S un motivo,
+                <code>Successione(Inversione(Elemento(G, i), S), i, 1, 7)</code>
+                riunisce gli inversi di S in queste circonferenze; ripetere con
+                il risultato tassella a poco a poco il disco di Poincaré. Una
+                tale successione ha al massimo circa 10 000 oggetti.
+            </p>
+            <p>
+                In un’inversione, ogni oggetto diventa diritto o rotondo,
+                segmento o arco, a seconda che passi o no per il centro; i
+                poligoni hanno lati curvi.
+            </p>
+
             <h2 id="les-programmes">Programmi</h2>
             <p>
                 Un’espressione può essere un programma: istruzioni separate da
