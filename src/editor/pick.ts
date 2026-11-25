@@ -335,7 +335,8 @@ function frontFace(
     return rank;
 }
 
-// Within `radius` pixels, points first, then the nearest first. A polygon
+// Within `radius` pixels, points first, then those of lists, then the
+// nearest first. A polygon
 // or a solid is under the pointer inside it, an angle near its mark, a face
 // inside its polyhedron.
 export function pick(
@@ -401,7 +402,7 @@ export function pick(
                         object: side,
                         distance: best,
                         at,
-                        rank: radius + 1 + best,
+                        rank: 2 * radius + 2 + best,
                     });
             }
         }
@@ -419,7 +420,7 @@ export function pick(
                     distance: radius,
                     at,
                     // After its polyhedron, which it gives way to (see meant).
-                    rank: 2 * radius + 2,
+                    rank: 3 * radius + 3,
                 });
         }
         const at =
@@ -436,7 +437,10 @@ export function pick(
                   ? arcDistance(c, object, screen)
                   : screenDistance(c.pt3D(at), screen);
         if (!(distance <= radius)) return;
-        const rank = object instanceof point_object ? 0 : radius + 1;
+        const rank =
+            object instanceof point_object
+                ? 0
+                : (object instanceof list_object ? 1 : 2) * (radius + 1);
         hits.push({ object, distance, at, rank: rank + distance });
     });
     return hits.sort((a, b) => a.rank - b.rank);
@@ -457,6 +461,16 @@ export const meant = (hits: Hit[]): Hit[] =>
                             hit.object.reference.kind !== "face",
                     ),
           );
+
+// The objects a point may be put on there: a list's point hides what is
+// under it, as a point does.
+export const supportsOf = (hits: Hit[]): Hit[] =>
+    onList(hits)
+        ? [hits[0]]
+        : hits.filter(({ object }) => accepts(object, "support"));
+
+export const onList = (hits: Hit[]): boolean =>
+    hits[0]?.object instanceof list_object;
 
 // The branches of the intersections of pairs of objects, kept until the
 // figure changes: the hover asks for them at each move.

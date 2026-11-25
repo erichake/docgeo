@@ -186,8 +186,10 @@ import {
     meant,
     nearest,
     meetings,
+    onList,
     pick as pickObjects,
     PICK_RADIUS,
+    supportsOf,
     vertexOf,
     type Angle,
     type Crossing,
@@ -3276,9 +3278,9 @@ function designatePoint(
     const c = scene();
     if (hits[0] && hits[0].object instanceof point_object)
         return then(hits[0].object);
-    const cross = crossing(c, screen, hits);
+    const cross = !onList(hits) && crossing(c, screen, hits);
     if (cross) return then(addCrossing(cross));
-    const supports = hits.filter(({ object }) => accepts(object, "support"));
+    const supports = supportsOf(hits);
     if (supports[0])
         return chooseHit(supports, client, ({ object, at }) =>
             then(addPointOn(c, nextName(c, true), object, at)),
@@ -3743,9 +3745,7 @@ function designateFirst(screen: Vec2, hits: Hit[], client: Vec2): void {
     const c = scene();
     const { mode } = pending!.tool;
     if (mode === "point" && !pending!.tool.anywhere) {
-        const supports = hits.filter(({ object }) =>
-            accepts(object, "support"),
-        );
+        const supports = supportsOf(hits);
         if (supports[0] && !(hits[0].object instanceof point_object))
             chooseHit(supports, client, (hit) => choose(pending!.tool, hit));
         return;
@@ -6478,7 +6478,13 @@ function follow(event: PointerEvent): void {
             ? highlight(widget)
             : highlight();
     // The two objects whose intersection a click would make.
-    const cross = wantsPoint(hits) && crossing(c, screen, hits);
+    const cross =
+        wantsPoint(hits) &&
+        !(
+            onList(hits) &&
+            (pending ? pending.tool.mode !== "intersection" : editing())
+        ) &&
+        crossing(c, screen, hits);
     const shown = magnetizing
         ? hits.filter(({ object }) => attracts(magnetizing!.point, object))
         : aimed(hits);

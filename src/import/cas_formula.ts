@@ -26,6 +26,8 @@ export const CAS_ARITY = {
     Solutions: 2,
     // The points of the axis where a function is zero.
     Root: 1,
+    // Those between two bounds, computed by DocGeo.
+    Roots: 3,
     Sum: 4,
     Limit: 3,
     TaylorPolynomial: 4,
@@ -83,6 +85,7 @@ export function casBound({ fn, args }: CasNode): string[] | null {
             ? [args[1].name]
             : VARIABLES;
     const unknowns = args[1]?.kind === "vector" && args[1].items;
+    if (fn === "Roots") return ["x"];
     if (SOLVES.has(fn))
         return unknowns
             ? unknowns.flatMap((item) =>

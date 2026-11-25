@@ -17,7 +17,7 @@ import {
     FUNCTION_VARIABLES,
     type ExpressionContent,
 } from "../import/dgp_expression";
-import { casBound } from "../import/cas_formula";
+import { casBound, type CasFunction } from "../import/cas_formula";
 import {
     formulaIdentifiers,
     casShown,
@@ -46,7 +46,7 @@ import {
     type PartKind,
 } from "../objects/construction_object";
 import { partOf } from "../objects/polygon_part";
-import type { CurveBound, curve_object } from "../objects/curve_object";
+import { curve_object, type CurveBound } from "../objects/curve_object";
 import type { parametric_curve_object } from "../objects/parametric_curve_object";
 import type { region_object } from "../objects/region_object";
 import { surface_object } from "../objects/surface_object";
@@ -2293,24 +2293,92 @@ export function commandVariables(
     return null;
 }
 
-// Whether `Z = …` is a list of points computed by Giac, `Root(g)`.
+// Whether `Z = …` is a list of points, `Root(g)` or `Roots(g, a, b)`.
 function givesRoots(c: construction, source: string): boolean {
     if (!source.includes("Root")) return false;
     try {
         const node = withObjects(new Set(readable(c).keys()), () =>
             parseFormula(source),
         );
-        return node.kind === "cas" && node.fn === "Root";
+        return node.kind === "cas" && /^Roots?$/.test(node.fn);
     } catch {
         return false;
     }
+}
+
+// Whether an equation in x of the formula, solved by Giac, has all its
+// solutions given: its function algebraic.
+function algebraic(
+    node: FormulaNode,
+    functionNamed: (name: string) => CasFunction | null,
+): boolean {
+    const every = (nodes: FormulaNode[]) =>
+        nodes.every((part) => algebraic(part, functionNamed));
+    const named = (name: string) => {
+        const fn = functionNamed(name);
+        return !fn || algebraic(fn.node, (name) => fn.functionOf(name));
+    };
+    const names = [...formulaIdentifiers(node)];
+    if (!names.some((name) => name === "x" || functionNamed(name))) return true;
+    switch (node.kind) {
+        case "identifier":
+            return named(node.name);
+        case "userCall":
+            return named(node.name) && every(node.args);
+        case "unary":
+            return every([node.operand]);
+        case "binary":
+            return (
+                "+-*/^".includes(node.op) &&
+                every([node.left, node.right]) &&
+                (node.op !== "^" || !formulaIdentifiers(node.right).has("x"))
+            );
+        case "call":
+            return /^(sqrt|abs|mod)$/.test(node.fn) && every(node.args);
+        case "cas":
+            return (
+                /^(Derivative|Factor|Expand|Simplify)$/.test(node.fn) &&
+                every(node.args.slice(0, 1))
+            );
+    }
+    return false;
+}
+
+// As GeoGebra's, `Root(f)` of a function that isn't algebraic is
+// `Roots(f, a, b)`, between the sides of the window, which its bounds read,
+// or those of its interval, Giac giving some of the zeros only.
+function rootsInView(c: construction, text: string): string {
+    const own = readable(c);
+    const node = withObjects(new Set(own.keys()), () => parseFormula(text));
+    const body = node.kind === "cas" && node.fn === "Root" && node.args[0];
+    if (
+        !body ||
+        (body.kind === "binary" && body.op === "==") ||
+        algebraic(
+            body,
+            functionOf(own, () => c.formulaView()),
+        )
+    )
+        return text;
+    const curve = body.kind === "identifier" && own.get(body.name);
+    const bounds =
+        curve instanceof curve_object
+            ? curve.bounds.map(boundText)
+            : [null, null];
+    const [start, end] = ["-", "+"].map(
+        (side, k) => bounds[k] ?? `windowcx() ${side} windoww()/2`,
+    );
+    return text.replace(
+        /^\s*Root(.*)\)\s*$/s,
+        (_, call: string) => `Roots${call}, ${start}, ${end})`,
+    );
 }
 
 function roots(
     c: construction,
     text: string,
 ): { overload: Overload; args: Arg[] } {
-    const formula = formulaArg(c, text);
+    const formula = formulaArg(c, rootsInView(c, text));
     return {
         overload: {
             params: [],

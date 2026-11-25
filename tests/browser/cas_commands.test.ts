@@ -427,4 +427,90 @@ ${symbolic("k", "Factor(x^(2) - 5)")}
         );
         expect(again.getObj("Z")).toMatchObject({ size: 6 });
     });
+
+    it("gives the zeros of a function between two bounds, the window's for one that isn't algebraic", async () => {
+        const c = figure();
+        c.degrees = false;
+        [
+            "a = Slider(-5, 5, 1)",
+            "f(x) = 5 sin(x)/x",
+            "Z = Root(f)",
+            "g(x) = sin(a x), (0 <= x <= 5)",
+            "G = Root(g)",
+            "p(x) = x^2 cos(a) - abs(x)",
+            "P = Root(p)",
+            "T = Roots(1 - cos(x), -7, 7)",
+            "U = Roots(1/x, -1, 2)",
+            "V = Roots(tan(x), -4, 4)",
+            "W = Roots(f - 1, 0, a + 4)",
+            "Y = Roots(exp(-x^2), -60, 60)",
+            "D = Root(Derivative(f))",
+            "M = Midpoint(Element(Z, 1), Element(Z, 2))",
+        ].forEach((line) => type(c, line));
+        c.flush();
+        const text = lines(c);
+        expect(text.filter((line) => line.includes("Root"))).toEqual([
+            "Z = Roots(f, windowcx() - windoww()/2, windowcx() + windoww()/2)",
+            "G = Roots(g, 0, 5)",
+            "P = Root(p)",
+            "T = Roots(1 - cos(x), -7, 7)",
+            "U = Roots(1/x, -1, 2)",
+            "V = Roots(tan(x), -4, 4)",
+            "W = Roots(f - 1, 0, a + 4)",
+            "Y = Roots(exp(-x^2), -60, 60)",
+            "D = Roots(Derivative(f), windowcx() - windoww()/2, windowcx() + windoww()/2)",
+        ]);
+        const zeros = (name: string, figure = c) => {
+            figure.flush();
+            return (
+                figure.getObj(name)!.scriptValue(false) as number[][] | null
+            )?.map(([x, y]) => {
+                expect(y).toBe(0);
+                return x;
+            });
+        };
+        const close = (name: string, expected: number[]) => {
+            const found = zeros(name)!;
+            expect(found, name).toHaveLength(expected.length);
+            expected.forEach((x, k) => expect(found[k]).toBeCloseTo(x, 6));
+        };
+        const { PI } = Math;
+        close(
+            "Z",
+            [-3, -2, -1, 1, 2, 3].map((k) => k * PI),
+        );
+        close("G", [0, PI]);
+        close("T", [-2 * PI, 0, 2 * PI]);
+        close("U", []);
+        close("V", [-PI, 0, PI]);
+        close("W", [2.595739]);
+        close("Y", []);
+        const derivative = [-7.725252, -4.493409, 4.493409, 7.725252];
+        await vi.waitFor(() => close("D", derivative), {
+            timeout: 20000,
+            interval: 50,
+        });
+        // While the slider moves, without Giac.
+        (c.getObj("a") as expression_object).value = 2;
+        c.invalidateGeometry(c.getObj("a")!);
+        close("G", [0, PI / 2, PI, (3 * PI) / 2]);
+        // The window's sides followed, as it is panned and zoomed.
+        c.GRID.ORG = [600, 300];
+        c.invalidateProjection();
+        close(
+            "Z",
+            [-4, -3, -2, -1, 1].map((k) => k * PI),
+        );
+        c.GRID.UNIT = [20, 20, 20];
+        c.invalidateProjection();
+        close(
+            "Z",
+            [-9, -8, -7, -6, -5, -4, -3, -2, -1, 1, 2, 3].map((k) => k * PI),
+        );
+        const described = await describeDgo(c);
+        const again = figure();
+        readDgo(again, described);
+        expect(zeros("Z", again)).toEqual(zeros("Z"));
+        expect(lines(again)).toEqual(lines(c));
+    });
 });

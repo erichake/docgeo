@@ -2202,6 +2202,34 @@ on veut voir les zéros de la dérivée :
   des commandes, la liste de points qu'elle définit, les équations résolues
   quand les objets cessent de bouger, exemple de la parabole.
 
+### Hors chantier : zéros entre deux bornes (2026-11-25)
+
+Giac ne donne que la solution principale de `5sin(x)/x = 0` : `Root(f)`
+n'avait qu'un point, là où GeoGebra donne tous ceux de la fenêtre.
+
+- **`Roots(f, a, b)`** (`Racines`, nom de GeoGebra) : les zéros de f entre a
+  et b, calculés par le moteur, sans Giac, donc suivis pendant un glissement
+  (`compileRoots`, 3000 échantillons et dichotomie). Les zéros où f ne change
+  pas de signe (`1 - cos(x)`) sont trouvés, les pôles écartés. Une liste de
+  points (`Fl`), comme `Root`.
+- **`Root(f)` saisi dans la Construction**, f n'étant pas algébrique (tout
+  sauf `+ - * /`, puissances d'exposant constant, racine carrée et valeur
+  absolue), devient comme dans GeoGebra `Roots(f, a, b)` (`rootsInView` de
+  `src/editor/figure.ts`), a et b étant les bords de la fenêtre,
+  `windowcx() ∓ windoww()/2` : la liste suit les pans et les zooms. Une
+  fonction définie sur un intervalle donne plutôt ses propres bornes.
+- **À la souris** : où un outil attend un point, le point d'une liste passe
+  avant la courbe qui est dessous (`supportsOf` de `src/editor/pick.ts`),
+  et donne `P = Point(Z, k)`, qui se glisse d'un zéro à l'autre. Son rang
+  étant compté dans la fenêtre, il change de zéro quand un zéro y entre ou
+  en sort à gauche (accepté par l'auteur ; `Root(f, a)`, un point fixé au
+  zéro le plus proche de a, a été essayé et écarté : il ne se glissait pas).
+- La vue CAS garde `Root` (Giac) ; elle ne calcule pas `Roots`. Une figure
+  déjà enregistrée n'est pas changée.
+- **Poids** : moteur 412 403 → 413 508 octets ; éditeur `main-*`
+  369 021 → 370 088.
+- **Tests** : `cas_commands.test.ts`, `editor.test.ts`. Manuel à compléter.
+
 ### Hors chantier : exact et numérique (2026-11-23)
 
 Décidé avec l'auteur : les coordonnées d'un point libre ne sont pas des

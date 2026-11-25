@@ -2923,7 +2923,9 @@ function compileNode(node: FormulaNode, scope: Scope): Code {
             return callCode(fn as Exclude<FormulaFn, ListFn | "isNaN">, args);
         }
         case "cas":
-            return compileCas(node, compile);
+            return node.fn === "Roots"
+                ? compileRoots(node, compile)
+                : compileCas(node, compile);
         case "userCall":
         case "derivative": {
             const { name } = node;
@@ -3070,6 +3072,85 @@ const near = (a: ScriptValue, b: ScriptValue): boolean =>
         ? a.length === b.length && a.every((item, k) => near(item, b[k]))
         : Math.abs((a as number) - (b as number)) <=
           1e-6 * Math.max(1, Math.abs(a as number));
+
+const ROOT_SAMPLES = 3000;
+
+// Where h is zero from `start` to `end`: changing sign, its residual telling
+// a zero from a jump, or only touching zero, between two samples larger by
+// far than what is left there.
+function zeros(h: (x: number) => number, start: number, end: number): number[] {
+    const roots: number[] = [];
+    if (!(end > start) || !Number.isFinite(end - start)) return roots;
+    const step = (end - start) / ROOT_SAMPLES;
+    const at = (i: number) => (i < ROOT_SAMPLES ? start + i * step : end);
+    const values = Array.from({ length: ROOT_SAMPLES + 1 }, (_, i) => h(at(i)));
+    const least = (x: number, y: number) =>
+        Math.abs(h(x)) < Math.abs(h(y)) ? x : y;
+    values.forEach((value, i) => {
+        const [before, after] = [values[i - 1], values[i + 1]];
+        if (value === 0) {
+            if (before !== 0 && after !== 0) roots.push(at(i));
+        } else if (value * after < 0) {
+            let [a, b] = [at(i), at(i + 1)];
+            for (;;) {
+                const middle = (a + b) / 2;
+                if (middle <= a || middle >= b) break;
+                if (h(middle) * value > 0) a = middle;
+                else b = middle;
+            }
+            const root = least(a, b);
+            if (
+                Math.abs(h(root)) <=
+                1e-6 * Math.max(Math.abs(value), Math.abs(after))
+            )
+                roots.push(root);
+        } else if (
+            value * before > 0 &&
+            value * after > 0 &&
+            Math.abs(value) <= Math.abs(before) &&
+            Math.abs(value) < Math.abs(after)
+        ) {
+            let [a, b] = [at(i - 1), at(i + 1)];
+            for (let n = 0; n < 100; n++) {
+                const [u, v] = [(2 * a + b) / 3, (a + 2 * b) / 3];
+                if (least(u, v) === u) b = v;
+                else a = u;
+            }
+            if (Math.abs(h(a)) <= 1e-9 * Math.abs(after)) roots.push(a);
+        }
+    });
+    return roots;
+}
+
+// Roots(f, a, b): a function named stands for its value at x.
+function compileRoots(
+    { args: [body, ...bounds] }: CasNode,
+    compile: (node: FormulaNode) => Code,
+): Code {
+    const value = compile(body);
+    const codes = bounds.map(compile);
+    return (frame) => {
+        const [start, end] = codes.map((code) => realPart(code(frame)));
+        if (typeof start !== "number" || typeof end !== "number") return null;
+        const { env } = frame;
+        let at = 0;
+        const own: FormulaEnv = {
+            ...env,
+            resolveIdentifier: (name) =>
+                name === "x"
+                    ? at
+                    : env.functionOf?.(name)
+                      ? (env.callFunction?.(name, [at], []) ?? null)
+                      : env.resolveIdentifier(name),
+        };
+        const h = (x: number) => {
+            at = x;
+            const y = realPart(value({ ...frame, env: own })) ?? NaN;
+            return Number.isFinite(y) ? y : NaN;
+        };
+        return zeros(h, start, end).map((x) => [x, 0]);
+    };
+}
 
 // Giac's answer, a formula of the request's variables and symbols, worth
 // the values of the parameters they stand for: requested once for any of

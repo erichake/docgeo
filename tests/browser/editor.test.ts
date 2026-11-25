@@ -82,6 +82,7 @@ import {
     crossing,
     meant,
     pick,
+    supportsOf,
 } from "../../src/editor/pick";
 import type { angle_object } from "../../src/objects/angle_object";
 import type { fixed_angle_object } from "../../src/objects/fixed_angle_object";
@@ -2229,6 +2230,37 @@ STL(E4,"p:-1");`,
         const point = addPointOn(c, "P", hit.object, hit.at);
         expectClose(point.coords, [0, 4, 0]);
         expect(pick(c, [400, 200])).toEqual([]);
+    });
+
+    it("puts a point on a list's point rather than on the curve under it", () => {
+        const c = createConstruction([800, 600]);
+        readDgo(c, {
+            dgo: 1,
+            v: { o: [400, 300], u: 40, w: 800, h: 600 },
+            o: [],
+        });
+        c.degrees = false;
+        ["f(x) = sin(x)", "L = Root(f)", "A = (-2, 3)"].forEach((line) =>
+            type(c, line),
+        );
+        c.flush();
+        const names = (screen: [number, number]) =>
+            supportsOf(pick(c, screen)).map(({ object }) => object.name);
+        // Nearer to the curve.
+        expect(names([400 + 40 * Math.PI + 4, 304])).toEqual(["L"]);
+        expect(names([400 + 20 * Math.PI, 260])).toEqual(["f"]);
+        const [{ object, at }] = supportsOf(pick(c, [400 + 40 * Math.PI, 300]));
+        const P = addPointOn(c, "P", object, at);
+        expect(P.coords[0]).toBeCloseTo(Math.PI, 9);
+        type(c, "s = Segment(A, P)");
+        c.flush();
+        expect(lines(c).at(-2)).toMatch(/^P = Point\(L, \d+\)$/);
+        // Moved to the zero before.
+        P.alpha = P.alphaFor([0.2, 0, 0])!;
+        c.invalidateGeometry(P);
+        c.flush();
+        expect(P.coords[0]).toBeCloseTo(0, 9);
+        expect(c.getObj("s")!.defined).toBe(true);
     });
 
     it("lets the user choose between objects superposed, not points", () => {
