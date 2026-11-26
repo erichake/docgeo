@@ -716,6 +716,7 @@ function pill(count: number): [string, number] {
 // What a first block dropped from the toolbox starts.
 const STARTS: Record<string, string> = {
     dg_turtle: "turtle",
+    dg_program: "program",
     ...Object.fromEntries(
         Object.entries(EVENT_HATS).map(([gesture, type]) => [type, gesture]),
     ),
@@ -1301,7 +1302,7 @@ export async function blocksEditor(
                 )
             )
                 return;
-            const hat = state.type in STARTS || state.type === "dg_program";
+            const hat = state.type in STARTS;
             const body = hat ? state.next?.block : state;
             if (!body) return;
             nameObjects(body);

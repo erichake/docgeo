@@ -32,6 +32,7 @@ import {
     hasName,
     ownPrograms,
     conditionText,
+    expressionSource,
     programHat,
     programOwner,
     SLIDER_LOOK,
@@ -1337,7 +1338,7 @@ export function propertiesPanel(options: {
             owner instanceof point_object
                 ? ["turtle", ...(owner.moveable ? ["drag", "down", "up"] : [])]
                 : owner instanceof expression_object
-                  ? ["change", "init"]
+                  ? ["program", "change", "init"]
                   : owner instanceof button_object
                     ? ["init"]
                     : clickable(owner)
@@ -1345,6 +1346,18 @@ export function propertiesPanel(options: {
                       : [];
         const own = ownPrograms(options.scene(), owner).map(programHat);
         return kinds.filter((kind) => !own.some((hat) => hat.kind === kind));
+    }
+
+    // An expression's program, which returns its value or formula until
+    // the blocks change it, as DGPad's "oncompute".
+    function start(kind: string, owner: construction_object): void {
+        if (kind !== "program") return options.start(kind, owner);
+        preferBlocks = true;
+        const expression = owner as expression_object;
+        void options.define(
+            expression,
+            `return ${expressionSource(expression)};`,
+        );
     }
 
     // A point's or an expression's programs, one of them shown, or blocks
@@ -1385,7 +1398,7 @@ export function propertiesPanel(options: {
                 starts: starts(owner),
                 apply: () => {},
                 open: () => {},
-                start: (kind) => options.start(kind, owner),
+                start: (kind) => start(kind, owner),
                 remove: () => {},
                 fallback: () => {},
             }),
@@ -1618,7 +1631,7 @@ export function propertiesPanel(options: {
                         shownProgram = options.scene().getObj(key) ?? null;
                         options.shown();
                     },
-                    start: (kind) => owner && options.start(kind, owner),
+                    start: (kind) => owner && start(kind, owner),
                     remove: (key) => {
                         const removed = options.scene().getObj(key);
                         if (removed && removed !== owner)

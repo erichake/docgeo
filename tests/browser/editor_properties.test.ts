@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import * as Blockly from "blockly/core";
 import { userEvent } from "vitest/browser";
 import { AWAKE } from "../../src/construction";
 import { describeDgo, figureObjects, readDgo } from "../../src/dgo";
@@ -160,11 +161,7 @@ describe("Object properties", () => {
         });
         properties.select(c.getObj("T")!);
         expect(field("fill_color").value).toBe("#3d2f83");
-        for (const key of [
-            "fill_opacity",
-            "stroke_opacity",
-            "dashed",
-        ] as const)
+        for (const key of ["fill_opacity", "stroke_opacity", "dashed"] as const)
             expect(
                 properties.panel.find(`[aria-label="${message(key)}"]`),
             ).toBeNull();
@@ -826,6 +823,79 @@ describe("Figure settings", () => {
         properties.select(c.getObj("b")!);
         await expect.poll(program).toBe(true);
         expect(flyout()!.style.display).toBe("none");
+        properties.panel.dispose();
+    });
+
+    it("starts a constant's program from its value, as DGPad's oncompute", async () => {
+        const scene = createConstruction([800, 600]);
+        readDgo(scene, {
+            dgo: 1,
+            v: { o: [400, 300], u: 40, w: 800, h: 600 },
+            o: [],
+        });
+        const studio: Studio = { prefs: scene.prefs, scene };
+        add(scene, resolve(scene, parseLine("a = 5", isCommand)));
+        const properties = propertiesPanel({
+            scene: () => studio.scene,
+            changed: () => {},
+            error: () => {},
+            shown: () => {},
+            mark: () => {},
+            rename: async () => {},
+            define: async (object, source) => {
+                const spec = resolve(
+                    studio.scene,
+                    {
+                        name: object.name,
+                        definition: { kind: "formula", source },
+                    },
+                    object,
+                );
+                await redefine(studio, object, spec);
+                properties.select(studio.scene.getObj(spec.name)!);
+            },
+            line: () => null,
+            condition: () => {},
+            enter: async () => {},
+            bind: () => {},
+            create: async () => {},
+            figure: () => {},
+            start: () => {},
+            remove: () => {},
+            close: () => {},
+        });
+        $("body").add(properties.panel);
+        properties.select(scene.getObj("a")!);
+        (
+            [...properties.panel.dom().querySelectorAll("button")].find(
+                (button) => button.textContent === message("add_program"),
+            ) as HTMLButtonElement
+        ).click();
+        await expect
+            .poll(
+                () =>
+                    (
+                        document.querySelector(
+                            ".blocklyFlyout",
+                        ) as SVGElement | null
+                    )?.style.display,
+            )
+            .toBe("block");
+        Blockly.serialization.blocks.append(
+            { type: "dg_program" },
+            Blockly.getMainWorkspace(),
+        );
+        await expect
+            .poll(() => (studio.scene.getObj("a") as expression_object).program)
+            .not.toBeNull();
+        expect((studio.scene.getObj("a") as expression_object).value).toBe(5);
+        await expect
+            .poll(() =>
+                Blockly.getMainWorkspace()
+                    .getAllBlocks(false)
+                    .map(({ type }) => type),
+            )
+            .toEqual(["dg_program", "dg_return", "math_number"]);
         properties.panel.dispose();
     });
 });
