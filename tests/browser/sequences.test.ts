@@ -543,19 +543,21 @@ describe("Sequences of objects", () => {
         expect(spent).toBeLessThan(16);
     });
 
-    it("read L[n] or L(n) of a list of objects as its item, an argument", () => {
+    it("read L(n), or L[n] from 0, of a list of objects as its item, an argument", () => {
         const c = scene(
             true,
             "A = (1, 0, 0)",
             "L = Sequence(Line((k, 0, 0), (k, 0, 1)), k, 0, 2)",
-            "b = Circle(L[2], A)",
+            "b = Circle(L[1], A)",
             "e = Circle(L(2), A)",
-            "s = Sequence(Circle(L[k + 1], (x(A), y(A), k)), k, 0, 2)",
+            "s = Sequence(Circle(L[k], (x(A), y(A), k)), k, 0, 2)",
+            "t = Sequence(Circle(L[2*k], A), k, 0, 1)",
         );
         expect(lines(c).slice(2)).toEqual([
             "b = Circle(Element(L, 2), A)",
             "e = Circle(Element(L, 2), A)",
             "s = Sequence(Circle(Element(L, k + 1), (x(A), y(A), k)), k, 0, 2)",
+            "t = Sequence(Circle(Element(L, (2*k) + 1), A), k, 0, 1)",
         ]);
         expect(c.getObj("b")!.defined).toBe(true);
         expect(items(c, "s").map(([center, r]) => [center, r])).toEqual([
@@ -563,8 +565,12 @@ describe("Sequences of objects", () => {
             [[1, 0, 1], 0],
             [[2, 0, 2], 1],
         ]);
+        expect(items(c, "t").map(([center]) => center)).toEqual([
+            [0, 0, 0],
+            [2, 0, 0],
+        ]);
         // A line isn't a radius.
-        expect(() => type(c, "f = Circle(A, L[2])")).toThrow(
+        expect(() => type(c, "f = Circle(A, L[1])")).toThrow(
             expect.objectContaining({ key: "arguments" }),
         );
     });

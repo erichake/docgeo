@@ -1344,10 +1344,15 @@
                             </td>
                         </tr>
                         <tr>
-                            <td class="syntax"><code>Element(S, n)</code></td>
+                            <td class="syntax">
+                                <code>Element(S, n)</code>, <code>S(n)</code>,
+                                <code>S[n]</code>
+                            </td>
                             <td>
                                 if S is a sequence of objects: its object number
-                                n
+                                n; in an argument, <code>S(n)</code>, or
+                                <code>S[n]</code> counted from 0, is rewritten
+                                <code>Element(S, n)</code>
                             </td>
                         </tr>
                         <tr>

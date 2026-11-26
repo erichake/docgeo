@@ -902,8 +902,9 @@ export function resolveArgument(
             ? new TextArg(arg.value, new Map())
             : textArg(c, arg.value, command === "Html");
     if (arg.kind === "formula") {
-        // L[n] or L(n) of a list of objects, a line…: Element(L, n), which
-        // a formula would read as a number.
+        // L(n) of a list of objects, a line…, or L[n] from 0 as a formula
+        // reads a list: Element(L, n), which a formula would read as a
+        // number.
         const item = ITEM.exec(arg.source);
         const items = item && readable(c).get(item[1]);
         if (
@@ -911,15 +912,25 @@ export function resolveArgument(
             accepts(items, "listed") &&
             "([".indexOf(item[2]) === ")]".indexOf(item[4]) &&
             balanced(item[3])
-        )
+        ) {
+            const rank = item[3].trim();
             return resolveArgument(
                 c,
                 {
                     kind: "formula",
-                    source: `${commandName(findCommand("Element")!)}(${item[1]}, ${item[3]})`,
+                    source: `${commandName(findCommand("Element")!)}(${item[1]}, ${
+                        item[2] === "("
+                            ? rank
+                            : /^\d+$/.test(rank)
+                              ? Number(rank) + 1
+                              : /^[\p{L}_][\p{L}\p{N}_]*$/u.test(rank)
+                                ? `${rank} + 1`
+                                : `(${rank}) + 1`
+                    })`,
                 },
                 command,
             );
+        }
         // L(n), a list's item, as GeoGebra's.
         const listed = (name: string) => {
             const object = readable(c).get(name);
