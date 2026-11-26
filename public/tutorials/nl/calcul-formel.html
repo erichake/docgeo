@@ -155,6 +155,20 @@
                             </td>
                             <td>taylorveelterm van orde n in a</td>
                         </tr>
+                        <tr>
+                            <td>
+                                <code>DV(y' = y)</code>,
+                                <code>DV(e, P, Q)</code>
+                            </td>
+                            <td>exacte oplossing van een differentiaalvergelijking, door de punten P, haar afgeleide door de punten Q</td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <code>DV(f, x0, y0, x1, h)</code>,
+                                <code>NOplossenODE({f1, f2}, x0, {y1, y2}, x1)</code>
+                            </td>
+                            <td>benaderde oplossing, vanuit beginwaarden (<a href="#equadiff">zie verderop</a>)</td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
@@ -240,6 +254,18 @@
                     maakt het object ongedefinieerd. Een afgeleide berekent
                     DocGeo zelf, in afwachting van Giac.
                 </li>
+            </ul>
+
+            <h3 id="equadiff">Differentiaalvergelijkingen</h3>
+            <p><code>f = DV(y' = y)</code>, ingetypt in de Constructie, tekent de kromme f(x) = c<sub>1</sub> e<sup>x</sup> en maakt de schuifknop <code>c_1</code>, zoals GeoGebra. In de CAS-weergave toont <code>DV(y' = y)</code> y = c<sub>1</sub> e<sup>x</sup>.</p>
+            <ul>
+                <li>y is de onbekende functie, met variabele x, en <code>y'</code>, <code>y''</code> zijn haar afgeleiden. Een uitdrukking alleen geeft y': <code>DV(x y)</code> lost y' = x y op. Voor andere namen: <code>DV(v' = v / w, v, w)</code>.</li>
+                <li>Punten leggen de oplossing vast: <code>DV(y'' + y = 0, (0, 1), (0, 2))</code> gaat door (0, 1) en haar afgeleide is 2 in 0, dus cos(x) + 2 sin(x). Een punt van de figuur, of een lijst van punten, kan ook: <code>DV(y' = y, A)</code> volgt A.</li>
+                <li>De constanten die de punten niet vastleggen zijn de schuifknoppen <code>c_1</code>, <code>c_2</code>…, die gemaakt worden als ze niet bestaan; twee oplossingen delen dezelfde. Als je ze versleept, wordt de kromme opnieuw getekend zonder Giac iets te vragen.</li>
+                <li>Als er meerdere oplossingen zijn (<code>DV(2x / y)</code>), toont de weergave ze allemaal en tekent de figuur de eerste.</li>
+                <li>Vanuit beginwaarden berekent DocGeo zelf een benaderde oplossing (methode van Runge-Kutta), zonder Giac: <code>n = DV(-x y, x(A), y(A), 5, 0.1)</code> tekent de oplossing van y' = −x y die in A begint, tot x = 5, met stap 0,1. Ze volgt A terwijl je het versleept; een einde links van A tekent haar naar links.</li>
+                <li><code>DV(b, c, f, x0, y0, d0, x1, h)</code> lost y'' + b y' + c y = f op, met y(x0) = y0 en y'(x0) = d0, tot x1 met stap h.</li>
+                <li>Voor een stelsel lost <code>NOplossenODE({y_2, -y_1}, 0, {1, 0}, 7)</code> y<sub>1</sub>' = y<sub>2</sub>, y<sub>2</sub>' = −y<sub>1</sub> op, met waarden 1 en 0 in 0, tot 7, en tekent y<sub>1</sub>. Een rangnummer als laatste argument tekent een andere onbekende: <code>NOplossenODE({y_2, -y_1}, 0, {1, 0}, 7, 2)</code> tekent y<sub>2</sub>.</li>
             </ul>
 
             <h2 id="vue">De CAS-weergave</h2>

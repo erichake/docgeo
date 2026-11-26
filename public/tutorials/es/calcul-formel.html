@@ -153,6 +153,20 @@
                             </td>
                             <td>polinomio de Taylor de orden n en a</td>
                         </tr>
+                        <tr>
+                            <td>
+                                <code>ResuelveEDO(y' = y)</code>,
+                                <code>ResuelveEDO(e, P, Q)</code>
+                            </td>
+                            <td>solución exacta de una ecuación diferencial, que pasa por los puntos P, su derivada por los puntos Q</td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <code>ResuelveEDO(f, x0, y0, x1, h)</code>,
+                                <code>ResuelveNEDO({f1, f2}, x0, {y1, y2}, x1)</code>
+                            </td>
+                            <td>solución aproximada, a partir de valores iniciales (<a href="#equadiff">ver más abajo</a>)</td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
@@ -231,6 +245,18 @@
                     indefinido. Una derivada la calcula DocGeo mientras espera a
                     Giac.
                 </li>
+            </ul>
+
+            <h3 id="equadiff">Ecuaciones diferenciales</h3>
+            <p><code>f = ResuelveEDO(y' = y)</code>, escrito en la Construcción, traza la curva f(x) = c<sub>1</sub> e<sup>x</sup> y crea el deslizador <code>c_1</code>, como GeoGebra. En la vista CAS, <code>ResuelveEDO(y' = y)</code> muestra y = c<sub>1</sub> e<sup>x</sup>.</p>
+            <ul>
+                <li>y es la función incógnita, de variable x, e <code>y'</code>, <code>y''</code> sus derivadas. Una expresión sola da y': <code>ResuelveEDO(x y)</code> resuelve y' = x y. Para otros nombres: <code>ResuelveEDO(v' = v / w, v, w)</code>.</li>
+                <li>Unos puntos fijan la solución: <code>ResuelveEDO(y'' + y = 0, (0, 1), (0, 2))</code> pasa por (0, 1) y su derivada vale 2 en 0, es decir cos(x) + 2 sin(x). También sirve un punto de la figura, o una lista de puntos: <code>ResuelveEDO(y' = y, A)</code> sigue a A.</li>
+                <li>Las constantes que los puntos no fijan son los deslizadores <code>c_1</code>, <code>c_2</code>…, creados si no existen; dos soluciones comparten los mismos. Al moverlos, la curva se vuelve a trazar sin pedir nada a Giac.</li>
+                <li>Cuando hay varias soluciones (<code>ResuelveEDO(2x / y)</code>), la vista las muestra todas y la figura traza la primera.</li>
+                <li>A partir de valores iniciales, DocGeo calcula él mismo una solución aproximada (método de Runge-Kutta), sin Giac: <code>n = ResuelveEDO(-x y, x(A), y(A), 5, 0.1)</code> traza la solución de y' = −x y que parte de A, hasta x = 5, con un paso de 0,1. Sigue a A mientras se arrastra; un final a la izquierda de A la traza hacia la izquierda.</li>
+                <li><code>ResuelveEDO(b, c, f, x0, y0, d0, x1, h)</code> resuelve y'' + b y' + c y = f, con y(x0) = y0 e y'(x0) = d0, hasta x1 con un paso de h.</li>
+                <li>Para un sistema, <code>ResuelveNEDO({y_2, -y_1}, 0, {1, 0}, 7)</code> resuelve y<sub>1</sub>' = y<sub>2</sub>, y<sub>2</sub>' = −y<sub>1</sub>, con valores 1 y 0 en 0, hasta 7, y traza y<sub>1</sub>. Un rango como último argumento traza otra incógnita: <code>ResuelveNEDO({y_2, -y_1}, 0, {1, 0}, 7, 2)</code> traza y<sub>2</sub>.</li>
             </ul>
 
             <h2 id="vue">La vista CAS</h2>

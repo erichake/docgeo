@@ -157,6 +157,20 @@
                             </td>
                             <td>Taylorpolynom der Ordnung n an der Stelle a</td>
                         </tr>
+                        <tr>
+                            <td>
+                                <code>LöseDgl(y' = y)</code>,
+                                <code>LöseDgl(e, P, Q)</code>
+                            </td>
+                            <td>exakte Lösung einer Differentialgleichung, durch die Punkte P, ihre Ableitung durch die Punkte Q</td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <code>LöseDgl(f, x0, y0, x1, h)</code>,
+                                <code>NLöseDgl({f1, f2}, x0, {y1, y2}, x1)</code>
+                            </td>
+                            <td>Näherungslösung aus Anfangswerten (<a href="#equadiff">siehe unten</a>)</td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
@@ -240,6 +254,18 @@
                     macht das Objekt undefiniert. Eine Ableitung berechnet
                     DocGeo selbst, bis Giac antwortet.
                 </li>
+            </ul>
+
+            <h3 id="equadiff">Differentialgleichungen</h3>
+            <p><code>f = LöseDgl(y' = y)</code>, in der Konstruktion eingegeben, zeichnet die Kurve f(x) = c<sub>1</sub> e<sup>x</sup> und erzeugt den Schieberegler <code>c_1</code>, wie GeoGebra. In der CAS-Ansicht zeigt <code>LöseDgl(y' = y)</code> y = c<sub>1</sub> e<sup>x</sup>.</p>
+            <ul>
+                <li>y ist die unbekannte Funktion mit der Variablen x, <code>y'</code>, <code>y''</code> sind ihre Ableitungen. Ein Ausdruck allein gibt y' an: <code>LöseDgl(x y)</code> löst y' = x y. Für andere Namen: <code>LöseDgl(v' = v / w, v, w)</code>.</li>
+                <li>Punkte legen die Lösung fest: <code>LöseDgl(y'' + y = 0, (0, 1), (0, 2))</code> geht durch (0, 1), und ihre Ableitung ist 2 bei 0, also cos(x) + 2 sin(x). Ein Punkt der Figur oder eine Liste von Punkten geht ebenfalls: <code>LöseDgl(y' = y, A)</code> folgt A.</li>
+                <li>Die Konstanten, die die Punkte nicht festlegen, sind die Schieberegler <code>c_1</code>, <code>c_2</code>…, die erzeugt werden, wenn es sie nicht gibt; zwei Lösungen teilen sich dieselben. Wenn man sie zieht, wird die Kurve neu gezeichnet, ohne Giac zu fragen.</li>
+                <li>Gibt es mehrere Lösungen (<code>LöseDgl(2x / y)</code>), zeigt die Ansicht alle, und die Figur zeichnet die erste.</li>
+                <li>Aus Anfangswerten berechnet DocGeo selbst eine Näherungslösung (Runge-Kutta-Verfahren), ohne Giac: <code>n = LöseDgl(-x y, x(A), y(A), 5, 0.1)</code> zeichnet die Lösung von y' = −x y, die in A beginnt, bis x = 5, mit der Schrittweite 0,1. Sie folgt A, während man A zieht; ein Ende links von A zeichnet sie nach links.</li>
+                <li><code>LöseDgl(b, c, f, x0, y0, d0, x1, h)</code> löst y'' + b y' + c y = f mit y(x0) = y0 und y'(x0) = d0, bis x1 mit der Schrittweite h.</li>
+                <li>Für ein System löst <code>NLöseDgl({y_2, -y_1}, 0, {1, 0}, 7)</code> y<sub>1</sub>' = y<sub>2</sub>, y<sub>2</sub>' = −y<sub>1</sub> mit den Werten 1 und 0 bei 0, bis 7, und zeichnet y<sub>1</sub>. Ein Rang als letztes Argument zeichnet eine andere Unbekannte: <code>NLöseDgl({y_2, -y_1}, 0, {1, 0}, 7, 2)</code> zeichnet y<sub>2</sub>.</li>
             </ul>
 
             <h2 id="vue">Die CAS-Ansicht</h2>

@@ -153,6 +153,20 @@
                             </td>
                             <td>polynôme de Taylor d’ordre n en a</td>
                         </tr>
+                        <tr>
+                            <td>
+                                <code>RésolEquaDiff(y' = y)</code>,
+                                <code>RésolEquaDiff(e, P, Q)</code>
+                            </td>
+                            <td>solution exacte d’une équation différentielle, passant par les points P, sa dérivée par les points Q</td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <code>RésolEquaDiff(f, x0, y0, x1, h)</code>,
+                                <code>NRésolEquaDiff({f1, f2}, x0, {y1, y2}, x1)</code>
+                            </td>
+                            <td>solution approchée, à partir de valeurs initiales (<a href="#equadiff">voir plus bas</a>)</td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
@@ -236,6 +250,18 @@
                     rend l’objet indéfini. Une dérivée est calculée par DocGeo
                     en attendant Giac.
                 </li>
+            </ul>
+
+            <h3 id="equadiff">Équations différentielles</h3>
+            <p><code>f = RésolEquaDiff(y' = y)</code>, tapé dans la Construction, trace la courbe f(x) = c<sub>1</sub> e<sup>x</sup> et crée le curseur <code>c_1</code>, comme GeoGebra. Dans la vue calcul formel, <code>RésolEquaDiff(y' = y)</code> montre y = c<sub>1</sub> e<sup>x</sup>.</p>
+            <ul>
+                <li>y est la fonction inconnue, de variable x, et <code>y'</code>, <code>y''</code> ses dérivées. Une expression seule donne y' : <code>RésolEquaDiff(x y)</code> résout y' = x y. Pour d’autres noms : <code>RésolEquaDiff(v' = v / w, v, w)</code>.</li>
+                <li>Des points fixent la solution : <code>RésolEquaDiff(y'' + y = 0, (0, 1), (0, 2))</code> passe par (0, 1) et sa dérivée vaut 2 en 0, c’est cos(x) + 2 sin(x). Un point de la figure, ou une liste de points, convient aussi : <code>RésolEquaDiff(y' = y, A)</code> suit A.</li>
+                <li>Les constantes que les points ne fixent pas sont les curseurs <code>c_1</code>, <code>c_2</code>…, créés s’ils n’existent pas ; deux solutions partagent les mêmes. Les glisser redessine la courbe sans rien demander à Giac.</li>
+                <li>Quand il y a plusieurs solutions (<code>RésolEquaDiff(2x / y)</code>), la vue les montre toutes et la figure trace la première.</li>
+                <li>À partir de valeurs initiales, DocGeo calcule lui-même une solution approchée (méthode de Runge-Kutta), sans Giac : <code>n = RésolEquaDiff(-x y, x(A), y(A), 5, 0.1)</code> trace la solution de y' = −x y qui part de A, jusqu’à x = 5, par pas de 0,1. Elle suit A pendant qu’on le glisse ; une fin à gauche de A la trace vers la gauche.</li>
+                <li><code>RésolEquaDiff(b, c, f, x0, y0, d0, x1, h)</code> résout y'' + b y' + c y = f, avec y(x0) = y0 et y'(x0) = d0, jusqu’à x1 par pas de h.</li>
+                <li>Pour un système, <code>NRésolEquaDiff({y_2, -y_1}, 0, {1, 0}, 7)</code> résout y<sub>1</sub>' = y<sub>2</sub>, y<sub>2</sub>' = −y<sub>1</sub>, de valeurs 1 et 0 en 0, jusqu’à 7, et trace y<sub>1</sub>. Un rang en dernier argument trace une autre inconnue : <code>NRésolEquaDiff({y_2, -y_1}, 0, {1, 0}, 7, 2)</code> trace y<sub>2</sub>.</li>
             </ul>
 
             <h2 id="vue">La vue calcul formel</h2>

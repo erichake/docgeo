@@ -154,6 +154,20 @@
                             </td>
                             <td>Taylor polynomial of order n at a</td>
                         </tr>
+                        <tr>
+                            <td>
+                                <code>SolveODE(y' = y)</code>,
+                                <code>SolveODE(e, P, Q)</code>
+                            </td>
+                            <td>exact solution of a differential equation, through the points P, its derivative through the points Q</td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <code>SolveODE(f, x0, y0, x1, h)</code>,
+                                <code>NSolveODE({f1, f2}, x0, {y1, y2}, x1)</code>
+                            </td>
+                            <td>approximate solution, from initial values (<a href="#equadiff">see below</a>)</td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
@@ -232,6 +246,18 @@
                     An answer DocGeo can’t read makes the object undefined. A
                     derivative is computed by DocGeo while waiting for Giac.
                 </li>
+            </ul>
+
+            <h3 id="equadiff">Differential equations</h3>
+            <p><code>f = SolveODE(y' = y)</code>, typed in the Construction, draws the curve f(x) = c<sub>1</sub> e<sup>x</sup> and creates the slider <code>c_1</code>, as GeoGebra does. In the CAS view, <code>SolveODE(y' = y)</code> shows y = c<sub>1</sub> e<sup>x</sup>.</p>
+            <ul>
+                <li>y is the unknown function, of the variable x, and <code>y'</code>, <code>y''</code> its derivatives. An expression alone gives y': <code>SolveODE(x y)</code> solves y' = x y. For other names: <code>SolveODE(v' = v / w, v, w)</code>.</li>
+                <li>Points fix the solution: <code>SolveODE(y'' + y = 0, (0, 1), (0, 2))</code> goes through (0, 1) and its derivative is 2 at 0, which gives cos(x) + 2 sin(x). A point of the figure, or a list of points, works too: <code>SolveODE(y' = y, A)</code> follows A.</li>
+                <li>The constants the points don't fix are the sliders <code>c_1</code>, <code>c_2</code>…, created if they don't exist; two solutions share the same ones. Dragging them redraws the curve without asking Giac anything.</li>
+                <li>When there are several solutions (<code>SolveODE(2x / y)</code>), the view shows them all and the figure draws the first one.</li>
+                <li>From initial values, DocGeo computes an approximate solution itself (Runge-Kutta method), without Giac: <code>n = SolveODE(-x y, x(A), y(A), 5, 0.1)</code> draws the solution of y' = −x y starting from A, up to x = 5, with a step of 0.1. It follows A while you drag it; an end to the left of A draws it leftwards.</li>
+                <li><code>SolveODE(b, c, f, x0, y0, d0, x1, h)</code> solves y'' + b y' + c y = f, with y(x0) = y0 and y'(x0) = d0, up to x1 with a step of h.</li>
+                <li>For a system, <code>NSolveODE({y_2, -y_1}, 0, {1, 0}, 7)</code> solves y<sub>1</sub>' = y<sub>2</sub>, y<sub>2</sub>' = −y<sub>1</sub>, with values 1 and 0 at 0, up to 7, and draws y<sub>1</sub>. A rank as the last argument draws another unknown: <code>NSolveODE({y_2, -y_1}, 0, {1, 0}, 7, 2)</code> draws y<sub>2</sub>.</li>
             </ul>
 
             <h2 id="vue">The CAS view</h2>

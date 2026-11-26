@@ -2283,10 +2283,11 @@ levier de l'import. Comportement relevé dans GeoGebra (copie locale).
   `cas_view` 15 541 → 15 617 ; éditeur `main-*` 370 617 → 370 671.
 - **Tests** : `cas_commands.test.ts` (formes exactes et numériques,
   curseur, point glissé, `.dgo`), `cas_view.test.ts` (réponses).
-- **Manuel** (à faire) : `calcul-formel.html` et `formules.html`, 12
-  langues : `SolveODE` et `NSolveODE` dans le tableau des commandes, les
-  curseurs `c_1`…, les formes numériques et le rang de `NSolveODE`, `(a,
-  b)` dans les arguments.
+- **Manuel** (`calcul-formel.html`, 12 langues) : `SolveODE` et
+  `NSolveODE` dans le tableau des commandes, section « Équations
+  différentielles » (`#equadiff` : `y'`, points, curseurs `c_1`…, plusieurs
+  solutions, formes numériques, deuxième ordre, système et son rang) ;
+  contrôle `npm run manual -- check` sans écart.
 
 ### Hors chantier : exact et numérique (2026-11-23)
 
