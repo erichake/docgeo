@@ -17,11 +17,7 @@ import {
     FUNCTION_VARIABLES,
     type ExpressionContent,
 } from "../import/dgp_expression";
-import {
-    casBound,
-    odeVariable,
-    type CasFunction,
-} from "../import/cas_formula";
+import { casBound, odeVariable, type CasFunction } from "../import/cas_formula";
 import {
     formulaIdentifiers,
     casShown,
@@ -893,6 +889,8 @@ export function resolve(
     return { name: chosen, overload, args, ...(shown && { shown }) };
 }
 
+const ITEM = /^([\p{L}_][\p{L}\p{N}_']*)\s*([([])(.*)([)\]])$/su;
+
 export function resolveArgument(
     c: construction,
     arg: ArgText,
@@ -904,6 +902,24 @@ export function resolveArgument(
             ? new TextArg(arg.value, new Map())
             : textArg(c, arg.value, command === "Html");
     if (arg.kind === "formula") {
+        // L[n] or L(n) of a list of objects, a line…: Element(L, n), which
+        // a formula would read as a number.
+        const item = ITEM.exec(arg.source);
+        const items = item && readable(c).get(item[1]);
+        if (
+            items &&
+            accepts(items, "listed") &&
+            "([".indexOf(item[2]) === ")]".indexOf(item[4]) &&
+            balanced(item[3])
+        )
+            return resolveArgument(
+                c,
+                {
+                    kind: "formula",
+                    source: `${commandName(findCommand("Element")!)}(${item[1]}, ${item[3]})`,
+                },
+                command,
+            );
         // L(n), a list's item, as GeoGebra's.
         const listed = (name: string) => {
             const object = readable(c).get(name);
