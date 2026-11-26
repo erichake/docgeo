@@ -2231,6 +2231,63 @@ n'avait qu'un point, là où GeoGebra donne tous ceux de la fenêtre.
 - **Tests** : `cas_commands.test.ts`, `editor.test.ts`. **Manuel** :
   `calcul-formel.html`, `formules.html`, 12 langues.
 
+### Hors chantier : équations différentielles (2026-11-26)
+
+Décidé avec l'auteur. Aucune figure du corpus GeoGebra n'emploie
+`SolveODE`, `NSolveODE` ni `SlopeField` : c'est une fonctionnalité, pas un
+levier de l'import. Comportement relevé dans GeoGebra (copie locale).
+
+- **`SolveODE`** (`RésolEquaDiff`, noms de GeoGebra dans 11 langues ; en
+  chinois traditionnel, que GeoGebra ne traduit pas, 解常微分方程), par
+  Giac (`desolve`) : `SolveODE(y' = y)`, `SolveODE(y'' + y = 0, (0, 1),
+  (0, 2))` (points de la solution, puis de sa dérivée, un point ou une
+  liste), `SolveODE(x y, A)` (y' = x y, sans équation),
+  `SolveODE(v' = v / w, v, w, (1, 2))` (variables nommées). `y'`, `y''`…
+  sont lus par la grammaire ; dans les arguments d'une commande de calcul
+  formel, `(a, b)` est un point, comme dans GeoGebra (avant, seulement
+  `[a, b]`).
+- **Constantes** : celles que Giac laisse (`c_0`, `c_1`…, numérotées à sa
+  façon) sont renumérotées dans leur ordre et lues comme les objets `c_1`,
+  `c_2`… (`odeAnswer`) ; leur nombre est l'ordre de l'équation moins le
+  nombre de points donnés (`odeConstants`). Ces noms sont des noms lus par
+  la formule : `f = SolveODE(y' = y)` tapé dans la Construction crée le
+  curseur `c_1` à la volée (valeur 1), parent de la courbe `f(x)`, comme
+  GeoGebra crée le sien. Deux solutions partagent les mêmes `c_k` (GeoGebra
+  prend le premier nom libre). Les entiers `n_k` de Giac valent 0 (solution
+  principale ; GeoGebra crée un curseur `k_1`).
+- **Dans la figure**, la première solution d'une réponse qui en a
+  plusieurs (`2x / y`), comme GeoGebra ; dans la vue CAS, `y = …` (ou la
+  liste de ces équations), le `y =` étant ajouté par DocGeo : dans une
+  requête Giac, `y=…` est une affectation, même dans un programme
+  (`equal` aussi), qui resterait dans le Worker.
+- **Formes numériques**, calculées par DocGeo sans Giac (`compileODE`),
+  suivies pendant un glissement : `SolveODE(f, x0, y0, fin, pas)` (y' =
+  f(x, y)), `SolveODE(b, c, f, x0, y0, y'0, fin, pas)` (y'' + b y' + c y =
+  f) et `NSolveODE({f_1, …}, x0, {y0_1, …}, fin[, k])`, dont les dérivées
+  lisent x et `y_1`, `y_2`… (`y` pour la première), une fonction nommée
+  étant appelée avec x et ces valeurs. Runge-Kutta d'ordre 4 (pas donné,
+  ou intervalle / 1000 pour `NSolveODE`), la valeur en x calculée par un
+  dernier pas partiel depuis le pas précédent : une courbe `n(x)` définie
+  de x0 à la fin, non un lieu comme dans GeoGebra. Les pas sont gardés tant
+  que ce que lisent les dérivées (objets, formules des fonctions) ne change
+  pas ; une dérivée qui lit une commande de calcul formel, ou une fonction
+  qui en appelle une autre, les recalcule à chaque valeur.
+- **`NSolveODE` d'un système** : GeoGebra en tire une courbe par inconnue
+  (`N_1`, `N_2`). Une ligne étant un objet, DocGeo prend un rang
+  facultatif, `k` (1 par défaut) : `N_2(x) = NSolveODE({…}, 0, {1, 0}, 7,
+  2)`. Taper le système sans rang ne crée que la première courbe.
+- **Pas faits** : la forme paramétrée `SolveODE(y', x', x0, y0, fin, pas)`
+  (courbe indéfinie), `SlopeField`, et l'import `.ggb` de ces commandes
+  (constantes de GeoGebra numérotées autrement).
+- **Poids** : moteur (tous les `engine-*`) 413 909 → 418 201 octets ;
+  `cas_view` 15 541 → 15 617 ; éditeur `main-*` 370 617 → 370 671.
+- **Tests** : `cas_commands.test.ts` (formes exactes et numériques,
+  curseur, point glissé, `.dgo`), `cas_view.test.ts` (réponses).
+- **Manuel** (à faire) : `calcul-formel.html` et `formules.html`, 12
+  langues : `SolveODE` et `NSolveODE` dans le tableau des commandes, les
+  curseurs `c_1`…, les formes numériques et le rang de `NSolveODE`, `(a,
+  b)` dans les arguments.
+
 ### Hors chantier : exact et numérique (2026-11-23)
 
 Décidé avec l'auteur : les coordonnées d'un point libre ne sont pas des

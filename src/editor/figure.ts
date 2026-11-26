@@ -17,7 +17,11 @@ import {
     FUNCTION_VARIABLES,
     type ExpressionContent,
 } from "../import/dgp_expression";
-import { casBound, type CasFunction } from "../import/cas_formula";
+import {
+    casBound,
+    odeVariable,
+    type CasFunction,
+} from "../import/cas_formula";
 import {
     formulaIdentifiers,
     casShown,
@@ -2286,6 +2290,7 @@ export function commandVariables(
         case "binary":
             return read(node.left) ?? read(node.right);
         case "cas":
+            if (/^N?SolveODE$/.test(node.fn)) return [odeVariable(node)];
             return casBound(node) || /^(Prove|Are)/.test(node.fn)
                 ? null
                 : read(node.args[0], true);

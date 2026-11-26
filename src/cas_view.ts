@@ -6,6 +6,7 @@ import { LANG } from "./i18n";
 import {
     CAS_DEFINITION,
     casBound,
+    odeAnswer,
     casRequest,
     casTree,
     isSolve,
@@ -278,7 +279,11 @@ function compute(c: construction): void {
                         // Integers too long for a number, symbols shown by
                         // their digits.
                         const all = [...parameters];
-                        const exact = text.replace(
+                        const exact = (
+                            built!.constants
+                                ? odeAnswer(text, built!.constants)
+                                : text
+                        ).replace(
                             /(?<![\w.])\d{16,}(?![\w.])/g,
                             (digits) => `dg${all.push(digits) - 1}`,
                         );
@@ -297,11 +302,12 @@ function compute(c: construction): void {
                             answer = text;
                         }
                     }
-                // Solve's solutions shown as equations, as GeoGebra's.
+                // Solve's and SolveODE's solutions shown as equations, as
+                // GeoGebra's.
                 const solved =
                     !kept &&
                     node?.kind === "cas" &&
-                    node.fn.endsWith("Solve") &&
+                    /Solve(ODE)?$/.test(node.fn) &&
                     built?.unknowns;
                 const equation = (
                     k: number,
@@ -346,6 +352,8 @@ function compute(c: construction): void {
                                 : equation(0, item),
                         ),
                     };
+                else if (solved && display && built!.constants)
+                    display = equation(0, display);
                 const point = (part: FormulaNode) =>
                     part.kind === "vector"
                         ? `\\left(${part.items.map((item) => texOf(item, shown)).join(", ")}\\right)`

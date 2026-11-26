@@ -15,6 +15,7 @@ import { isCommand } from "../../src/editor/catalog";
 import { parseLine } from "../../src/editor/text";
 import { add } from "../../src/editor/figure";
 import type { curve_object } from "../../src/objects/curve_object";
+import type { point_object } from "../../src/objects/point_object";
 import type { expression_object } from "../../src/objects/expression_object";
 import { evaluateFunction } from "../../src/objects/expression_object";
 import { importGgb } from "../../src/ggb_importer";
@@ -512,5 +513,79 @@ ${symbolic("k", "Factor(x^(2) - 5)")}
         readDgo(again, described);
         expect(zeros("Z", again)).toEqual(zeros("Z"));
         expect(lines(again)).toEqual(lines(c));
+    });
+
+    it("solves differential equations, exactly by Giac, its constants sliders, and numerically", async () => {
+        const c = figure();
+        c.degrees = false;
+        [
+            "f = SolveODE(y' = y)",
+            "g = SolveODE(y'' + y = 0, (0, 1), (0, 2))",
+            "h = SolveODE(x y, (0, 1))",
+            "q = SolveODE(2x / y)",
+            "r = SolveODE(y'' + y = 0, (0, 1))",
+            "A = (0, 1)",
+            "n = SolveODE(-x y, x(A), y(A), 5, 0.1)",
+            "p = SolveODE(0, 1, 0, 0, 1, 0, 6, 0.1)",
+            "N = NSolveODE({y_2, -y_1}, 0, {1, 0}, 7)",
+            "M = NSolveODE({y_2, -y_1}, 0, {1, 0}, 7, 2)",
+        ].forEach((line) => type(c, line));
+        c.flush();
+        const text = lines(c);
+        expect(text[0]).toMatch(/^c_1 = /);
+        expect(text.slice(1)).toEqual([
+            "f(x) = SolveODE(y' = y)",
+            "g(x) = SolveODE(y'' + y = 0, (0, 1), (0, 2))",
+            "h(x) = SolveODE(x y, (0, 1))",
+            "q(x) = SolveODE(2x / y)",
+            "r(x) = SolveODE(y'' + y = 0, (0, 1))",
+            "A = (0, 1)",
+            "n(x) = SolveODE(-x y, x(A), y(A), 5, 0.1)",
+            "p(x) = SolveODE(0, 1, 0, 0, 1, 0, 6, 0.1)",
+            "N(x) = NSolveODE({y_2, -y_1}, 0, {1, 0}, 7)",
+            "M(x) = NSolveODE({y_2, -y_1}, 0, {1, 0}, 7, 2)",
+        ]);
+        // Numerically, at once.
+        expect(at(c, "n", 1)).toBeCloseTo(Math.exp(-0.5), 6);
+        expect(at(c, "n", 4.95)).toBeCloseTo(Math.exp(-(4.95 ** 2) / 2), 6);
+        expect(at(c, "n", -1)).toBeNull();
+        expect(at(c, "n", 5.5)).toBeNull();
+        expect(at(c, "p", 3)).toBeCloseTo(Math.cos(3), 5);
+        expect(at(c, "N", 6)).toBeCloseTo(Math.cos(6), 6);
+        expect(at(c, "M", 6)).toBeCloseTo(-Math.sin(6), 6);
+        const A = c.getObj("A") as point_object;
+        A.coords = [1, 2, 0];
+        c.invalidateGeometry(A);
+        c.flush();
+        expect(at(c, "n", 2)).toBeCloseTo(2 * Math.exp((1 - 4) / 2), 4);
+        expect(at(c, "n", 0.5)).toBeNull();
+        // Exactly, its constant the slider c_1.
+        await vi.waitFor(
+            () => {
+                c.flush();
+                expect(at(c, "f", 2)).toBeCloseTo(Math.exp(2), 9);
+                expect(at(c, "g", 0.5)).toBeCloseTo(
+                    Math.cos(0.5) + 2 * Math.sin(0.5),
+                    9,
+                );
+                expect(at(c, "h", 1)).toBeCloseTo(Math.exp(0.5), 9);
+                expect(at(c, "q", 2)).toBeCloseTo(Math.sqrt(6), 9);
+                expect(at(c, "r", 1)).toBeCloseTo(Math.cos(1) + Math.sin(1), 9);
+            },
+            { timeout: 20000, interval: 50 },
+        );
+        const slider = c.getObj("c_1") as expression_object;
+        slider.value = 3;
+        c.invalidateGeometry(slider);
+        c.flush();
+        expect(at(c, "f", 2)).toBeCloseTo(3 * Math.exp(2), 9);
+        expect(at(c, "r", 1)).toBeCloseTo(Math.cos(1) + 3 * Math.sin(1), 9);
+        const saved = await describeDgo(c);
+        const other = figure();
+        readDgo(other, saved);
+        other.flush();
+        expect(lines(other)).toEqual(lines(c));
+        expect(at(other, "f", 2)).toBeCloseTo(3 * Math.exp(2), 9);
+        expect(at(other, "n", 2)).toBeCloseTo(2 * Math.exp((1 - 4) / 2), 4);
     });
 });

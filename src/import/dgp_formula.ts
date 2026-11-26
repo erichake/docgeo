@@ -17,6 +17,9 @@ import {
     casText,
     casTree,
     isSolve,
+    numericODE,
+    odeAnswer,
+    odeConstants,
     SYMBOL,
     type CasFn,
     type CasFunction,
@@ -818,6 +821,9 @@ class FormulaParser {
     private fn: string | null = null;
     // The loops holding the statement being parsed, in its function.
     private loops = 0;
+    // In a computer algebra command's arguments, where (a, b) is a point, as
+    // GeoGebra's.
+    private tuples = false;
     private readonly called = new Set<string>();
     private readonly unread = new Set<string>();
 
@@ -1220,6 +1226,13 @@ class FormulaParser {
         if (token.type === "(") {
             this.advance();
             const node = this.expression();
+            if (this.tuples && this.skip(",")) {
+                const items = [node];
+                do items.push(this.expression());
+                while (this.skip(","));
+                this.take(")");
+                return { kind: "vector", items };
+            }
             this.take(")");
             return node;
         }
@@ -1546,8 +1559,11 @@ class FormulaParser {
 
     private cas(fn: CasFn): FormulaNode {
         const args: FormulaNode[] = [];
+        const tuples = this.tuples;
+        this.tuples = true;
         do args.push(this.casArgument());
         while (this.skip(","));
+        this.tuples = tuples;
         this.take(")");
         if (args.length > CAS_ARITY[fn])
             throw new Error(`Invalid DGP formula function "${fn}" arity`);
@@ -1782,6 +1798,9 @@ function nodeNames(node: FormulaNode): string[] {
             return READ_METHODS.has(node.method) ? [node.object] : [];
         case "assignItem":
             return [node.name];
+        // SolveODE's constants, sliders that its answer reads.
+        case "cas":
+            return node.fn === "SolveODE" ? odeConstants(node) : [];
         case "turtle": {
             const [name] = node.args;
             return (node.fn === "TURTLE_GET" || node.fn === "TURTLE_LENGTH") &&
@@ -2947,7 +2966,9 @@ function compileNode(node: FormulaNode, scope: Scope): Code {
         case "cas":
             return node.fn === "Roots"
                 ? compileRoots(node, compile)
-                : compileCas(node, compile);
+                : /^N?SolveODE$/.test(node.fn) && numericODE(node)
+                  ? compileODE(node, compile)
+                  : compileCas(node, compile);
         case "userCall":
         case "derivative": {
             const { name } = node;
@@ -3174,6 +3195,158 @@ function compileRoots(
     };
 }
 
+// Steps of a numeric solution at most, and those of NSolveODE, which has no
+// step.
+const ODE_STEPS = 100000;
+const NSOLVE_STEPS = 1000;
+
+const readsCas = (node: FormulaNode): boolean =>
+    node.kind === "cas" || children(node).some(readsCas);
+const NODE_IDS = new WeakMap<FormulaNode, number>();
+let nodes = 0;
+const nodeId = (node: FormulaNode): number =>
+    NODE_IDS.get(node) ?? NODE_IDS.set(node, nodes++).get(node)!;
+
+// A differential equation's numeric solution at the curve's x (see
+// numericODE): its k-th unknown, by Runge-Kutta's method (order 4) from x0,
+// its steps kept while what they read is unchanged. In NSolveODE's
+// derivatives, y_1, y_2… are the unknowns (y the first one), and a function
+// named is called with x and them.
+function compileODE(
+    { fn, args }: CasNode,
+    compile: (node: FormulaNode) => Code,
+): Code {
+    const system = fn === "NSolveODE";
+    const second = args.length === 8;
+    if (!system && !second && args.length !== 5) return () => null;
+    const list = (node: FormulaNode) =>
+        node.kind === "vector" ? node.items : [node];
+    const [bodies, starts, rest] = system
+        ? [list(args[0]), list(args[2]), [args[1], args[3]]]
+        : second
+          ? [args.slice(0, 3), args.slice(4, 6), [args[3], args[6], args[7]]]
+          : [[args[0]], [args[2]], [args[1], args[3], args[4]]];
+    const unknowns = system
+        ? bodies.map((_, k) => `y_${k + 1}`)
+        : ["y"];
+    const free = [
+        ...new Set(bodies.flatMap((body) => [...formulaIdentifiers(body)])),
+    ].filter((name) => name !== "x" && name !== "y" && !unknowns.includes(name));
+    const cached = !bodies.some(readsCas);
+    const slopes = bodies.map(compile);
+    const starting = starts.map(compile);
+    const bounds = rest.map(compile);
+    const ranks = system ? args.slice(4).map(compile) : [];
+    let cache: { key: string | null; xs: number[]; ys: number[][] } | null =
+        null;
+    return (frame) => {
+        const { env } = frame;
+        const values = (codes: Code[]) =>
+            codes.map((code) => realPart(code(frame)));
+        const x = realPart(env.resolveIdentifier("x"));
+        const [x0, end, given = 0] = values(bounds);
+        const [rank = 1] = values(ranks);
+        const initial = values(starting);
+        if (
+            x === null ||
+            x0 === null ||
+            end === null ||
+            given === null ||
+            rank === null ||
+            initial.includes(null) ||
+            (system && initial.length !== bodies.length)
+        )
+            return null;
+        const step = system ? (end - x0) / NSOLVE_STEPS : given;
+        const h = Math.sign(end - x0) * Math.abs(step);
+        // What the derivatives read, a function by its formula and what
+        // that reads: null if it calls another one.
+        const valueOf = (name: string): unknown => {
+            const called = env.functionOf?.(name);
+            if (!called) return env.resolveIdentifier(name);
+            const reads = [...formulaIdentifiers(called.node)].filter(
+                (read) => !called.variables.includes(read),
+            );
+            return reads.some((read) => called.functionOf(read))
+                ? null
+                : [
+                      nodeId(called.node),
+                      ...reads.map((read) =>
+                          called.value({ kind: "identifier", name: read }),
+                      ),
+                  ];
+        };
+        const read = free.map(valueOf);
+        const key =
+            cached && !read.includes(null)
+                ? JSON.stringify([x0, end, h, initial, read])
+                : null;
+        let at = 0;
+        let state: number[] = [];
+        const own: Frame = {
+            ...frame,
+            env: {
+                ...env,
+                resolveIdentifier: (name) => {
+                    if (name === "x") return at;
+                    const k = name === "y" ? 0 : unknowns.indexOf(name);
+                    if (k >= 0) return state[k];
+                    const variables = env.functionOf?.(name)?.variables.length;
+                    return variables
+                        ? (env.callFunction?.(
+                              name,
+                              [at, ...state].slice(0, variables),
+                              [],
+                          ) ?? null)
+                        : env.resolveIdentifier(name);
+                },
+            },
+        };
+        const slope = (x: number, Y: number[]): number[] | null => {
+            at = x;
+            state = Y;
+            const values = slopes.map((code) => realPart(code(own)));
+            if (!values.every((value) => value !== null && Number.isFinite(value)))
+                return null;
+            if (!second) return values as number[];
+            const [b, c, f] = values as number[];
+            return [Y[1], f - b * Y[1] - c * Y[0]];
+        };
+        const advance = (x: number, Y: number[], dx: number) => {
+            const shifted = (k: number[], by: number) =>
+                Y.map((y, i) => y + by * k[i]);
+            const k1 = slope(x, Y);
+            const k2 = k1 && slope(x + dx / 2, shifted(k1, dx / 2));
+            const k3 = k2 && slope(x + dx / 2, shifted(k2, dx / 2));
+            const k4 = k3 && slope(x + dx, shifted(k3, dx));
+            if (!k4) return null;
+            const next = Y.map(
+                (y, i) => y + (dx / 6) * (k1![i] + 2 * k2![i] + 2 * k3![i] + k4[i]),
+            );
+            return next.every(Number.isFinite) ? next : null;
+        };
+        if (!cache || key === null || cache.key !== key) {
+            const count = h ? Math.ceil((end - x0) / h - 1e-9) : 0;
+            if (!(count <= ODE_STEPS)) return null;
+            cache = { key, xs: [x0], ys: [initial as number[]] };
+            for (let i = 1; i <= count; i++) {
+                const to = i < count ? x0 + i * h : end;
+                const next = advance(cache.xs[i - 1], cache.ys[i - 1], to - cache.xs[i - 1]);
+                if (!next) break;
+                cache.xs.push(to);
+                cache.ys.push(next);
+            }
+        }
+        const { xs, ys } = cache;
+        const last = xs.length - 1;
+        if ((x - x0) * h < 0 || (x - xs[last]) * h > 0 || (!h && x !== x0))
+            return null;
+        const i = h ? Math.min(last, Math.floor((x - x0) / h)) : 0;
+        const Y = x === xs[i] ? ys[i] : advance(xs[i], ys[i], x - xs[i]);
+        return Y?.[rank - 1] ?? null;
+    };
+}
+
 // Giac's answer, a formula of the request's variables and symbols, worth
 // the values of the parameters they stand for: requested once for any of
 // these values.
@@ -3233,16 +3406,21 @@ function compileCas(node: CasNode, compile: (node: FormulaNode) => Code): Code {
             // Its own site, so that both answers are kept.
             const answer =
                 built && casAnswer(bounds ? node.args : node, built.request);
-            return built && (solving || typeof answer === "string")
-                ? {
-                      built,
-                      answer,
-                      tree:
-                          typeof answer === "string"
-                              ? casTree(answer, built.read, degrees)
-                              : null,
-                  }
-                : null;
+            if (!built || (!solving && typeof answer !== "string")) return null;
+            let tree =
+                typeof answer === "string"
+                    ? casTree(
+                          built.constants
+                              ? odeAnswer(answer, built.constants)
+                              : answer,
+                          built.read,
+                          degrees,
+                      )
+                    : null;
+            // Of SolveODE's solutions, the first one, as GeoGebra's.
+            if (built.constants && tree?.kind === "vector")
+                tree = tree.items[0] ?? null;
+            return { built, answer, tree };
         };
         let asked = ask();
         // A sum without closed form (Psi…), asked again with its bounds by

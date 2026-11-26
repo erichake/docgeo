@@ -275,6 +275,33 @@ describe("Computer algebra views", () => {
         c.dispose();
     });
 
+    it("solve differential equations, their constants c_1, c_2…", async () => {
+        const c = await figure(
+            ["A = (0, 1)"],
+            [
+                "SolveODE(y' = y)",
+                "SolveODE(y'' + y = 0)",
+                "SolveODE(y'' + y = 0, (0, 1))",
+                "SolveODE(y' = x y, A)",
+                "SolveODE(2x / y)",
+                "SolveODE(v' = v / w, v, w, (1, 2))",
+            ],
+        );
+        await vi.waitFor(
+            () =>
+                expect(shown()).toEqual([
+                    "y = \\mathrm{c\\_1} e^{x}",
+                    "y = \\mathrm{c\\_1} \\cos\\left(x\\right) + \\mathrm{c\\_2} \\sin\\left(x\\right)",
+                    "y = \\cos\\left(x\\right) + \\mathrm{c\\_1} \\sin\\left(x\\right)",
+                    "y = \\frac{y_{A}}{e^{\\frac{1}{2} x_{A}^{2}}} e^{\\frac{x^{2}}{2}}",
+                    "\\left\\{y = \\sqrt{2} \\sqrt{x^{2} - \\mathrm{c\\_1}}, y = -\\sqrt{2} \\sqrt{x^{2} - \\mathrm{c\\_1}}\\right\\}",
+                    "v = 2 w",
+                ]),
+            { timeout: 10000, interval: 50 },
+        );
+        c.dispose();
+    });
+
     it("read the items of the figure's lists, and the functions that read them", async () => {
         const c = await figure(
             [

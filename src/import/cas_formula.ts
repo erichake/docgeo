@@ -31,6 +31,10 @@ export const CAS_ARITY = {
     Sum: 4,
     Limit: 3,
     TaylorPolynomial: 4,
+    // A differential equation, exactly by Giac, or numerically by DocGeo
+    // from initial values (see numericODE).
+    SolveODE: 8,
+    NSolveODE: 5,
     // Computed by DocGeo: GeoGebra's predicates, numerically, and Prove, of
     // a predicate, by Giac from the construction (see locus_equation.ts).
     Prove: 1,
@@ -79,13 +83,27 @@ export const isSolve = (fn: CasFn): boolean =>
 // What a command binds, its answer not reading it: the unknowns of Solve,
 // the index of Sum, the variable of Limit and of a definite Integral, named
 // or else any of the functions'.
-export function casBound({ fn, args }: CasNode): string[] | null {
+export function casBound(node: CasNode): string[] | null {
+    const { fn, args } = node;
     const named = (count: number) =>
         args.length === count && args[1].kind === "identifier"
             ? [args[1].name]
             : VARIABLES;
     const unknowns = args[1]?.kind === "vector" && args[1].items;
     if (fn === "Roots") return ["x"];
+    if (fn === "NSolveODE")
+        return [
+            "x",
+            "y",
+            ...(args[0].kind === "vector" ? args[0].items : [0]).map(
+                (_, k) => `y_${k + 1}`,
+            ),
+        ];
+    if (fn === "SolveODE") {
+        if (numericODE(node)) return ["x", "y"];
+        const { dependent, independent } = odeForm(node);
+        return [independent, dependent, ...primed(args[0], dependent)];
+    }
     if (SOLVES.has(fn))
         return unknowns
             ? unknowns.flatMap((item) =>
@@ -94,6 +112,82 @@ export function casBound({ fn, args }: CasNode): string[] | null {
             : named(2);
     if (fn === "Sum" || fn === "Limit") return named(CAS_ARITY[fn]);
     return fn === "Integral" && args.length > 2 ? named(4) : null;
+}
+
+const isEquation = (node: FormulaNode): boolean =>
+    node.kind === "binary" && node.op === "==";
+
+// SolveODE(f, x0, y0, end, step), of y' = f(x, y), SolveODE(b, c, f, x0, y0,
+// y'0, end, step), of y'' + b y' + c y = f, and NSolveODE: from initial
+// values, computed by DocGeo. The others are Giac's.
+export const numericODE = ({ fn, args }: CasNode): boolean =>
+    fn === "NSolveODE" || (args.length > 4 && !isEquation(args[0]));
+
+// Giac's form of SolveODE(e[, P[, Q]]) or SolveODE(e, v, w[, P[, Q]]): its
+// unknown function and variable, and the points on it and on its
+// derivative.
+function odeForm({ args }: CasNode): {
+    dependent: string;
+    independent: string;
+    points: FormulaNode[][];
+} {
+    const named =
+        isEquation(args[0]) &&
+        args[1]?.kind === "identifier" &&
+        args[2]?.kind === "identifier";
+    const [dependent, independent] = named
+        ? [args[1], args[2]].map((arg) => (arg as { name: string }).name)
+        : ["y", "x"];
+    const points = args
+        .slice(named ? 3 : 1)
+        .map((arg) =>
+            arg.kind === "vector" &&
+            arg.items.every((item) => item.kind === "vector")
+                ? arg.items
+                : [arg],
+        );
+    return { dependent, independent, points };
+}
+
+// The variable of a differential equation's solution.
+export const odeVariable = (node: CasNode): string =>
+    numericODE(node) ? "x" : odeForm(node).independent;
+
+// The derivatives of y a formula reads, y' and y''.
+const primed = (node: FormulaNode, dependent: string): string[] =>
+    [...formulaIdentifiers(node)].filter(
+        (name) => name.startsWith(dependent) && /^'+$/.test(name.slice(dependent.length)),
+    );
+
+// GeoGebra's c_1, c_2…: the objects that SolveODE's arbitrary constants
+// read, one for each order of the equation that no point gives.
+export function odeConstants(node: CasNode): string[] {
+    if (numericODE(node)) return [];
+    const { dependent, points } = odeForm(node);
+    const order = Math.max(
+        1,
+        ...primed(node.args[0], dependent).map(
+            (name) => name.length - dependent.length,
+        ),
+    );
+    return Array.from(
+        { length: Math.max(0, order - points.flat().length) },
+        (_, k) => `c_${k + 1}`,
+    );
+}
+
+// Giac's answer, its constants c_0, c_1… those of the request in their
+// order, its integers n_0… zero, the principal solution.
+export function odeAnswer(answer: string, constants: string[]): string {
+    const found = [
+        ...new Set([...answer.matchAll(/\bc_(\d+)\b/g)].map(([, k]) => +k)),
+    ].sort((a, b) => a - b);
+    return answer
+        .replace(
+            /\bc_(\d+)\b/g,
+            (name, k: string) => constants[found.indexOf(+k)] ?? name,
+        )
+        .replace(/\bn_\d+\b/g, "0");
 }
 
 // Sum(e, k, a, b), Limit(e[, v], a), Integral(e[, v], a, b) and
@@ -182,12 +276,15 @@ export function casRequest(
     read: Set<string>;
     unknowns: string[];
     polynomial: string | null;
+    // SolveODE's, which its answer is read with (see odeAnswer).
+    constants: string[] | null;
 } | null {
     const parameters: CasParameter[] = [];
     const symbols = new Map<string, string>();
     const read = new Set<string>();
     let unknowns: string[] = [];
     let polynomial: string | null = null;
+    let constants: string[] | null = null;
     let bound = 0;
 
     const parameter = (part: FormulaNode, context: Context): string => {
@@ -261,7 +358,7 @@ export function casRequest(
             case "identifier": {
                 const variable = context.variables.get(part.name);
                 if (variable !== undefined)
-                    return /^[\w.]+$/.test(variable)
+                    return /^[\w.']+$/.test(variable)
                         ? variable
                         : `(${variable})`;
                 if (!context.owner && VARIABLES.includes(part.name)) {
@@ -394,7 +491,47 @@ export function casRequest(
         );
     };
 
+    // desolve, its constants written as the objects c_1… (see odeAnswer).
+    const ode = (part: CasNode, context: Context): string => {
+        if (numericODE(part)) throw UNREAD;
+        const { dependent, independent, points } = odeForm(part);
+        if (points.length > 2) throw UNREAD;
+        const [equation] = part.args;
+        const inner = {
+            ...context,
+            variables: new Map([
+                ...context.variables,
+                ...[independent, dependent, ...primed(equation, dependent)].map(
+                    (name): [string, string] => [name, name],
+                ),
+            ]),
+        };
+        read.add(independent);
+        const text = write(equation, inner);
+        const conditions = points.flatMap((list, k) =>
+            list.map((point) => {
+                const [a, b] =
+                    point.kind === "vector" && point.items.length === 2
+                        ? point.items.map((item) => write(item, context))
+                        : (["x", "y"] as const).map((fn) =>
+                              write({ kind: "call", fn, args: [point] }, context),
+                          );
+                return `${dependent}${"'".repeat(k)}(${a})=${b}`;
+            }),
+        );
+        constants = odeConstants(part).map((name) =>
+            write({ kind: "identifier", name }, context),
+        );
+        unknowns = [dependent];
+        const system = [
+            isEquation(equation) ? text : `${dependent}'=${text}`,
+            ...conditions,
+        ];
+        return `desolve(${conditions.length ? `[${system}]` : system},${independent},${dependent})`;
+    };
+
     const command = (part: CasNode, context: Context): string => {
+        if (part.fn === "SolveODE") return ode(part, context);
         if (!GIAC[part.fn]) throw UNREAD;
         if (
             BETWEEN.has(part.fn) ||
@@ -476,7 +613,7 @@ export function casRequest(
         const context = { owner: null, functionOf, variables: new Map() };
         const request =
             node.kind === "cas" ? command(node, context) : write(node, context);
-        return { request, parameters, read, unknowns, polynomial };
+        return { request, parameters, read, unknowns, polynomial, constants };
     } catch (error) {
         if (error !== UNREAD) throw error;
         return null;
