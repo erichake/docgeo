@@ -212,6 +212,7 @@ const zh: Texts = {
         navigation: "缩放与平移",
         axis_fixed: "坐标轴固定在屏幕上",
         center_zoom: "以原点为中心缩放",
+        axis_ratio: "坐标轴比例",
         lock_view: "锁定视图",
         floor: "地面",
         floor_color: "地面颜色",

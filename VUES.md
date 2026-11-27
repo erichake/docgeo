@@ -162,6 +162,13 @@ retrouve son origine, son unité et sa caméra (`match` de `reframe`), même
 déplacée, et `travel` ne prend pas une colonne déplacée pour une vue passée
 dans le plan ou l'espace.
 
+Repère non orthonormé (2026-11-27, `RETOURS.md` point 3) : « Rapport des
+axes » x : y dans les réglages d'une vue plane, et Maj-glisser depuis un
+axe étire cet axe seul (moteur, lecteur compris). Contrairement à
+l'origine et à l'unité, le rapport fait une étape d'annulation : une étape
+annulée ou refaite redonne les unités de l'étape visée, avec le zoom fait
+depuis (`restretch`).
+
 Réglages de la vue active (onglet « Figure ») : « Vue verrouillée »
 (`grid.locked`, `lk` du `.dgo`) : ni déplacement, ni zoom, ni rotation par
 un geste (les scripts la changent encore) ; avec plusieurs vues, « Image de

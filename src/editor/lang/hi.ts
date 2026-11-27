@@ -224,6 +224,7 @@ const hi: Texts = {
         navigation: "ज़ूम और खिसकाना",
         axis_fixed: "स्क्रीन पर स्थिर अक्ष",
         center_zoom: "मूल बिंदु के चारों ओर ज़ूम",
+        axis_ratio: "अक्षों का अनुपात",
         lock_view: "दृश्य लॉक",
         floor: "फ़र्श",
         floor_color: "फ़र्श का रंग",

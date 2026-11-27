@@ -112,7 +112,30 @@ facultatif de ces deux outils, avec l'aperçu, la description de l'outil
 
 ## 3. Repère non orthonormé
 
-- [ ] fait
+- [x] fait le 2026-11-27
+
+**Réalisé.** Le `.dgo` gardait déjà les deux unités (`uy`) et le moteur
+dessinait déjà juste avec elles (cercles en ellipses, perpendiculaires,
+textes, graduations, molette et pincement qui gardent le rapport : vérifié
+dans l'éditeur) : aucun ajout au format. Paramètres de la vue plane,
+section « Zoom et déplacement » : ligne « Rapport des axes », x et y
+(1 : 2 quand une unité de Ox est aussi longue que deux de Oy, comme
+`xAxis : yAxis` de GeoGebra), le centre de la fenêtre gardé (l'origine
+si l'axe Ox est fixe ou le zoom centré sur l'origine), 12 langues. Moteur
+(+0,5 Ko) : Maj-glisser depuis un axe (à 6 px près) étire cet axe seul,
+la valeur sous le pointeur le suivant (`stretch`, `axisAt` de
+`src/construction.ts`), dans le lecteur comme dans l'éditeur, sauf vue
+verrouillée. Un étirement ou un changement du rapport fait une étape
+d'annulation : l'étape garde le rapport des unités (`uy` de sa figure, en
+rapport à `u`, arrondi pour qu'un zoom ne le change pas) et ses unités en
+pixels ; annuler ou refaire redonne à chaque vue les unités de l'étape
+visée, multipliées par le zoom fait depuis (`restretch` de
+`src/editor/main.ts`), l'origine et le zoom restant sans étape. Le champ
+suit en temps réel un étirement fait pendant qu'il est affiché. Tests :
+`construction.test.ts`, `editor_properties.test.ts`,
+`editor_embed.test.ts`. Manuel : « Rapport des axes » dans
+`proprietes.html` (onglet Figure), Maj-glisser sur un axe et l'étirement
+annulable dans `interface.html` (Naviguer, Annuler), 12 langues.
 
 **Demande.** Pour les représentations graphiques (mode grapheur), pouvoir
 donner des unités différentes aux axes x et y, comme dans GeoGebra

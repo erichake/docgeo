@@ -223,6 +223,7 @@ const pt: Texts = {
         navigation: "Zoom e deslocamento",
         axis_fixed: "Eixo fixo na tela",
         center_zoom: "Zoom centrado na origem",
+        axis_ratio: "Proporção dos eixos",
         lock_view: "Vista bloqueada",
         floor: "Piso",
         floor_color: "Cor do piso",

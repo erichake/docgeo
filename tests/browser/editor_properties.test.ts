@@ -739,6 +739,38 @@ describe("Figure settings", () => {
         properties.panel.dispose();
     });
 
+    it("sets the axis ratio, the window's center kept, and saves it", async () => {
+        const { c, properties } = setup();
+        const field = named(properties);
+        const [ux, uy] = c.GRID.UNIT;
+        c.GRID.UNIT = [ux, ux / 3, ux];
+        properties.figure();
+        const ratio = `${message("axis_ratio")} `;
+        const x = field(ratio + "x") as HTMLInputElement;
+        const y = field(ratio + "y") as HTMLInputElement;
+        expect([x.value, y.value]).toEqual(["1", "3"]);
+        const [ox, oy] = c.GRID.ORG;
+        const center = c.height / 2;
+        const below = (center - oy) / (ux / 3);
+        type(y, "2");
+        expect(c.GRID.UNIT).toEqual([ux, ux / 2, ux]);
+        expect(c.GRID.ORG[0]).toBe(ox);
+        expect((center - c.GRID.ORG[1]) / (ux / 2)).toBeCloseTo(below, 9);
+        type(x, "4");
+        type(y, "1");
+        expect(c.GRID.UNIT).toEqual([ux, 4 * ux, ux]);
+        // Live as an axis is stretched.
+        c.GRID.UNIT = [ux, ux / 2.5, ux];
+        await expect.poll(() => [x.value, y.value]).toEqual(["1", "2.5"]);
+        c.GRID.UNIT = [ux, 4 * ux, ux];
+        await expect.poll(() => [x.value, y.value]).toEqual(["4", "1"]);
+        const restored = createConstruction([800, 600]);
+        readDgo(restored, await describeDgo(c));
+        expect(restored.GRID.UNIT[1] / restored.GRID.UNIT[0]).toBe(4);
+        expect(uy).toBe(ux);
+        properties.panel.dispose();
+    });
+
     it("drags a distance from automatic to a round value", async () => {
         const { c, properties } = setup();
         properties.figure();

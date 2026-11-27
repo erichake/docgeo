@@ -219,6 +219,7 @@ export default {
     navigation: "Zoom and pan",
     axis_fixed: "Axis fixed on screen",
     center_zoom: "Zoom around the origin",
+    axis_ratio: "Axis ratio",
     lock_view: "Locked view",
     floor: "Floor",
     floor_color: "Floor color",

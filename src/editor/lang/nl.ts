@@ -226,6 +226,7 @@ const nl: Texts = {
         navigation: "Zoomen en verschuiven",
         axis_fixed: "As vast op het scherm",
         center_zoom: "Zoomen rond de oorsprong",
+        axis_ratio: "Asverhouding",
         lock_view: "Weergave vergrendeld",
         floor: "Vloer",
         floor_color: "Vloerkleur",

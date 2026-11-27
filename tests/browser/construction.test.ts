@@ -374,6 +374,44 @@ describe("SVG scene", () => {
         expect(point.screen).toEqual([screen[0] + 35, screen[1] - 20]);
     });
 
+    it("stretches one axis with a Shift drag from it, as GeoGebra", () => {
+        const c = createConstruction();
+        c.GRID.is2D = true;
+        const svg = c.svg.dom();
+        const { left, top } = svg.getBoundingClientRect();
+        const drag = (from: number[], to: number[], shiftKey = true) =>
+            (["pointerdown", "pointermove", "pointerup"] as const).forEach(
+                (type, index) =>
+                    svg.dispatchEvent(
+                        new PointerEvent(type, {
+                            bubbles: true,
+                            button: 0,
+                            clientX: left + (index ? to : from)[0],
+                            clientY: top + (index ? to : from)[1],
+                            isPrimary: true,
+                            pointerId: 1,
+                            pointerType: "mouse",
+                            shiftKey,
+                        }),
+                    ),
+            );
+        const [ox, oy] = c.GRID.ORG;
+        const [ux, uy, uz] = c.GRID.UNIT;
+        // 2 on Ox, brought where 3 was.
+        drag([ox + 2 * ux, oy + 3], [ox + 3 * ux, oy + 3]);
+        expect(c.GRID.UNIT[0]).toBeCloseTo(1.5 * ux, 9);
+        expect([c.GRID.UNIT[1], c.GRID.UNIT[2]]).toEqual([uy, uz]);
+        // -2 on Oy, where -1.5 was.
+        drag([ox - 3, oy + 2 * uy], [ox - 3, oy + 1.5 * uy]);
+        expect(c.GRID.UNIT[1]).toBeCloseTo(0.75 * uy, 9);
+        expect(c.GRID.ORG).toEqual([ox, oy]);
+        // Away from the axes, or without Shift, the view pans.
+        drag([ox + 50, oy + 50], [ox + 60, oy + 50]);
+        drag([ox + 2 * ux, oy + 3], [ox + 2 * ux + 10, oy + 3], false);
+        expect(c.GRID.ORG).toEqual([ox + 20, oy]);
+        expect(c.GRID.UNIT[1]).toBeCloseTo(0.75 * uy, 9);
+    });
+
     it("does not pan when a left drag starts on an object", () => {
         const c = createConstruction();
         const point = createPoint(c, "A", [1, 2, 0]);

@@ -2024,6 +2024,12 @@ function refreshRows(): void {
     shine(propertiesOpen);
     markTaken();
     if (stepping) markSteps();
+    showHistory();
+}
+
+// Whether a step can be undone, or redone: a step made by a gesture that
+// redraws no row (a stretched axis) included.
+function showHistory(): void {
     undoButton.dom().toggleAttribute("disabled", position <= 0);
     redoButton
         .dom()
@@ -6209,6 +6215,7 @@ async function reframe(
                       ),
                       o: step!.o,
                       u: step!.u,
+                      uy: step!.uy,
                   },
                   ...(saved.vs && {
                       vs: saved.vs.map((settings, n) => ({
@@ -6235,7 +6242,12 @@ async function reframe(
                 m === n ? x + lefts[n] - rect[0] * c.windowSize[0] : x,
                 y,
             ];
-            grid.UNIT = [u, u, u] as Vec3;
+            // With the step's ratio of the units.
+            grid.UNIT = [
+                u,
+                ((u as number) * grid.UNIT[1]) / grid.UNIT[0],
+                u,
+            ] as Vec3;
         });
         c.invalidateProjection();
         c.flush();
@@ -7346,12 +7358,14 @@ $("body").on(
 // origin and unit its pinned points' coordinates are given in.
 // Each step: the figure without the views' origins and units, which a
 // pan or a zoom changes without a step, and those of its first view and
-// of the others.
+// of the others. The figure keeps, as `uy`, the ratio of a view's units
+// along Oy and Ox, which a stretched axis changes in a step.
 let history: {
     figure: string;
     o: unknown;
     u: unknown;
-    views?: { o: unknown; u: unknown }[];
+    uy?: unknown;
+    views?: { o: unknown; u: unknown; uy?: unknown }[];
     // Which view each column is, for steps that add, delete or move one.
     ids: number[];
 }[] = [];
@@ -7391,17 +7405,28 @@ const camera = (view: DgoFigure["v"], kept: boolean): DgoFigure["v"] =>
         ),
     );
 
+// Rounded, for a zoom not to change it.
+function ratio({ u, uy = u }: DgoFigure["v"]): { uy?: number } {
+    const value = Number(((uy as number) / (u as number)).toPrecision(12));
+    return value === 1 ? {} : { uy: value };
+}
+
 function record(): Promise<void> {
     recording = recording
         .then(async () => {
             const figure = await asSaved(() => describeDgo(scene()));
-            const { o, u, ...view } = figure.v;
-            const views = figure.vs?.map(({ o, u }) => ({ o, u }));
+            const { o, u, uy, ...view } = figure.v;
+            const views = figure.vs?.map(({ o, u, uy }) => ({ o, u, uy }));
             const step = JSON.stringify({
                 ...figure,
-                v: camera(view, false),
+                v: { ...camera(view, false), ...ratio(figure.v) },
                 ...(figure.vs && {
-                    vs: figure.vs.map(({ o: _o, u: _u, ...view }) => view),
+                    vs: figure.vs.map(
+                        ({ o: _o, u: _u, uy: _uy, ...view }, n) => ({
+                            ...view,
+                            ...ratio(figure.vs![n]),
+                        }),
+                    ),
                 }),
             });
             if (step === history[position]?.figure) return;
@@ -7414,13 +7439,33 @@ function record(): Promise<void> {
                     : [...Array(count).keys()];
             history = [
                 ...history.slice(0, position + 1),
-                { figure: step, o, u, ...(views && { views }), ids },
+                { figure: step, o, u, uy, ...(views && { views }), ids },
             ];
             position = history.length - 1;
             showChanged(unsaved());
+            showHistory();
         })
         .catch(failed);
     return recording;
+}
+
+// An axis stretched, undone or redone: each view takes the units of the
+// step, zoomed as it was since the step left.
+function restretch(from: Step, to: Step): void {
+    const units = (step: Step, n: number) => {
+        const { u, uy = u } = n ? step.views![n - 1] : step;
+        return [u, uy] as number[];
+    };
+    to.ids.forEach((id, n) => {
+        const m = from.ids.indexOf(id);
+        if (m < 0) return;
+        const [fx, fy] = units(from, m);
+        const [tx, ty] = units(to, n);
+        if (Math.abs((fy * tx) / (fx * ty) - 1) < 1e-9) return;
+        const { grid } = scene().views[m];
+        const zoom = grid.UNIT[0] / fx;
+        grid.UNIT = [zoom * tx, zoom * ty, zoom * tx];
+    });
 }
 
 function travel(step: number): void {
@@ -7428,9 +7473,11 @@ function travel(step: number): void {
         .then(async () => {
             if (!history[position + step]) return;
             cancel(true);
-            const { ids } = history[position];
+            const from = history[position];
+            const { ids } = from;
             position += step;
             const target = history[position];
+            restretch(from, target);
             showChanged(unsaved());
             // The first view turned to the plane or to space, turned back.
             const { v, vs = [] } = JSON.parse(target.figure) as DgoFigure;

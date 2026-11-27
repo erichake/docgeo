@@ -217,6 +217,7 @@ const ar: Texts = {
         navigation: "التكبير والتحريك",
         axis_fixed: "محور ثابت على الشاشة",
         center_zoom: "التكبير حول المبدأ",
+        axis_ratio: "نسبة المحورين",
         lock_view: "عرض مقفل",
         floor: "الأرضية",
         floor_color: "لون الأرضية",

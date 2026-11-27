@@ -153,6 +153,76 @@ describe("embedded editor", () => {
             await load({ "3d": 1, th: 1, ph: 0.5 });
             expect(await type(line), line).toBe("true");
         }
+        // Axes of different units, kept as the view by an undo.
+        await load({ uy: 20, ax: 1 });
+        await type("B = (1, 2)");
+        await type("C = (2, 2)");
+        page.body.dispatchEvent(
+            new (page.defaultView as typeof window).KeyboardEvent("keydown", {
+                key: "z",
+                ctrlKey: true,
+                bubbles: true,
+            }),
+        );
+        await expect.poll(async () => (await saved()).o.length).toBe(2);
+        expect((await saved()).v).toMatchObject({ u: 40, uy: 20 });
+        // Ox stretched by Shift-drag as soon as opened, a step undone and
+        // redone, a zoom kept.
+        await load({ uy: 20, ax: 1 });
+        const undo = page.querySelector<HTMLElement>(
+            '.dge-bar [aria-label="Undo"]',
+        )!;
+        expect(undo.hasAttribute("disabled")).toBe(true);
+        const W = page.defaultView as typeof window;
+        const svg = page.querySelector("body > svg:has([data-layer])")!;
+        const { left, top } = svg.getBoundingClientRect();
+        const [ox, oy] = (await saved()).v.o;
+        const pointer = (type: string, x: number) =>
+            svg.dispatchEvent(
+                new W.PointerEvent(type, {
+                    bubbles: true,
+                    button: 0,
+                    clientX: left + ox + x,
+                    clientY: top + oy + 2,
+                    isPrimary: true,
+                    pointerId: 1,
+                    pointerType: "mouse",
+                    shiftKey: true,
+                }),
+            );
+        pointer("pointerdown", 80);
+        pointer("pointermove", 100);
+        pointer("pointermove", 120);
+        pointer("pointerup", 120);
+        await expect.poll(async () => (await saved()).v.u).toBeCloseTo(60);
+        await expect.poll(() => undo.hasAttribute("disabled")).toBe(false);
+        expect((await saved()).v.uy).toBe(20);
+        const key = (ctrlKey: boolean, shiftKey = false) =>
+            page.body.dispatchEvent(
+                new W.KeyboardEvent("keydown", {
+                    key: "z",
+                    ctrlKey,
+                    shiftKey,
+                    bubbles: true,
+                }),
+            );
+        svg.dispatchEvent(
+            new W.WheelEvent("wheel", {
+                bubbles: true,
+                cancelable: true,
+                clientX: left + ox,
+                clientY: top + oy,
+                deltaY: -2000 * Math.log(2),
+            }),
+        );
+        await expect.poll(async () => (await saved()).v.u).toBeCloseTo(120);
+        key(true);
+        await expect.poll(async () => (await saved()).v.u).toBeCloseTo(80);
+        expect((await saved()).v.uy).toBeCloseTo(40);
+        key(true, true);
+        await expect.poll(async () => (await saved()).v.u).toBeCloseTo(120);
+        expect((await saved()).v.uy).toBeCloseTo(40);
+        expect((await saved()).o.length).toBe(1);
     });
 
     it.each([false, true])(

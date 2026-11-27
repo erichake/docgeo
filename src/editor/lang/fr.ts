@@ -222,6 +222,7 @@ const fr: Texts = {
         navigation: "Zoom et déplacement",
         axis_fixed: "Axe fixe à l'écran",
         center_zoom: "Zoom centré sur l'origine",
+        axis_ratio: "Rapport des axes",
         lock_view: "Vue verrouillée",
         floor: "Sol",
         floor_color: "Couleur du sol",

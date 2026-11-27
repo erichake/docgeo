@@ -230,6 +230,7 @@ const el: Texts = {
         navigation: "Ζουμ και μετακίνηση",
         axis_fixed: "Άξονας σταθερός στην οθόνη",
         center_zoom: "Ζουμ γύρω από την αρχή",
+        axis_ratio: "Λόγος αξόνων",
         lock_view: "Κλειδωμένη προβολή",
         floor: "Δάπεδο",
         floor_color: "Χρώμα δαπέδου",

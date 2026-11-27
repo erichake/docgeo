@@ -224,6 +224,7 @@ const it: Texts = {
         navigation: "Zoom e spostamento",
         axis_fixed: "Asse fisso sullo schermo",
         center_zoom: "Zoom centrato sull'origine",
+        axis_ratio: "Rapporto tra gli assi",
         lock_view: "Vista bloccata",
         floor: "Pavimento",
         floor_color: "Colore del pavimento",

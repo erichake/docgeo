@@ -273,7 +273,7 @@ export class point_object extends construction_object {
         if (this.pinned && FRAME2D) {
             this.pinned = [
                 FRAME2D[0] + (screen[0] - ORG[0]) / UNIT[0],
-                FRAME2D[1] + (ORG[1] - screen[1]) / UNIT[0],
+                FRAME2D[1] + (ORG[1] - screen[1]) / UNIT[1],
             ];
             this.C.invalidateGeometry(this);
             return;

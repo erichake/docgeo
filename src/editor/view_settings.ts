@@ -872,6 +872,52 @@ export function viewSettings(
 
         const view = section("navigation", undefined, true);
         axisHeader(view);
+        // As GeoGebra's xAxis : yAxis, 1 : 2 when a unit along Ox is as
+        // long as two along Oy, which changes with the zoom kept centered.
+        const round = (value: number) => Number(value.toPrecision(4));
+        const ratioOf = (stretch: number): Pair =>
+            stretch < 1 ? [round(1 / stretch), 1] : [1, round(stretch)];
+        let stretch = grid.UNIT[0] / grid.UNIT[1];
+        let ratio = ratioOf(stretch);
+        const cells: ReturnType<typeof number>[] = [];
+        pairRow(view, "axis_ratio", (axis, name) => {
+            const cell = number(
+                name,
+                ratio[axis],
+                [1e-3, 1e3, 0.001, { pixel: 0.01, relative: true }],
+                (value) => {
+                    if (!(value > 0)) return;
+                    ratio = axis ? [ratio[0], value] : [value, ratio[1]];
+                    stretch = ratio[1] / ratio[0];
+                    const [ux, uy, uz] = grid.UNIT;
+                    const unit = ux / stretch;
+                    const [ox, oy] = grid.ORG;
+                    const y =
+                        grid.lockOx || grid.centerZoom
+                            ? oy
+                            : c.inView(grid.view, () => c.height) / 2;
+                    grid.ORG = [ox, y + ((oy - y) * unit) / uy];
+                    grid.UNIT = [ux, unit, uz];
+                    c.traceEpoch++;
+                    c.invalidateProjection();
+                    c.flush();
+                },
+            );
+            cells.push(cell);
+            return cell.field;
+        });
+        // Live as an axis is stretched, while shown.
+        const follow = () => {
+            if (!cells[0].field.dom().isConnected) return;
+            const next = grid.UNIT[0] / grid.UNIT[1];
+            if (Math.abs(next / stretch - 1) > 1e-9) {
+                stretch = next;
+                ratio = ratioOf(next);
+                cells.forEach((cell, axis) => cell.show(ratio[axis]));
+            }
+            requestAnimationFrame(follow);
+        };
+        requestAnimationFrame(follow);
         pairRow(view, "axis_fixed", (axis, name) =>
             checkbox(name, axis ? grid.lockOy : grid.lockOx, (value) => {
                 if (axis) grid.lockOy = value;

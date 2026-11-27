@@ -229,6 +229,7 @@ const de: Texts = {
         navigation: "Zoomen und Verschieben",
         axis_fixed: "Achse am Bildschirm fixiert",
         center_zoom: "Um den Ursprung zoomen",
+        axis_ratio: "Achsenverhältnis",
         lock_view: "Ansicht gesperrt",
         floor: "Boden",
         floor_color: "Bodenfarbe",

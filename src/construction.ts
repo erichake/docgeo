@@ -126,6 +126,9 @@ export class construction {
     // Set by an embedded lock: dragging the 2D view with the left mouse
     // button or a finger no longer pans it.
     panLocked = false;
+    // The axis of a plane view Shift-dragged from it, as in GeoGebra, whose
+    // unit alone follows the pointer: 0 Ox, 1 Oy, -1 none.
+    private stretched = -1;
     // The window size the figure was saved with (DGO's view, DGPad's
     // SetCoords), when the file gives it.
     savedSize: Vec2 | null = null;
@@ -389,6 +392,19 @@ export class construction {
         this.invalidateProjection();
     }
 
+    // The value under the pointer follows it along the axis.
+    private stretch(event: PointerEvent, delta: PointerDelta): void {
+        const axis = this.stretched;
+        const to = this.pointerPosition(event)[axis] - this.GRID.ORG[axis];
+        // Bounded: no jump as the pointer crosses the origin.
+        const scale = to / (to - delta[axis]);
+        if (!(scale > 0.5 && scale < 2)) return;
+        const [ux, uy, uz] = this.GRID.UNIT;
+        this.GRID.UNIT = axis ? [ux, uy * scale, uz] : [ux * scale, uy, uz];
+        this.traceEpoch++;
+        this.invalidateProjection();
+    }
+
     mousewheel(event: WheelEvent, from = this.svg.svgPoint(event)): void {
         if (this.GRID.locked) return;
         const delta =
@@ -608,6 +624,18 @@ export class construction {
     invalidateRender(obj: construction_object): void {
         this.OBJS.markRenderDirty(obj);
         this.scheduleUpdate();
+    }
+
+    private axisAt(event: PointerEvent): number {
+        const { is2D, ORG, showOx, showOy, hidden } = this.GRID;
+        if (!event.shiftKey || !is2D || hidden) return -1;
+        const [x, y] = this.pointerPosition(event);
+        const near = (a: number, b: number) => Math.abs(a - b) < 6;
+        return showOx && near(y, ORG[1])
+            ? 0
+            : showOy && near(x, ORG[0])
+              ? 1
+              : -1;
     }
 
     pointerPosition(event: PointerEvent): Vec2 {
@@ -860,12 +888,16 @@ export class construction {
                     this.zoom(scale, from, this.panLocked ? from : to),
             )
             .drag(
-                (event, delta) => this.pan(event, delta),
+                (event, delta) =>
+                    this.stretched < 0
+                        ? this.pan(event, delta)
+                        : this.stretch(event, delta),
                 (event) =>
                     !this.panLocked &&
                     !this.GRID.locked &&
                     event.pointerType === "mouse" &&
-                    event.target === element.dom(),
+                    event.target === element.dom() &&
+                    ((this.stretched = this.axisAt(event)), true),
             )
             .drag(
                 (event, delta) => this.mousedrag(event, delta),
