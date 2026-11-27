@@ -848,6 +848,9 @@ export function resolve(
         if (["Txt", "Html", "Img"].includes(overload.tag))
             overload = keeping(overload, target);
         if (overload.tag === "Btn") overload = buttonOverload(c, target);
+        // A typed radius is fixed: written as a formula, no drag changes it.
+        if (overload.tag === "C1" && typeof args[1] === "number")
+            args[1] = new FormulaArg(String(args[1]), new Map());
         // A slider.
         if (overload.tag === "Ex") {
             const { encode, kept, style } = overload;

@@ -437,6 +437,34 @@ describe("Editor", () => {
                         ).toBe(false);
     });
 
+    it("fixes a typed radius, which the tool's isn't", async () => {
+        const c = studio().scene;
+        type(c, "A = (0, 0)");
+        const typed = type(c, "c = Circle(A, 3)") as circle1_object;
+        const drawn = add(c, {
+            name: "k",
+            overload: findCommand("Circle")!.overloads[1],
+            args: [c.getObj("A")!, 2],
+        }) as circle1_object;
+        c.flush();
+        const index = figureIndex(c);
+        expect(entryOf(typed, index)).toEqual(["C1", [0, "3"]]);
+        expect(entryOf(drawn, index)).toEqual(["C1", [0, 2]]);
+        expect(lines(c).slice(1)).toEqual([
+            "c = Circle(A, 3)",
+            "k = Circle(A, 2)",
+        ]);
+        // The fixed radius saved and read, no drag changes it.
+        const other = createConstruction([800, 600]);
+        readDgo(other, await describeDgo(c));
+        const read = other.getObj("c") as circle1_object;
+        expect(typeof read.radius).not.toBe("number");
+        expect(read.R).toBe(3);
+        expect(typeof (other.getObj("k") as circle1_object).radius).toBe(
+            "number",
+        );
+    });
+
     it("redefines an object, after the ones it is built from", async () => {
         const studied = studio();
         const c = studied.scene;

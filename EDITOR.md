@@ -518,7 +518,11 @@ icônes :
   le lieu du point quand se déplace le dernier construit de ces points sur
   objet. Le cercle centre et rayon se règle en maintenant son icône appuyée :
   son rayon suit la souris ou le doigt jusqu’au relâchement, qui crée le
-  cercle (2026-10-30). Un glisser du cercle change ensuite ce rayon. Depuis
+  cercle (2026-10-30). Un glisser du cercle change ensuite ce rayon, sauf
+  si la case « Rayon fixé » de ses propriétés est cochée : elle l'est
+  d'office pour un rayon tapé (`Circle(A, 3)` écrit dans une ligne ou une
+  définition, enregistré en formule `"3"`), et décochée rend le rayon au
+  glisser (RETOURS.md, point 1, 2026-11-27). Depuis
   le menu ou la palette, le rayon initial reste d’environ 150 px à l’échelle
   courante, arrondi à deux chiffres significatifs. Un objet sans outil géométrique (texte,
   expression, curseur…) n'ouvre pas d'anneau : le clic le sélectionne

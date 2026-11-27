@@ -265,6 +265,7 @@ const zh_TW: Texts = {
         fold_finals: "摺疊最終物件",
         edit_definition: "編輯定義",
         fixed_object: "固定物件",
+        fixed_radius: "固定半徑",
         inert_object: "惰性物件",
         hide_name: "隱藏名稱",
         show_object: "顯示物件",

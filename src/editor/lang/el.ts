@@ -284,6 +284,7 @@ const el: Texts = {
         fold_finals: "Σύμπτυξη των τελικών",
         edit_definition: "Επεξεργασία ορισμού",
         fixed_object: "Σταθερό αντικείμενο",
+        fixed_radius: "Σταθερή ακτίνα",
         inert_object: "Αδρανές αντικείμενο",
         hide_name: "Απόκρυψη ονόματος",
         show_object: "Εμφάνιση αντικειμένου",

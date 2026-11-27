@@ -283,6 +283,7 @@ const de: Texts = {
         fold_finals: "Endobjekte zuklappen",
         edit_definition: "Definition bearbeiten",
         fixed_object: "Objekt fixiert",
+        fixed_radius: "Radius fixiert",
         inert_object: "Objekt inaktiv",
         hide_name: "Name ausblenden",
         show_object: "Objekt anzeigen",

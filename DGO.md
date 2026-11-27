@@ -756,7 +756,8 @@ pour une seule valeur (2026-11-17).
    disques et les génératrices de sa silhouette (l'import de GeoGebra lui
    donne une épaisseur nulle : ses disques le font).
 5. `r` nombre (rayon qu'un glisser change, `null` s'il n'est pas fini) ou
-   formule ; `axe` : droite normale au plan du cercle, ou plan parallèle
+   formule, même constante (`"3"`, rayon fixé, comme le `Circle1(A,"3")`
+   de DGPad : case « Rayon fixé » de l'éditeur, 2026-11-27) ; `axe` : droite normale au plan du cercle, ou plan parallèle
    au sien. `a`, demi-grand axe
    d'une ellipse, demi-axe transverse d'une hyperbole : nombre ou formule,
    comme `r`, sans glisser.

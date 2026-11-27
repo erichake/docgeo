@@ -1,0 +1,124 @@
+# Retours d'utilisateurs
+
+Demandes ponctuelles venues d'utilisateurs, indépendantes les unes des
+autres. Chaque point se traite dans sa propre conversation (« lis
+RETOURS.md et fais le point n »). Une fois un point fait : cocher sa case
+avec la date, reporter la décision en quelques lignes dans le mémo dont il
+relève, noter ce que le manuel devra couvrir (sans toucher au manuel avant
+le feu vert), ne pas committer sans demande.
+
+Règles communes : celles d'`AGENTS.md`. Le lecteur n'importe jamais
+`src/editor/` ; ce qui va dans le moteur reste léger, poids mesuré avant
+et après. Toute nouveauté enregistrée dans le `.dgo` est additive : lire
+`DGO.md` avant.
+
+## 1. Cercle de rayon fixé : case « Rayon fixé »
+
+- [x] fait le 2026-11-27
+
+**Réalisé.** Le moteur figeait déjà un rayon écrit en formule, même
+constante (`"3"` dans le `.dgo`, comme le `Circle1(A,"3")` de DGPad et
+l'import GeoGebra) ; l'éditeur la perdait en lisant `Circle(A, 3)` comme un
+nombre. La case « Rayon fixé » n'est donc que ce choix nombre / formule
+constante : aucun ajout au `.dgo`, rien dans le moteur ni le lecteur
+(éditeur seul). `resolve` (`src/editor/figure.ts`) écrit tout rayon tapé
+en formule ; la case (`src/editor/properties.ts`, 12 langues) n'apparaît
+que pour un rayon nombre ou formule sans objet, hors final de macro.
+Import DGPad inchangé : un rayon texte y était déjà figé. Test dans
+`tests/browser/editor.test.ts`. Manuel : la case « Rayon fixé » dans
+`gestes.html` (cercle centre et rayon) et `faq.html` (changer le rayon),
+12 langues.
+
+**Demande.** Le cercle de rayon donné (outil `Circle` en mode 1, objet
+`circle1_object`, balise `C1`) se crée avec un rayon modifiable à la
+souris, comme dans DGPad. Quand l'utilisateur impose un rayon (définition
+`Circle(A, 3)` puis « Appliquer »), le rayon reste modifiable à la souris :
+on ne doit plus pouvoir le changer.
+
+**Décision.** Une propriété booléenne « Rayon fixé » du cercle, case à
+cocher dans les propriétés :
+
+- décochée à la création par l'outil ;
+- cochée automatiquement quand on fait « Appliquer » sur une définition
+  qui impose le rayon ;
+- tant qu'elle est cochée, aucun glisser (éditeur, lecteur, mode intégré)
+  ne change le rayon ; on peut la décocher pour rendre le rayon de nouveau
+  modifiable.
+
+**À faire.**
+
+1. Trouver où le glisser change le rayon (moteur ou éditeur) et pourquoi
+   « Appliquer » ne l'empêche pas aujourd'hui.
+2. Ajouter la propriété, sa lecture et son écriture `.dgo` (additif, dans
+   `DGO.md`), le blocage du glisser dans le moteur (le lecteur doit le
+   respecter), la case dans `src/editor/properties.ts`, le cochage
+   automatique à « Appliquer ».
+3. Import DGPad : vérifier dans le code DGPad de référence comment un rayon
+   y est figé (un rayon fixé l'y est pour de bon) et cocher la case pour
+   ces cercles.
+4. Tests unitaires (glisser bloqué, aller-retour `.dgo`, import DGPad).
+
+## 2. Rotation et homothétie : paramètre désigné, aperçu
+
+- [ ] fait
+
+**Demande.** Les outils `Rotation` et `Dilation`
+(`src/editor/tools.ts`, famille des transformations) prennent le centre
+puis l'objet, avec un quart de tour ou un rapport 2 par défaut qu'il faut
+ensuite corriger dans les propriétés. L'utilisatrice voudrait :
+
+- désigner le centre, puis un nombre déjà présent dans la figure
+  (curseur, expression, nombre) comme angle ou rapport, puis l'objet à
+  transformer : l'image est liée au paramètre dès sa création ;
+- voir l'image en aperçu au survol de l'objet, avant le clic.
+
+**Référence DGPad.** Pas d'outil natif : des macros de
+`plug-ins.js` (`scripts/NotPacked/`). L'homothétie prend
+`point, point, expression` (centre, point, rapport désigné) ; la rotation
+prend soit cinq points (angle donné par trois points), soit une boîte de
+dialogue pour l'angle en degrés.
+
+**Décisions.**
+
+- Ordre : centre, puis nombre, puis objet. Le nombre est facultatif : si
+  l'on désigne directement l'objet après le centre (ou si la figure n'a
+  aucun nombre), on garde le quart de tour ou le rapport 2 actuels.
+- Aperçu : l'éditeur a un aperçu générique du résultat au survol du
+  dernier argument (`preview` dans `src/editor/main.ts`), qui sert déjà
+  aux symétries et à la translation. Vérifier d'abord pourquoi rotation et
+  homothétie n'en ont pas (probablement l'argument réel donné par l'outil,
+  voir `assign` et `toolsFor` dans `tools.ts`) et le leur donner, sans
+  mécanisme parallèle.
+
+**À faire.** Lire `TRANSFORMATIONS.md`. Accepter un nombre comme argument
+facultatif de ces deux outils, avec l'aperçu, la description de l'outil
+(bulle) dans les 12 langues de `src/editor/lang/`, des tests unitaires.
+
+## 3. Repère non orthonormé
+
+- [ ] fait
+
+**Demande.** Pour les représentations graphiques (mode grapheur), pouvoir
+donner des unités différentes aux axes x et y, comme dans GeoGebra
+(rapport xAxe:yAxe).
+
+**État.** Le moteur dessine déjà avec deux unités : `grid.UNIT =
+[unité x, unité y, unité z]`, lu à l'import GeoGebra (`yscale`,
+`src/import/ggb_translate.ts`) et DGPad (`src/import/dgp_commands.ts`).
+Il ne manque que l'interface.
+
+**Décisions.**
+
+- Un champ « x:y » dans les paramètres de la vue
+  (`src/editor/view_settings.ts`), pour chaque vue plane.
+- En complément, l'étirement d'un axe à la souris, comme dans GeoGebra
+  (glisser sur l'axe, avec une touche à choisir pour ne pas gêner le
+  déplacement de la vue) : il change l'unité de cet axe seul.
+
+**À faire.** Lire `VUES.md`. Vérifier que l'enregistrement `.dgo` garde
+déjà les deux unités (sinon ajout additif dans `DGO.md`), que les objets
+qui dépendent de l'échelle à l'écran restent justes avec deux unités
+(cercles dessinés en ellipses, angles, marques, textes, curseurs, zoom à
+la molette et au pincement), puis ajouter le champ et l'étirement. Tests
+unitaires ; essai dans l'éditeur avec une figure GeoGebra non orthonormée
+de `tests/ggb/`.

@@ -280,6 +280,7 @@ const nl: Texts = {
         fold_finals: "Eindobjecten inklappen",
         edit_definition: "Definitie bewerken",
         fixed_object: "Object vast",
+        fixed_radius: "Straal vast",
         inert_object: "Object inert",
         hide_name: "Naam verbergen",
         show_object: "Object tonen",

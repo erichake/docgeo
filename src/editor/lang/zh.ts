@@ -265,6 +265,7 @@ const zh: Texts = {
         fold_finals: "折叠最终对象",
         edit_definition: "编辑定义",
         fixed_object: "固定对象",
+        fixed_radius: "固定半径",
         inert_object: "惰性对象",
         hide_name: "隐藏名称",
         show_object: "显示对象",

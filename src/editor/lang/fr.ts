@@ -276,6 +276,7 @@ const fr: Texts = {
         fold_finals: "Replier les finaux",
         edit_definition: "Modifier la définition",
         fixed_object: "Objet fixe",
+        fixed_radius: "Rayon fixé",
         inert_object: "Objet inerte",
         hide_name: "Masquer le nom",
         show_object: "Montrer l’objet",

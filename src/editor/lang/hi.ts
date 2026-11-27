@@ -278,6 +278,7 @@ const hi: Texts = {
         fold_finals: "अंतिम वस्तुएँ समेटें",
         edit_definition: "परिभाषा संपादित करें",
         fixed_object: "स्थिर ऑब्जेक्ट",
+        fixed_radius: "स्थिर त्रिज्या",
         inert_object: "निष्क्रिय ऑब्जेक्ट",
         hide_name: "नाम छिपाएँ",
         show_object: "वस्तु दिखाएँ",

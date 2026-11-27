@@ -277,6 +277,7 @@ const pt: Texts = {
         fold_finals: "Recolher os finais",
         edit_definition: "Editar a definição",
         fixed_object: "Objeto fixo",
+        fixed_radius: "Raio fixo",
         inert_object: "Objeto inerte",
         hide_name: "Ocultar o nome",
         show_object: "Exibir o objeto",

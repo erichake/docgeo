@@ -4,6 +4,8 @@ import { figureObjects } from "../dgo";
 import { $, type DOMElement } from "../dom";
 import { DIR } from "../i18n";
 import { angle_object, RIGHT_ANGLE_MARKS } from "../objects/angle_object";
+import { parseFormula } from "../import/dgp_formula";
+import { circle1_object, radiusValue } from "../objects/circle1_object";
 import type { construction_object } from "../objects/construction_object";
 import type { grid_object } from "../objects/grid_object";
 import { expression_object } from "../objects/expression_object";
@@ -111,6 +113,15 @@ const LINE_WIDTH = 50;
 
 const PROGRAM_PLACEHOLDER =
     "var t = [];\nfor (var i = 0; i < 10; i++) {\n    t.push([i, 0]);\n}\nt";
+
+// A circle whose radius a drag changes, or would once unfixed: a number, or
+// a formula of no object.
+const adjustableRadius = (
+    object: construction_object,
+): object is circle1_object =>
+    object instanceof circle1_object &&
+    !object.output &&
+    (typeof object.radius === "number" || !object.radius.refs.size);
 
 export function propertiesPanel(options: {
     scene: () => construction;
@@ -879,6 +890,26 @@ export function propertiesPanel(options: {
             (object) => object.fixed,
             (object, value) => {
                 object.fixed = value;
+            },
+        );
+        check(
+            display,
+            "fixed_radius",
+            objects.filter(adjustableRadius),
+            (object) => typeof object.radius !== "number",
+            (object, value) => {
+                if (
+                    !adjustableRadius(object) ||
+                    value === (typeof object.radius !== "number")
+                )
+                    return;
+                object.radius =
+                    typeof object.radius === "number"
+                        ? {
+                              formula: parseFormula(String(object.radius)),
+                              refs: new Map(),
+                          }
+                        : (radiusValue(object.radius, object.C) ?? NaN);
             },
         );
         check(

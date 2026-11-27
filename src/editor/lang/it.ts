@@ -278,6 +278,7 @@ const it: Texts = {
         fold_finals: "Comprimi i finali",
         edit_definition: "Modifica la definizione",
         fixed_object: "Oggetto fisso",
+        fixed_radius: "Raggio fisso",
         inert_object: "Oggetto inerte",
         hide_name: "Nascondi il nome",
         show_object: "Mostra l’oggetto",

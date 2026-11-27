@@ -270,6 +270,7 @@ const ar: Texts = {
         fold_finals: "طيّ النهائيات",
         edit_definition: "تعديل التعريف",
         fixed_object: "عنصر ثابت",
+        fixed_radius: "نصف قطر ثابت",
         inert_object: "عنصر خامل",
         hide_name: "إخفاء الاسم",
         show_object: "إظهار الكائن",

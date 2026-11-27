@@ -24,6 +24,7 @@ import {
 } from "../../src/editor/macro";
 import { macroThumbnail } from "../../src/editor/macro_icon";
 import { parseLine } from "../../src/editor/text";
+import type { circle1_object } from "../../src/objects/circle1_object";
 import type { construction_object } from "../../src/objects/construction_object";
 import type { point_object } from "../../src/objects/point_object";
 import type { point_on_object } from "../../src/objects/point_on_object";
@@ -103,6 +104,8 @@ describe("Defining a macro", () => {
             "l = Line(A, B)",
             "P = Intersection(l, k, 1)",
         );
+        // As drawn by the tool: a typed radius is fixed, a formula.
+        (get(c, "k") as circle1_object).radius = 0.5;
         const analysis = analyse(c, all(c, "A", "B"));
         expect(analysis.determined(get(c, "k"))).toBe(true);
         expect(analysis.determined(get(c, "P"))).toBe(true);

@@ -272,6 +272,7 @@ export default {
     fold_finals: "Hide the finals",
     edit_definition: "Edit the definition",
     fixed_object: "Fixed object",
+    fixed_radius: "Fixed radius",
     inert_object: "Inert object",
     hide_name: "Hide name",
     show_object: "Show object",
