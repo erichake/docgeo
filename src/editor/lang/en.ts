@@ -399,6 +399,10 @@ export default {
     designate_point: "Designate a point",
     designate_transformable: "Designate a point or an object",
     designate_invertible: "Designate a point or an object",
+    designate_angle_first:
+        "Designate a point or an object, or first a number for the angle",
+    designate_ratio_first:
+        "Designate a point or an object, or first a number for the ratio",
     designate_moveable: "Designate a point that can be dragged",
     family_controls: "Controls",
     checkbox_caption: "Show",

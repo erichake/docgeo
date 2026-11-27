@@ -60,7 +60,23 @@ cocher dans les propriétés :
 
 ## 2. Rotation et homothétie : paramètre désigné, aperçu
 
-- [ ] fait
+- [x] fait le 2026-11-27
+
+**Réalisé.** L'aperçu existait déjà : après le centre, le survol d'un
+point ou d'un objet montre son image (vérifié, mis dans le test). Après
+le centre, l'outil prend un nombre de la figure (curseur, expression,
+marque d'angle ; un segment reste l'objet transformé) à la place de
+l'angle ou du rapport donné, dans la figure, en survol comme au clic, ou
+dans sa ligne de la liste (`numberSlot`, `takesNumber`, `numberAt`,
+`designateNumber` de `src/editor/main.ts`). Un autre nombre désigné
+ensuite remplace le premier ; Maj le garde, comme tout argument. La
+consigne dit « …, ou d'abord un nombre pour l'angle / le rapport » tant
+que le nombre est celui donné et que la figure en a un (12 langues).
+Éditeur seul : ni moteur, ni `.dgo` (l'entrée est celle de
+`Rotation(O, p, k)` tapé). Test « rotates and dilates by a number
+designated before the object » (`tests/browser/tool_palette.test.ts`).
+Manuel : `menu-outils.html`, rotation et
+homothétie (centre, nombre facultatif, objet), 12 langues.
 
 **Demande.** Les outils `Rotation` et `Dilation`
 (`src/editor/tools.ts`, famille des transformations) prennent le centre

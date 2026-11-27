@@ -412,6 +412,10 @@ const de: Texts = {
         designate_point: "Wählen Sie einen Punkt",
         designate_transformable: "Wählen Sie einen Punkt oder ein Objekt",
         designate_invertible: "Wählen Sie einen Punkt oder ein Objekt",
+        designate_angle_first:
+            "Wählen Sie einen Punkt oder ein Objekt, oder zuerst eine Zahl für den Winkel",
+        designate_ratio_first:
+            "Wählen Sie einen Punkt oder ein Objekt, oder zuerst eine Zahl für den Faktor",
         designate_moveable: "Wählen Sie einen verschiebbaren Punkt",
         family_controls: "Steuerelemente",
         checkbox_caption: "Anzeigen",

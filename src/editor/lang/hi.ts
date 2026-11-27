@@ -407,6 +407,10 @@ const hi: Texts = {
         designate_point: "एक बिंदु चुनें",
         designate_transformable: "एक बिंदु या एक ऑब्जेक्ट चुनें",
         designate_invertible: "एक बिंदु या एक ऑब्जेक्ट चुनें",
+        designate_angle_first:
+            "एक बिंदु या एक ऑब्जेक्ट चुनें, या पहले कोण के लिए एक संख्या",
+        designate_ratio_first:
+            "एक बिंदु या एक ऑब्जेक्ट चुनें, या पहले अनुपात के लिए एक संख्या",
         designate_moveable: "एक खिसकाया जा सकने वाला बिंदु चुनें",
         family_controls: "नियंत्रण",
         checkbox_caption: "दिखाएँ",

@@ -3306,6 +3306,52 @@ function nextSlot({ tool, args } = pending!): number {
     return args.findIndex((arg) => arg === undefined);
 }
 
+// Where a rotation or a dilation takes a number designated before the
+// object it maps, in place of the angle or the ratio it gives; -1 else.
+function numberSlot({ tool, args } = pending!): number {
+    const { params } = tool.overload;
+    const mapped = mappedSlot(params);
+    const at = params.indexOf("real");
+    return tool.mode === "command" &&
+        mapped >= 0 &&
+        mapped === nextSlot({ tool, args }) &&
+        at > mapped
+        ? at
+        : -1;
+}
+
+// A segment is mapped rather than taken as its length.
+const takesNumber = (
+    object: construction_object,
+    { tool, args } = pending!,
+): boolean =>
+    numberSlot({ tool, args }) >= 0 &&
+    accepts(object, "real") &&
+    !accepts(object, tool.overload.params[nextSlot({ tool, args })]);
+
+// The number under the pointer that the tool takes: a slider, an
+// expression or an angle's mark.
+function numberAt(
+    event: Pick<PointerEvent, "target" | "clientX" | "clientY">,
+    hits: Hit[],
+): construction_object | null {
+    if (!pending || numberSlot() < 0) return null;
+    const widget = propertyObject(event);
+    const object =
+        widget && !hits.some(({ object }) => object === widget)
+            ? widget
+            : hits[0]?.object;
+    return object && takesNumber(object) ? object : null;
+}
+
+function designateNumber(object: construction_object): void {
+    clearPreview();
+    const slot = numberSlot();
+    pending!.args[slot] = object;
+    if (keeping) keep(slot);
+    prompt();
+}
+
 // About 150 pixels, rounded to two significant digits.
 // The number a tool gives: a circle's radius of about 150 px, a quarter
 // turn, a ratio of 2, a square, a flat net.
@@ -3345,7 +3391,7 @@ function giveNumber(
     const given = overload.params.findIndex(
         (param) => param === "real" || param === "number",
     );
-    if (given >= 0) args[given] = defaultReal(overload.tag);
+    if (given >= 0) args[given] ??= defaultReal(overload.tag);
     return args;
 }
 
@@ -3389,7 +3435,19 @@ function describe(tool: Tool, args: (Arg | undefined)[]): string {
         Param,
         "text" | "any"
     >;
-    return `${line}\n${message(`designate_${param}`)}`;
+    // The number given, while the figure has one to designate instead.
+    const numberFirst =
+        typeof args[numberSlot({ tool, args })] === "number" &&
+        figureObjects(scene()).some((object) =>
+            takesNumber(object, { tool, args }),
+        );
+    return `${line}\n${message(
+        numberFirst
+            ? tool.overload.tag === "Rot"
+                ? "designate_angle_first"
+                : "designate_ratio_first"
+            : `designate_${param}`,
+    )}`;
 }
 
 function prompt(): void {
@@ -3413,7 +3471,10 @@ function rowTakes(object: construction_object): boolean {
         return (
             object !== args[0] && meet(args[0] as construction_object, object)
         );
-    return accepts(object, paramAt(tool.overload, nextSlot())!);
+    return (
+        accepts(object, paramAt(tool.overload, nextSlot())!) ||
+        takesNumber(object)
+    );
 }
 
 // With a tool, the rows it takes are marked, the others faded, and those
@@ -5678,6 +5739,7 @@ function designateRow(object: construction_object): void {
         return tool.mode === "intersection" ? prompt() : proceed();
     }
     const { tool, args } = pending!;
+    if (takesNumber(object)) return designateNumber(object);
     if (tool.mode !== "intersection") return designateNext(object);
     buildAll(intersections(args[0] as construction_object, object));
 }
@@ -6473,7 +6535,9 @@ function follow(event: PointerEvent): void {
     const c = scene();
     const screen = c.pointerPosition(event);
     const hits = button ? [] : pick(c, screen, previewed());
-    if (pending || editing()) updatePreview(screen, hits);
+    const number = !button && numberAt(event, hits);
+    if (number) clearPreview();
+    else if (pending || editing()) updatePreview(screen, hits);
     else if (applying) previewMacro(screen, hits);
     // As when pressed, a point near its name is taken rather than the name.
     const named =
@@ -6489,6 +6553,7 @@ function follow(event: PointerEvent): void {
         .toggleClass("dge-stretch", !!end && !end.vertical)
         .toggleClass("dge-stretch-up", !!end && end.vertical);
     if (held) return;
+    if (number) return highlight(number);
     if (named) return highlight(named);
     if (arc) return highlight(arc);
     if (end) return highlight(end);
@@ -6973,10 +7038,10 @@ $("body").on(
             if (designates) {
                 const c = scene();
                 const screen = c.pointerPosition(event);
-                designate(screen, pick(c, screen, previewed()), [
-                    event.clientX,
-                    event.clientY,
-                ]);
+                const hits = pick(c, screen, previewed());
+                const number = numberAt(event, hits);
+                if (number) designateNumber(number);
+                else designate(screen, hits, [event.clientX, event.clientY]);
             }
             // A finger lifted no longer shows what it would designate.
             if (event.pointerType === "touch") {

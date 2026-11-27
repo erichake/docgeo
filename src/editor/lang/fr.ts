@@ -404,6 +404,10 @@ const fr: Texts = {
         designate_point: "Désignez un point",
         designate_transformable: "Désignez un point ou un objet",
         designate_invertible: "Désignez un point ou un objet",
+        designate_angle_first:
+            "Désignez un point ou un objet, ou d'abord un nombre pour l'angle",
+        designate_ratio_first:
+            "Désignez un point ou un objet, ou d'abord un nombre pour le rapport",
         designate_moveable: "Désignez un point déplaçable",
         family_controls: "Contrôles",
         checkbox_caption: "Afficher",

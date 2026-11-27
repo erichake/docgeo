@@ -414,6 +414,10 @@ const el: Texts = {
         designate_point: "Επιλέξτε ένα σημείο",
         designate_transformable: "Επιλέξτε ένα σημείο ή ένα αντικείμενο",
         designate_invertible: "Επιλέξτε ένα σημείο ή ένα αντικείμενο",
+        designate_angle_first:
+            "Επιλέξτε ένα σημείο ή ένα αντικείμενο, ή πρώτα έναν αριθμό για τη γωνία",
+        designate_ratio_first:
+            "Επιλέξτε ένα σημείο ή ένα αντικείμενο, ή πρώτα έναν αριθμό για τον λόγο",
         designate_moveable: "Επιλέξτε ένα σημείο που μετακινείται",
         family_controls: "Στοιχεία ελέγχου",
         checkbox_caption: "Εμφάνιση",

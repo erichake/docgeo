@@ -390,6 +390,10 @@ const zh_TW: Texts = {
         designate_point: "選取一個點",
         designate_transformable: "選取一個點或一個物件",
         designate_invertible: "選取一個點或一個物件",
+        designate_angle_first:
+            "選取一個點或一個物件，或先選取一個數作為角度",
+        designate_ratio_first:
+            "選取一個點或一個物件，或先選取一個數作為位似比",
         designate_moveable: "選取一個可拖曳的點",
         family_controls: "控制項",
         checkbox_caption: "顯示",

@@ -345,6 +345,11 @@ Idées à garder, sans recopier le code :
   avant toute saturation mémoire en cas de régression, ainsi que les
   occultations 3D par un grand polygone, dans et hors des cases indexées.
   Moteur 383 428 → 383 556 octets (+128 octets).
+- 2026-11-27 : retour d'utilisatrice (`RETOURS.md`, point 2). Les outils
+  `Rotation` et `Homothétie` prennent, entre le centre et l'objet, un
+  nombre facultatif de la figure (curseur, expression, angle) comme angle
+  ou rapport ; sinon le quart de tour ou le rapport 2. Ordre de la
+  décision 4 inchangé au clavier. Éditeur seul.
 - 2026-11-24 : image exacte d'une courbe paramétrée (`PARAMETRIQUES.md`,
   étape 5). Tests « Images of parametric curves »
   (`tests/browser/parametric_lines.test.ts`) et « maps objects by a macro

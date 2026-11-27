@@ -409,6 +409,10 @@ const nl: Texts = {
         designate_point: "Selecteer een punt",
         designate_transformable: "Selecteer een punt of een object",
         designate_invertible: "Selecteer een punt of een object",
+        designate_angle_first:
+            "Selecteer een punt of een object, of eerst een getal voor de hoek",
+        designate_ratio_first:
+            "Selecteer een punt of een object, of eerst een getal voor de factor",
         designate_moveable: "Selecteer een punt dat versleept kan worden",
         family_controls: "Bedieningselementen",
         checkbox_caption: "Tonen",

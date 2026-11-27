@@ -355,6 +355,111 @@ describe("The tool palette", () => {
         expect(button("Keep O")).toBeDefined();
     });
 
+    // The center, a number of the figure for the angle or the ratio, then
+    // the object; without it, a quarter turn or a ratio of 2.
+    it("rotates and dilates by a number designated before the object", async () => {
+        const { page, request } = await editor();
+        await request("load", {
+            data: new TextEncoder().encode(
+                JSON.stringify({
+                    dgo: 1,
+                    v: { o: [400, 300], u: 40, w: 800, h: 600 },
+                    o: [
+                        ["Pt", "A", [-4, -1]],
+                        ["Pt", "B", [3, -2]],
+                        ["Pt", "C", [0, 3]],
+                        ["Pt", "O", [5, 2]],
+                        ["Poly", "p", [0, 1, 2]],
+                        ["Ex", "k", { t: "", v: 3, xy: [20, 40] }],
+                    ],
+                }),
+            ).buffer,
+            format: "dgo",
+        });
+        (
+            page.querySelector(
+                `.dge-bar [aria-controls="dge-palette"]`,
+            ) as HTMLElement
+        ).click();
+        const tool = (label: string) =>
+            (
+                page.querySelector(
+                    `.dge-palette-grid button[aria-label="${label}"]`,
+                ) as HTMLElement
+            ).click();
+        tool("Rotation");
+        const { v } = await saved(request);
+        const figure = page.querySelector("body > svg:has([data-layer])")!;
+        const box = figure.getBoundingClientRect();
+        const Pointer = (page.defaultView as typeof window).PointerEvent;
+        const pointer = (kind: string, [x, y]: number[]) =>
+            figure.dispatchEvent(
+                new Pointer(kind, {
+                    clientX: box.left + v.o[0] + x * v.u,
+                    clientY: box.top + v.o[1] - y * v.u,
+                    bubbles: true,
+                    isPrimary: true,
+                    pointerType: "mouse",
+                }),
+            );
+        const tap = async (at: number[], count: number) => {
+            pointer("pointerdown", at);
+            pointer("pointerup", at);
+            await expect
+                .poll(async () => (await saved(request)).o.length)
+                .toBe(count);
+        };
+        const hint = () => page.querySelector(".dge-hint")!.textContent;
+        const ghosts = () => figure.querySelectorAll(".dge-preview").length;
+        // Hovered, k is lit and nothing previewed; then tapped.
+        const tapK = () => {
+            const k = [...figure.querySelectorAll("text")].find((text) =>
+                text.textContent!.startsWith("k ="),
+            )!;
+            const { x, y, width, height } = k.getBoundingClientRect();
+            const at = {
+                clientX: x + width / 2,
+                clientY: y + height / 2,
+                bubbles: true,
+                isPrimary: true,
+                pointerType: "mouse",
+            };
+            const target = page.elementFromPoint(at.clientX, at.clientY)!;
+            target.dispatchEvent(new Pointer("pointermove", at));
+            expect(k.closest(".dge-hover")).not.toBeNull();
+            expect(ghosts()).toBe(0);
+            target.dispatchEvent(new Pointer("pointerdown", at));
+            target.dispatchEvent(new Pointer("pointerup", at));
+        };
+        await tap([5, 2], 6);
+        expect(hint()).toContain(
+            "Designate a point or an object, or first a number for the angle",
+        );
+        pointer("pointermove", [-0.3, 0]);
+        expect(ghosts()).toBe(1);
+        tapK();
+        expect(hint()).toContain("= Rotation(O, …, k)");
+        expect(hint()).toContain("Designate a point or an object");
+        expect(hint()).not.toContain("first a number");
+        // The image of the polygon by the angle k, previewed then built.
+        pointer("pointermove", [-0.3, 0]);
+        expect(ghosts()).toBe(1);
+        await tap([-0.3, 0], 7);
+        // The center asked again, a quarter turn given.
+        expect(hint()).toContain("Designate a point");
+        await tap([5, 2], 7);
+        expect(hint()).toContain("= Rotation(O, …, 90)");
+        // The ratio left as given: the object designated at once.
+        tool("Dilation");
+        await tap([5, 2], 7);
+        expect(hint()).toContain("or first a number for the ratio");
+        await tap([-0.3, 0], 8);
+        expect((await saved(request)).o.slice(6)).toEqual([
+            ["Rot", expect.any(String), [3, 4, ["k", { k: 5 }]], 0],
+            ["Dil", expect.any(String), [3, 4, 2], expect.anything()],
+        ]);
+    });
+
     // Kept are only the arguments designated after the tool of the menu:
     // the ring's builds a single object.
     it("keeps no argument designated before the tool", async () => {
