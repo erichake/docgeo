@@ -1658,8 +1658,9 @@ export async function blocksEditor(
             workspace.getToolbox()?.clearSelection();
             if (!programs.length)
                 workspace.getToolbox()?.selectItemByPosition(0);
-            // Its first block clear of the edge, its top rounded as a hat.
-            workspace.scroll(workspace.scrollX + 12, workspace.scrollY + 16);
+            // Its first block clear of the edge, its top rounded as a hat,
+            // wherever the previous object's were scrolled to.
+            workspace.scroll(12, 16);
             startable = starts;
             pursuePaste();
             return true;
