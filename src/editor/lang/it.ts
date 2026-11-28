@@ -412,6 +412,7 @@ const it: Texts = {
             "Seleziona un punto o un oggetto, o prima un numero per l'angolo",
         designate_ratio_first:
             "Seleziona un punto o un oggetto, o prima un numero per il rapporto",
+        designate_pressed: "Indica un oggetto",
         designate_moveable: "Seleziona un punto trascinabile",
         family_controls: "Controlli",
         checkbox_caption: "Mostra",

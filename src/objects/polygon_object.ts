@@ -446,13 +446,14 @@ export class polygon_object extends construction_object {
             .join(" ");
     }
 
+    static override pressedOn = "hits" as const;
+
     static createSVG(_this: construction_object): DOMElement {
         const t = _this as polygon_object;
         const dom = t.svg.shape("g");
         const [drag, grab] = pointsDrag(t);
         t.hitArea = t.svg
             .shape("path")
-            .tap(() => t.C.gesture(t, "down"))
             .stl(
                 "fill:transparent;stroke:transparent;pointer-events:fill;cursor:pointer",
             )

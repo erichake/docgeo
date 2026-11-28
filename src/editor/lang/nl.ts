@@ -415,6 +415,7 @@ const nl: Texts = {
             "Selecteer een punt of een object, of eerst een getal voor de hoek",
         designate_ratio_first:
             "Selecteer een punt of een object, of eerst een getal voor de factor",
+        designate_pressed: "Wijs een object aan",
         designate_moveable: "Selecteer een punt dat versleept kan worden",
         family_controls: "Bedieningselementen",
         checkbox_caption: "Tonen",

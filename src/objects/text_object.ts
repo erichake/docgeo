@@ -157,6 +157,8 @@ export class text_object extends construction_object {
         if (this.backdrop) frameText(this.backdrop, this.textElement);
     }
 
+    static override pressedOn = "hits" as const;
+
     static createSVG(_this: construction_object): DOMElement {
         const t = _this as text_object;
         t.renderedContent = null;
@@ -164,8 +166,7 @@ export class text_object extends construction_object {
             .shape("text")
             .stl(
                 `fill:${t.stroke_color};font-family:Verdana;font-size:${t.fontSize}px;white-space:pre;pointer-events:none${t.bold ? ";font-weight:bold" : ""}`,
-            )
-            .tap(() => t.C.gesture(t, "down"));
+            );
         t.textElement.on("pointerdown", (event) => event.stopPropagation());
         t.backdrop = t.background
             ? t.svg.shape("rect").stl("fill", t.background)

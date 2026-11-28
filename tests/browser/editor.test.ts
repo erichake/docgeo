@@ -2934,7 +2934,7 @@ STL(E4,"p:-1");`,
         type(c, "M = Midpoint(A, B)");
         const [a, M] = ["a", "M"].map((name) => c.getObj(name)!);
         expect(given("When the object is dragged", [A])).toEqual([[A]]);
-        expect(given("When the object is pressed", [M])).toEqual([null]);
+        expect(given("When the object is pressed", [M])).toEqual([[M]]);
         expect(given("When the object is released", [A, B])).toEqual([null]);
         expect(given("When the value changes", [a])).toEqual([[a]]);
         expect(given("When the value changes", [A])).toEqual([null]);

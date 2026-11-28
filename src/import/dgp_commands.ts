@@ -583,18 +583,6 @@ function validateReferences(
     }
 }
 
-// What a program run when it is clicked may belong to, but a point.
-const CLICKABLE = new Set<ObjectKind>([
-    "text",
-    "line",
-    "circle",
-    "polygon",
-    "quadric",
-    "locus",
-    "curve",
-    "image",
-]);
-
 // DGPad's programs of a point's gestures.
 const GESTURES: Record<string, Gesture> = {
     ondrag: "drag",
@@ -3962,11 +3950,7 @@ const COMMANDS = new Map<string, CommandDefinition>([
                             : mode === "oninit"
                               ? kind !== "expression" && kind !== "button"
                               : !point &&
-                                !(
-                                    mode === "onmousedown" &&
-                                    kind !== undefined &&
-                                    CLICKABLE.has(kind)
-                                ),
+                                !(mode === "onmousedown" && kind !== undefined),
                     )
                 )
                     throw new Error(

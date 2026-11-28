@@ -399,10 +399,9 @@ const ar: Texts = {
         designate_point: "حدّد نقطة",
         designate_transformable: "حدّد نقطة أو عنصرًا",
         designate_invertible: "حدّد نقطة أو عنصرًا",
-        designate_angle_first:
-            "حدّد نقطة أو عنصرًا، أو أولًا عددًا للزاوية",
-        designate_ratio_first:
-            "حدّد نقطة أو عنصرًا، أو أولًا عددًا للنسبة",
+        designate_angle_first: "حدّد نقطة أو عنصرًا، أو أولًا عددًا للزاوية",
+        designate_ratio_first: "حدّد نقطة أو عنصرًا، أو أولًا عددًا للنسبة",
+        designate_pressed: "حدّد كائنًا",
         designate_moveable: "حدّد نقطة قابلة للسحب",
         family_controls: "عناصر التحكم",
         checkbox_caption: "إظهار",

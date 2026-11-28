@@ -3409,7 +3409,7 @@ function describe(tool: Tool, args: (Arg | undefined)[]): string {
     if (tool.mode === "turtle")
         return `${message("turtle")}\n${message("designate_point")}`;
     if (tool.mode === "event")
-        return `${message(tool.label!)}\n${message(tool.gesture ? "designate_moveable" : "designate_expression")}`;
+        return `${message(tool.label!)}\n${message(tool.gesture === "down" ? "designate_pressed" : tool.gesture ? "designate_moveable" : "designate_expression")}`;
     if (tool.mode === "control")
         return `${commandName(tool.command)}\n${message(tool.command.name === "Checkbox" ? "designate_checkbox" : "designate_control")}`;
     if (tool.mode === "button")

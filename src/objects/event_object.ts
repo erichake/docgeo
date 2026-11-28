@@ -49,6 +49,7 @@ export class event_object extends construction_object {
             ...program.refs.values(),
             ...program.targets.values(),
         );
+        c.invalidateRender(owner);
     }
 
     dgo(context: DgoContext): [string, unknown] {

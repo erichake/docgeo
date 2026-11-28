@@ -413,6 +413,7 @@ const hi: Texts = {
             "एक बिंदु या एक ऑब्जेक्ट चुनें, या पहले कोण के लिए एक संख्या",
         designate_ratio_first:
             "एक बिंदु या एक ऑब्जेक्ट चुनें, या पहले अनुपात के लिए एक संख्या",
+        designate_pressed: "एक वस्तु चुनें",
         designate_moveable: "एक खिसकाया जा सकने वाला बिंदु चुनें",
         family_controls: "नियंत्रण",
         checkbox_caption: "दिखाएँ",

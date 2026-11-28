@@ -89,6 +89,8 @@ export class image_object extends construction_object {
         this.frame?.att("transform", this.transform!);
     }
 
+    static override pressedOn = "hits" as const;
+
     static createSVG(_this: construction_object): DOMElement {
         const t = _this as image_object;
         t.image = t.svg
@@ -97,7 +99,6 @@ export class image_object extends construction_object {
             .att("width", t.width)
             .att("height", t.height)
             .att("preserveAspectRatio", "none")
-            .tap(() => t.C.gesture(t, "down"))
             .stl("opacity", t.opacity ?? 1);
         const dom = t.svg.shape("g").add(t.image);
         t.frame = undefined;

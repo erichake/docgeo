@@ -27,7 +27,10 @@ const MAX_UNIT = 1e8;
 // pointer-events otherwise overridden.
 export const AWAKE = "docgeo-awake";
 $("head").append(
-    `<style>body:not(.${AWAKE}) [data-inert], body:not(.${AWAKE}) [data-inert] *:not([data-slider-knob]) { pointer-events: none !important; }</style>`,
+    `<style>
+    .docgeo-press.docgeo-clickable :is(path, circle, ellipse, line, polygon, polyline, text, image, foreignObject) { pointer-events: visiblePainted !important; cursor: pointer; }
+    body:not(.${AWAKE}) [data-inert], body:not(.${AWAKE}) [data-inert] *:not([data-slider-knob]) { pointer-events: none !important; }
+    </style>`,
 );
 
 // What the pointer does to an object, which its programs answer (see
@@ -548,10 +551,12 @@ export class construction {
         // removed ones trimmed.
         removed.forEach((object) => {
             object.parents.forEach((parent) => {
-                if (!removed.has(parent))
+                if (!removed.has(parent)) {
                     parent.children = parent.children.filter(
                         (child) => !removed.has(child),
                     );
+                    this.invalidateRender(parent);
+                }
             });
             object.children.forEach((child) => {
                 if (!removed.has(child)) {
@@ -779,6 +784,20 @@ export class construction {
     // construction order, whatever the moment it is shown at: DGPad paints
     // in that order. Restyled, just after the view it replaces.
     mountObject(obj: construction_object): void {
+        // Points keep their press/drag/release handlers, including while an
+        // editor tool uses them to construct something.
+        const { pressedOn } = obj.class;
+        if (pressedOn !== "drag") {
+            const owner = obj.twinOf ?? obj;
+            obj.dom
+                .toggleClass("docgeo-press", pressedOn === "painted")
+                .tap(
+                    () => owner.clickable && this.gesture(owner, "down"),
+                    $.clickDelay,
+                    $.clickRadius,
+                    { capture: true, prevent: false },
+                );
+        }
         const view = obj.dom.dom();
         const layer = this.layer(obj.level, obj.layer, obj.view).dom();
         let before = layer.lastElementChild;

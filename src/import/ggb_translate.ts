@@ -421,17 +421,6 @@ const POINT_SHAPES: Record<number, [number, boolean]> = {
 const POINT_KINDS: Kind[] = ["point", "pointOn"];
 
 // What a click script may belong to, as in GeoGebra.
-const CLICKED: Kind[] = [
-    ...POINT_KINDS,
-    "text",
-    "line",
-    "circle",
-    "polygon",
-    "quadric",
-    "locus",
-    "curve",
-    "image",
-];
 // The axes' names in a script, English or French.
 const AXIS_NAME = /^(?:([xyz])Axis|axe([XYZ]))$/;
 const AXES: Record<string, Vec3> = {
@@ -7963,7 +7952,7 @@ export function translateGgb(
             [...script.attributes].every(
                 ({ name }) => name === "val" || name === "onUpdate",
             ) &&
-            (click === null || type === "button" || is(label, CLICKED))
+            (click === null || type === "button" || kindOf(label) !== undefined)
                 ? scriptProgram(
                       click ?? "",
                       type === "button" && IDENTIFIER.test(label)

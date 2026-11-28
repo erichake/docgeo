@@ -22,7 +22,6 @@ import { point_on_object } from "../objects/point_on_object";
 import { polygon_object } from "../objects/polygon_object";
 import { segment_object } from "../objects/segment_object";
 import { text_object } from "../objects/text_object";
-import { clickable } from "./tools";
 import { blocksView, isTurtle, releaseBlocks } from "./blocks/view";
 import { accepts } from "./catalog";
 import {
@@ -1363,9 +1362,8 @@ export function propertiesPanel(options: {
         if (defined(object)) definition(object);
         else if (line) definition(object, undefined, line);
         if (
-            object instanceof point_object ||
-            clickable(object) ||
-            (object instanceof expression_object && !object.program)
+            !(object instanceof button_object) &&
+            !(object instanceof expression_object && object.program)
         )
             programs(object);
     }
@@ -1377,14 +1375,12 @@ export function propertiesPanel(options: {
     function starts(owner: construction_object): string[] {
         const kinds =
             owner instanceof point_object
-                ? ["turtle", ...(owner.moveable ? ["drag", "down", "up"] : [])]
+                ? ["turtle", "down", ...(owner.moveable ? ["drag", "up"] : [])]
                 : owner instanceof expression_object
-                  ? ["program", "change", "init"]
+                  ? ["program", "change", "init", "down"]
                   : owner instanceof button_object
                     ? ["init"]
-                    : clickable(owner)
-                      ? ["down"]
-                      : [];
+                    : ["down"];
         const own = ownPrograms(options.scene(), owner).map(programHat);
         return kinds.filter((kind) => !own.some((hat) => hat.kind === kind));
     }

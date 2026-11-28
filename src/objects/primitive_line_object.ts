@@ -540,12 +540,13 @@ export class primitive_line_object extends construction_object {
             : [trailing(length1), leading(length2)];
     }
 
+    static override pressedOn = "hits" as const;
+
     static createSVG(_this: construction_object): DOMElement {
         const t = _this as primitive_line_object;
         const dom = t.svg.shape("g").drag(...pointsDrag(t));
         t.hitArea = t.svg
             .shape("path")
-            .tap(() => t.C.gesture(t, "down"))
             .stl(
                 "fill:none;stroke:transparent;pointer-events:stroke;cursor:pointer",
             )

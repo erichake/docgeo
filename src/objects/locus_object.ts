@@ -508,12 +508,13 @@ export class locus_object extends construction_object {
         this.hitArea.att("d", d);
     }
 
+    static override pressedOn = "hits" as const;
+
     static createSVG(_this: construction_object): DOMElement {
         const t = _this as locus_object;
         const dom = t.svg.shape("g");
         t.hitArea = t.svg
             .shape("path")
-            .tap(() => t.C.gesture(t, "down"))
             .stl(
                 "fill:none;stroke:transparent;pointer-events:stroke;cursor:pointer",
             )

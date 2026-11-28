@@ -97,9 +97,10 @@ export class point_object extends construction_object {
     // a line through them.
     traceDots = false;
     tracePath?: DOMElement;
+    private touchArea!: DOMElement;
     // False for every subclass that overrides mousedrag as a no-op (it's
     // driven entirely by its parents' geometry, e.g. an intersection or
-    // midpoint): such a point must not claim pointer hit-testing, or it
+    // midpoint): without a press program it must not claim hit-testing, or it
     // permanently shadows whatever's underneath once another point is
     // magnetized onto its exact position (see createSVG).
     moveable = true;
@@ -376,6 +377,10 @@ export class point_object extends construction_object {
     // *************************************************
 
     render(): void {
+        this.touchArea.stl(
+            "pointer-events",
+            (this.moveable || this.clickable) && !this.locked ? "all" : "none",
+        );
         const drawn =
             this.defined &&
             this.projectionDefined &&
@@ -497,6 +502,8 @@ export class point_object extends construction_object {
         this.traceOpen = false;
     }
 
+    static override pressedOn = "drag" as const;
+
     static createSVG(_this: construction_object): DOMElement {
         const t = _this as point_object;
         const p = t.prefs.point.shape;
@@ -540,16 +547,13 @@ export class point_object extends construction_object {
             t.C.traceLayer.add(t.tracePath);
         }
 
-        dom.add(
-            t.svg
-                .shape("circle")
-                .att("r", t.prefs[t.type].touchsize)
-                .att("cx", 0)
-                .att("cy", 0)
-                .stl(
-                    `fill:transparent;stroke:none;pointer-events:${t.moveable && !t.locked ? "all" : "none"};cursor:pointer`,
-                ),
-        );
+        t.touchArea = t.svg
+            .shape("circle")
+            .att("r", t.prefs[t.type].touchsize)
+            .att("cx", 0)
+            .att("cy", 0)
+            .stl("fill:transparent;stroke:none;cursor:pointer");
+        dom.add(t.touchArea);
 
         const fillColor = t.hollow
             ? "none"

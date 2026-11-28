@@ -160,9 +160,8 @@ export class conic_arc_object extends primitive_quadric_object {
         const t = _this as conic_arc_object;
         t.hitArea = t.svg
             .shape("path")
-            .tap(() => t.C.gesture(t, "down"))
             .stl(
-                "fill:none;stroke:transparent;pointer-events:stroke;cursor:pointer;vector-effect:non-scaling-stroke",
+                `fill:transparent;stroke:transparent;pointer-events:${t.sector ? "all" : "stroke"};cursor:pointer;vector-effect:non-scaling-stroke`,
             )
             .stl("stroke-width", t.prefs.quadric.touchsize);
         t.path = t.svg

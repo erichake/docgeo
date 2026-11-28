@@ -881,6 +881,31 @@ describe("Figure settings", () => {
         properties.panel.dispose();
     });
 
+    it("offers a press program for a circular sector", async () => {
+        const { c, properties } = setup();
+        add(c, resolve(c, parseLine("C = (0, 3)", isCommand)));
+        add(c, resolve(c, parseLine("a = CenterSector(A, B, C)", isCommand)));
+        c.flush();
+        properties.select(c.getObj("a")!);
+        const addProgram = [
+            ...properties.panel.dom().querySelectorAll("button"),
+        ].find((button) => button.textContent === message("add_program"));
+        expect(addProgram).toBeDefined();
+        addProgram!.click();
+        await expect
+            .poll(() => {
+                const flyout =
+                    Blockly.getMainWorkspace() as Blockly.WorkspaceSvg;
+                return flyout
+                    .getFlyout()
+                    ?.getWorkspace()
+                    .getAllBlocks(false)
+                    .map(({ type }) => type);
+            })
+            .toEqual(["dg_when_pressed"]);
+        properties.panel.dispose();
+    });
+
     it("starts a constant's program from its value, as DGPad's oncompute", async () => {
         const scene = createConstruction([800, 600]);
         readDgo(scene, {

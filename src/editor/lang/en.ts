@@ -405,6 +405,7 @@ export default {
         "Designate a point or an object, or first a number for the angle",
     designate_ratio_first:
         "Designate a point or an object, or first a number for the ratio",
+    designate_pressed: "Designate an object",
     designate_moveable: "Designate a point that can be dragged",
     family_controls: "Controls",
     checkbox_caption: "Show",

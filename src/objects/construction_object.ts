@@ -399,6 +399,11 @@ export class construction_object {
 
     render(): void {}
 
+    // Where its view is pressed for its program (see event_object.ts):
+    // wherever it is painted, on its own hit areas only, or, a point, by its
+    // own drag.
+    static pressedOn: "painted" | "hits" | "drag" = "painted";
+
     // It has a program run when it is clicked (see event_object.ts).
     get clickable(): boolean {
         return this.children.some(
@@ -447,6 +452,7 @@ export class construction_object {
     // A plane view of a figure in space shows its plane z = 0, as
     // GeoGebra's graphics view (see VUES.md).
     private drawHere(): void {
+        this.dom.toggleClass("docgeo-clickable", this.clickable);
         if (this.C.space)
             this.dom.stl(
                 "visibility",

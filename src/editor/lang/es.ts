@@ -411,6 +411,7 @@ const es: Texts = {
             "Selecciona un punto o un objeto, o antes un número para el ángulo",
         designate_ratio_first:
             "Selecciona un punto o un objeto, o antes un número para la razón",
+        designate_pressed: "Designa un objeto",
         designate_moveable: "Selecciona un punto que se pueda arrastrar",
         family_controls: "Controles",
         checkbox_caption: "Mostrar",

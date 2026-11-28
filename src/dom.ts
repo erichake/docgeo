@@ -251,36 +251,49 @@ export class DOMElement {
         callback: (event: PointerEvent) => void,
         maximumDelay = $.clickDelay,
         maximumDistance = $.clickRadius,
+        options: boolean | DOMOnOptions = true,
     ): this {
         let pointerId: number | null = null;
         let startedAt = 0;
         let startX = 0;
         let startY = 0;
 
-        this.on("pointerdown", (event) => {
-            if (
-                !isPrimaryAction(event) ||
-                (pointerId !== null && pointerId !== event.pointerId)
-            )
-                return;
-            pointerId = event.pointerId;
-            startedAt = performance.now();
-            startX = event.clientX;
-            startY = event.clientY;
-        });
-        this.on("pointerup", (event) => {
-            if (event.pointerId !== pointerId) return;
-            const dx = event.clientX - startX;
-            const dy = event.clientY - startY;
-            const isTap =
-                performance.now() - startedAt <= maximumDelay &&
-                dx * dx + dy * dy <= maximumDistance * maximumDistance;
-            pointerId = null;
-            if (isTap) callback(event);
-        });
-        this.on("pointercancel", (event) => {
-            if (event.pointerId === pointerId) pointerId = null;
-        });
+        this.on(
+            "pointerdown",
+            (event) => {
+                if (
+                    !isPrimaryAction(event) ||
+                    (pointerId !== null && pointerId !== event.pointerId)
+                )
+                    return;
+                pointerId = event.pointerId;
+                startedAt = performance.now();
+                startX = event.clientX;
+                startY = event.clientY;
+            },
+            options,
+        );
+        this.on(
+            "pointerup",
+            (event) => {
+                if (event.pointerId !== pointerId) return;
+                const dx = event.clientX - startX;
+                const dy = event.clientY - startY;
+                const isTap =
+                    performance.now() - startedAt <= maximumDelay &&
+                    dx * dx + dy * dy <= maximumDistance * maximumDistance;
+                pointerId = null;
+                if (isTap) callback(event);
+            },
+            options,
+        );
+        this.on(
+            "pointercancel",
+            (event) => {
+                if (event.pointerId === pointerId) pointerId = null;
+            },
+            options,
+        );
         this.cleanups.add(() => {
             pointerId = null;
         });
