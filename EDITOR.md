@@ -1166,6 +1166,12 @@ Chaque glisser est une étape d'annulation. Les angles deviennent aussi
 désignables par leur marque (`pick`) : un toucher les sélectionne, la
 gomme les cache, le panneau de propriétés les choisit.
 
+La case « Angle orienté » des propriétés d'un angle (`ao` à 1, 2026-11-28)
+le mesure de 0 à 360° dans le sens direct, comme `Angle` de GeoGebra ;
+décochée, il revient entre 0 et 180°. Sans elle, une rotation d'angle
+`k*α`, α = `Angle(A, O, M)`, saute quand M passe le demi-tour (corde de
+M à son image : cardioïde, néphroïde).
+
 ## Gomme
 
 Décidé le 2026-10-11, comme dans DGPad plutôt que par le menu contextuel de

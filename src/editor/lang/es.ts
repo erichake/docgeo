@@ -324,6 +324,7 @@ const es: Texts = {
         angle_settings: "Ángulo",
         arc_radius: "Radio del arco",
         right_angle: "Marca de ángulo recto",
+        oriented_angle: "Ángulo orientado",
         mark_dgpad: "Escuadra abierta",
         mark_none: "Arco",
         mark_square: "Cuadrado",

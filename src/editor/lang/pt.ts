@@ -324,6 +324,7 @@ const pt: Texts = {
         angle_settings: "Ângulo",
         arc_radius: "Raio do arco",
         right_angle: "Marca de ângulo reto",
+        oriented_angle: "Ângulo orientado",
         mark_dgpad: "Esquadro aberto",
         mark_none: "Arco",
         mark_square: "Quadrado",

@@ -326,6 +326,7 @@ const hi: Texts = {
         angle_settings: "कोण",
         arc_radius: "चाप की त्रिज्या",
         right_angle: "समकोण का चिह्न",
+        oriented_angle: "दिष्ट कोण",
         mark_dgpad: "खुला गुनिया",
         mark_none: "चाप",
         mark_square: "वर्ग",

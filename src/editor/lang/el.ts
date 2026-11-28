@@ -332,6 +332,7 @@ const el: Texts = {
         angle_settings: "Γωνία",
         arc_radius: "Ακτίνα τόξου",
         right_angle: "Σήμανση ορθής γωνίας",
+        oriented_angle: "Προσανατολισμένη γωνία",
         mark_dgpad: "Ανοιχτός γνώμονας",
         mark_none: "Τόξο",
         mark_square: "Τετράγωνο",

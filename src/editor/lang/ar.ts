@@ -317,6 +317,7 @@ const ar: Texts = {
         angle_settings: "الزاوية",
         arc_radius: "نصف قطر القوس",
         right_angle: "علامة الزاوية القائمة",
+        oriented_angle: "زاوية موجّهة",
         mark_dgpad: "كوس مفتوح",
         mark_none: "قوس",
         mark_square: "مربع",

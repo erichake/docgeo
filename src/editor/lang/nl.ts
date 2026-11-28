@@ -327,6 +327,7 @@ const nl: Texts = {
         angle_settings: "Hoek",
         arc_radius: "Straal van de boog",
         right_angle: "Markering van de rechte hoek",
+        oriented_angle: "Georiënteerde hoek",
         mark_dgpad: "Open winkelhaak",
         mark_none: "Boog",
         mark_square: "Vierkant",

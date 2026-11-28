@@ -19,6 +19,7 @@ import { pick } from "../../src/editor/pick";
 import { propertiesPanel } from "../../src/editor/properties";
 import { parseLine } from "../../src/editor/text";
 import { isCommand } from "../../src/editor/catalog";
+import type { angle_object } from "../../src/objects/angle_object";
 import type { expression_object } from "../../src/objects/expression_object";
 import type { list_object } from "../../src/objects/list_object";
 import type { point_object } from "../../src/objects/point_object";
@@ -298,6 +299,28 @@ describe("Object properties", () => {
         const restored = createConstruction([800, 600]);
         readDgo(restored, await describeDgo(c));
         expect((restored.getObj("p") as polygon_object).fixed).toBe(true);
+        properties.panel.dispose();
+    });
+
+    it("orients an angle, which then goes past 180°, recomputes what reads it and saves it", async () => {
+        const { c, properties, field, change } = setup();
+        ["O = (1, 0)", "a = Angle(A, O, B)", "e = 2*a"].forEach((line) =>
+            add(c, resolve(c, parseLine(line, isCommand))),
+        );
+        c.flush();
+        const angle = c.getObj("a") as angle_object;
+        const double = c.getObj("e") as expression_object;
+        expect(angle.value).toBeLessThan(Math.PI);
+        properties.select(angle);
+        expect(field("oriented_angle").checked).toBe(false);
+        change("oriented_angle", true);
+        expect(angle.value).toBeGreaterThan(Math.PI);
+        expect(double.value).toBeCloseTo((360 * angle.value) / Math.PI);
+        const restored = createConstruction([800, 600]);
+        readDgo(restored, await describeDgo(c));
+        expect((restored.getObj("a") as angle_object).orientation).toBe(1);
+        change("oriented_angle", false);
+        expect(angle.value).toBeLessThan(Math.PI);
         properties.panel.dispose();
     });
 

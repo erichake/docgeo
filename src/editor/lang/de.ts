@@ -330,6 +330,7 @@ const de: Texts = {
         angle_settings: "Winkel",
         arc_radius: "Radius des Bogens",
         right_angle: "Markierung des rechten Winkels",
+        oriented_angle: "Orientierter Winkel",
         mark_dgpad: "Offenes Geodreieck",
         mark_none: "Bogen",
         mark_square: "Quadrat",

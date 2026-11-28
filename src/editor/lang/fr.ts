@@ -323,6 +323,7 @@ const fr: Texts = {
         angle_settings: "Angle",
         arc_radius: "Rayon de l’arc",
         right_angle: "Marque d’angle droit",
+        oriented_angle: "Angle orienté",
         mark_dgpad: "Équerre ouverte",
         mark_none: "Arc",
         mark_square: "Carré",

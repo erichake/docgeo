@@ -319,6 +319,7 @@ export default {
     angle_settings: "Angle",
     arc_radius: "Arc radius",
     right_angle: "Right angle mark",
+    oriented_angle: "Oriented angle",
     mark_dgpad: "Open square",
     mark_none: "Arc",
     mark_square: "Square",

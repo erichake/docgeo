@@ -1099,6 +1099,16 @@ export function propertiesPanel(options: {
                         value as (typeof RIGHT_ANGLE_MARKS)[number];
                 },
             );
+            check(
+                angle,
+                "oriented_angle",
+                angles.filter((object) => object instanceof angle_object),
+                (object) => object.orientation === 1,
+                (object, value) => {
+                    object.orientation = value ? 1 : 0;
+                    object.C.invalidateGeometry(object);
+                },
+            );
         }
         const loci = objects.filter((object) => object instanceof locus_object);
         if (common(loci))

@@ -312,6 +312,7 @@ const zh_TW: Texts = {
         angle_settings: "角",
         arc_radius: "弧的半徑",
         right_angle: "直角標記",
+        oriented_angle: "有向角",
         mark_dgpad: "開口直角",
         mark_none: "弧",
         mark_square: "正方形",
