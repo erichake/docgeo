@@ -131,6 +131,78 @@ const press = (page: Document, key: string) =>
 const pick = (at: number[]) => [400 + at[0] * 40, 300 - at[1] * 40];
 
 describe("The controls of the palette", () => {
+    it.each([false, true])(
+        "refreshes and records each click program with properties open: %s",
+        async (properties) => {
+            const { page, svg, closePanel } = await editor({
+                ...FIGURE,
+                o: [
+                    ["Pt", "A", [-3, 2]],
+                    ["Pt", "B", [3, 2]],
+                    ["Pt", "C", [0, -2]],
+                    ["Poly", "p", [0, 1, 2]],
+                    ["Ex", "n", { t: "", v: 5, xy: [20, 20] }],
+                    [
+                        "Evt",
+                        "clicked",
+                        {
+                            on: 3,
+                            e: "down",
+                            s: ["n.setExpression(n + 1);", { n: 4 }],
+                        },
+                    ],
+                ],
+            });
+            $(page.defaultView!.frameElement!).stl("width", "1800px");
+            closePanel();
+            if (properties)
+                page.querySelector<HTMLElement>(
+                    '.dge-bar [aria-controls="dge-properties"]',
+                )!.click();
+            const row = () =>
+                [...page.querySelectorAll<HTMLInputElement>(".dge-row")].find(
+                    ({ value }) => value.startsWith("n = "),
+                )!.value;
+            const click = async () => {
+                await expect
+                    .poll(
+                        () =>
+                            page
+                                .getAnimations()
+                                .filter(
+                                    ({ effect }) =>
+                                        effect!.getTiming().iterations !==
+                                        Infinity,
+                                ).length,
+                    )
+                    .toBe(0);
+                const area = [...svg.querySelectorAll<SVGPathElement>("path")]
+                    .filter(({ style }) => style.pointerEvents === "fill")
+                    .at(-1)!;
+                const { left, top, width, height } =
+                    area.getBoundingClientRect();
+                const at: [number, number] = [
+                    left + width / 2,
+                    top + height / 2,
+                ];
+                await commands.drag("iframe", at, at, false);
+            };
+            expect(row()).toBe("n = 5");
+            await click();
+            await expect.poll(row).toBe("n = 6");
+            await click();
+            await expect.poll(row).toBe("n = 7");
+            page.querySelector<HTMLElement>(
+                '.dge-bar [aria-label="Undo"]',
+            )!.click();
+            await expect.poll(row).toBe("n = 6");
+            page.querySelector<HTMLElement>(
+                '.dge-bar [aria-label="Redo"]',
+            )!.click();
+            await expect.poll(row).toBe("n = 7");
+        },
+    );
+
     it("come after the solids, and put each control where it is clicked", async () => {
         const { page, tap, tool, entry } = await editor();
         const zones = [...page.querySelectorAll(".dge-palette-title")].map(

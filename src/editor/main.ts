@@ -7117,9 +7117,16 @@ $("body").on(
             !applying &&
             !stepping &&
             (tap ? event.metaKey || event.ctrlKey || event.shiftKey : still);
-        // Once the point has its pointerup too (this listener captures):
-        // the programs it runs when let go are then in the step and rows.
-        if (!tap)
+        // Once the object has its pointerup too (this listener captures):
+        // its click or release program is then in the step and rows.
+        if (
+            !tap ||
+            propertyObject(event)?.children.some(
+                (child) =>
+                    child instanceof event_object &&
+                    (child.gesture === "down" || child.gesture === "up"),
+            )
+        )
             window.setTimeout(() => {
                 scene().flush();
                 void record().then(() => updateRows());
