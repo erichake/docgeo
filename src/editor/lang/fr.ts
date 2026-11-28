@@ -423,6 +423,10 @@ const fr: Texts = {
         visible_if: "Visible si",
         visible_if_hint: "un nom ou une formule",
         condition_reads: "La condition ne peut pas dépendre de %",
+        dynamic_color: "Couleur dynamique",
+        dynamic_color_hint:
+            "une couleur, [r, v, b] entre 0 et 1 ou une formule",
+        dynamic_color_reads: "La couleur ne peut pas dépendre de %",
         input_width: "Largeur",
         image_unreadable: "Ce fichier n'est pas une image lisible",
         designate_button: "Désignez l'endroit du bouton",

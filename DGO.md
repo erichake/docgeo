@@ -788,6 +788,9 @@ pour une seule valeur (2026-11-17).
    texte `"t"` de l'un et de l'autre, s'il n'est pas vide, est un label placé
    avant eux, comme celui, placé après, d'une case à cocher : `"xy"` est alors
    le coin supérieur gauche de ce label.
+   Depuis le 2026-11-28, `"fv": [noms…]`, avec `"s"`, liste les variables
+   d'une `Seq` que lit la formule, couleur dynamique (`rgb`) de cette suite
+   (voir « Styles `st` ») : seule, elle ne les connaît pas.
 7. Nature `point`, `segment`, `line`, `label`, `polygon` (région remplie
    bordée par les points, pris dans l'ordre), `polygons` (chaque suite de
    points définis borne une région, un point indéfini les séparant) ou
@@ -985,7 +988,9 @@ alignement]]` police, `[30, url, l, h, zoom, opacité, u]` image (largeur
     `on` peut aussi être une forme (polygone, droite, segment, cercle, arc,
     conique, courbe, lieu, image) avec `"down"`, de même (script de clic
     d'une forme de GeoGebra) ; une image n'en reçoit le clic que si elle a
-    un tel programme. Plusieurs programmes
+    un tel programme. Depuis le 2026-11-28, le script `"down"` d'une
+    `Seq` lit ses variables, qui valent celles de l'élément appuyé (toutes
+    celles de suites imbriquées ; `i` y reste le nombre imaginaire). Plusieurs programmes
     d'un même geste s'exécutent chacun, dans l'ordre de la figure. Le script
     fixe aussi la place des points libres (`SET_EXP`). Avec `"e": "init"`,
     programme « oninit » de DGPad d'une expression ou d'un bouton `on`
@@ -1429,6 +1434,10 @@ remplissage) que calcule l'expression, liste `[r, g, b]` : chaque canal est
 ramené dans [0, 1] par une onde triangulaire de période 2 (1,2 donne 0,8 ;
 −0,3 donne 0,3), puis multiplié par 255 et tronqué. Le bouton d'un curseur
 de la couleur de son objet la suit. Sans `rgb`, la couleur est celle de `c`.
+Depuis le 2026-11-28, l'expression peut aussi valoir le texte d'une couleur
+CSS (`"orange"`, `"#ff8800"`), et celle d'une `Seq` peut lire ses variables
+(`"fv"` de l'`Ex`) : chaque élément prend alors la couleur qu'elle donne
+pour leurs valeurs, trait et remplissage.
 
 | Clé  | Objets                   | Contenu                                                                                    | Défaut                            |
 | ---- | ------------------------ | ------------------------------------------------------------------------------------------ | --------------------------------- |

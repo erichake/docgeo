@@ -65,6 +65,7 @@ function setup(macros: object = {}) {
         line: () => null,
         enter: async () => {},
         condition: () => {},
+        dynamicColor: () => {},
         bind: () => {},
         create: async () => {},
         shown: () => {},
@@ -567,6 +568,7 @@ describe("Object properties", () => {
                     : lineOf(object, index, figureObjects(studio.scene));
             },
             condition: () => {},
+            dynamicColor: () => {},
             enter: async (object, line) => {
                 const spec = resolve(
                     studio.scene,
@@ -936,6 +938,7 @@ describe("Figure settings", () => {
             },
             line: () => null,
             condition: () => {},
+            dynamicColor: () => {},
             enter: async () => {},
             bind: () => {},
             create: async () => {},

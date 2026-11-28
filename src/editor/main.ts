@@ -105,6 +105,7 @@ import {
     builtTag,
     buttonOverload,
     setConditions,
+    setDynamicColors,
     showOnly,
     showWhile,
     regularOn,
@@ -1085,6 +1086,10 @@ const properties = propertiesPanel({
     },
     condition: (objects, source) => {
         setConditions(scene(), objects, source);
+        changed();
+    },
+    dynamicColor: (objects, source) => {
+        setDynamicColors(scene(), objects, source);
         changed();
     },
     bind: (editor, head, apply) => {

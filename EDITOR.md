@@ -625,6 +625,15 @@ la GeoGebra, l'outil choisi avant les objets.
   qui en est construit : rien ne pourrait plus le montrer. Supprimer une
   condition ne supprime pas ce qu'elle montrait, qui reste affiché
   (`removeObject`).
+- **« Couleur dynamique »** (propriétés, section « Apparence », 2026-11-28) :
+  de même, une couleur (`"orange"`), `[r, v, b]` entre 0 et 1, ou une formule
+  qui en donne une (couleur dynamique de GeoGebra, style `rgb`). Celle d'une
+  suite peut lire ses variables : chaque élément a la sienne
+  (`L[k] == 1 ? "orange" : "white"`). Le programme « Quand l'objet est
+  appuyé » d'une suite lit aussi ses variables, qui valent celles de
+  l'élément appuyé ; ses blocs les proposent parmi les objets. Avec
+  `Somme(L)` d'une liste (calculée sans Giac), on compte les éléments
+  choisis.
 - **Déplacer un contrôle** : le clic gauche le manipule. Le bouton droit le
   déplace, sans le manipuler. Au doigt, ses propriétés ouvertes, un appui le
   déplace (`moveWidget`) : préféré à l'appui long d'abord envisagé, que Safari

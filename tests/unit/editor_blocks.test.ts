@@ -353,6 +353,13 @@ a.setExpression(a + 1);`),
 a.setExpression(a + 1);`);
     });
 
+    it("toggles the item of a list that a Sequence's pressed element reads", () => {
+        const written = roundTrip(`var t = L;
+t[k] = 1 - t[k];
+L.setExpression(t);`);
+        expect(blocksProgram(programBlocks(written, true)!)).toBe(written);
+    });
+
     it("types in an expression what has no other block, as DGPad", () => {
         expect(
             roundTrip(`blockly_var_t = 2;

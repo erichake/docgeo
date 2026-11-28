@@ -112,6 +112,12 @@ export class sequence_object extends repeating_list_object {
         // Every loop's turns, which an empty inner loop doesn't add to the
         // items.
         let turns = 0;
+        const apart = this.drawnApart;
+        this.bindings = [];
+        const bind = () => {
+            while (apart && this.bindings.length < items.length)
+                this.bindings.push(new Map(bound));
+        };
         const run = (depth: number): ScriptValue[] => {
             const { variable, from, to, step } = this.loops[depth];
             const [a, b, s] = [real(from), real(to), step ? real(step) : 1];
@@ -131,6 +137,7 @@ export class sequence_object extends repeating_list_object {
                 }
                 if (this.item) {
                     const added = this.repeat(items, natures);
+                    bind();
                     if (this.item instanceof list_object) {
                         turns += this.item.elements.length - 1;
                         values.push(...added.map(([value]) => value ?? NaN));
@@ -143,6 +150,7 @@ export class sequence_object extends repeating_list_object {
                 if (this.nature === "polygons")
                     items.push(...item.map((vertex) => [vertex]), [null]);
                 else items.push(item);
+                bind();
                 values.push(item[0] ?? NaN);
             }
             return values;
@@ -153,6 +161,10 @@ export class sequence_object extends repeating_list_object {
 
     scriptValue(): ScriptValue | null {
         return this.nature === "point" ? this.values : null;
+    }
+
+    get variables(): string[] {
+        return this.loops.map(({ variable }) => variable);
     }
 }
 

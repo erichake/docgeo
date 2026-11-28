@@ -243,6 +243,44 @@
                 center; polygons have curved sides.
             </p>
 
+            <h2 id="cliquer-une-suite">Clicking a sequence</h2>
+            <p>
+                In a sequence’s
+                <strong>When the object is pressed</strong> program, its
+                variable is that of the element clicked (for nested sequences,
+                each of their variables; <code>i</code> stays the imaginary
+                number there). A
+                <a href="proprietes.html#couleur-dynamique">dynamic color</a>
+                that also reads the variable gives each element its own.
+            </p>
+            <p>
+                To color the parts of a disk with center O through I with a
+                click, and count them:
+            </p>
+            <ul>
+                <li>
+                    <code>L = [0, 0, 0, 0, 0, 0, 0, 0]</code>: 1 for each part
+                    chosen;
+                </li>
+                <li>
+                    <code
+                        >d = Sequence(CenterSector(O, Rotation(O, I, k*45°),
+                        Rotation(O, I, (k+1)*45°)), k, 0, 7)</code
+                    >: the 8 parts;
+                </li>
+                <li>
+                    <strong>When the object is pressed</strong> program of d:
+                    <code>var t = L; t[k] = 1 - t[k]; L.setExpression(t);</code
+                    >;
+                </li>
+                <li>
+                    dynamic color of d:
+                    <code>L[k] == 1 ? "#2563EB" : "transparent"</code>, with a
+                    nonzero fill opacity;
+                </li>
+                <li><code>n = Sum(L)</code>: the number of parts colored.</li>
+            </ul>
+
             <h2 id="les-programmes">Programs</h2>
             <p>
                 An expression can be a program: statements separated by

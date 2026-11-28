@@ -252,6 +252,44 @@
                 poligoni hanno lati curvi.
             </p>
 
+            <h2 id="cliquer-une-suite">Cliccare su una successione</h2>
+            <p>
+                Nel programma <strong>Quando l'oggetto viene premuto</strong> di
+                una successione, la sua variabile vale quella dell’elemento
+                cliccato (per successioni annidate, ciascuna delle loro
+                variabili; <code>i</code> vi resta il numero immaginario). Un
+                <a href="proprietes.html#couleur-dynamique">colore dinamico</a>
+                che legge anch’esso la variabile dà a ogni elemento il proprio.
+            </p>
+            <p>
+                Per colorare con un clic le parti di un disco di centro O
+                passante per I, e contarle:
+            </p>
+            <ul>
+                <li>
+                    <code>L = [0, 0, 0, 0, 0, 0, 0, 0]</code>: 1 per ogni parte
+                    scelta;
+                </li>
+                <li>
+                    <code
+                        >d = Successione(SettoreCentro(O, Rotazione(O, I,
+                        k*45°), Rotazione(O, I, (k+1)*45°)), k, 0, 7)</code
+                    >: le 8 parti;
+                </li>
+                <li>
+                    programma <strong>Quando l'oggetto viene premuto</strong> di
+                    d:
+                    <code>var t = L; t[k] = 1 - t[k]; L.setExpression(t);</code
+                    >;
+                </li>
+                <li>
+                    colore dinamico di d:
+                    <code>L[k] == 1 ? "#2563EB" : "transparent"</code>, con
+                    un’opacità del riempimento non nulla;
+                </li>
+                <li><code>n = Somma(L)</code>: il numero di parti colorate.</li>
+            </ul>
+
             <h2 id="les-programmes">Programmi</h2>
             <p>
                 Un’espressione può essere un programma: istruzioni separate da

@@ -431,6 +431,10 @@ const de: Texts = {
         visible_if: "Sichtbar wenn",
         visible_if_hint: "ein Name oder eine Formel",
         condition_reads: "Die Bedingung darf nicht von % abhängen",
+        dynamic_color: "Dynamische Farbe",
+        dynamic_color_hint:
+            "eine Farbe, [r, g, b] zwischen 0 und 1 oder eine Formel",
+        dynamic_color_reads: "Die Farbe darf nicht von % abhängen",
         input_width: "Breite",
         image_unreadable: "Diese Datei ist kein lesbares Bild",
         designate_button: "Wählen Sie die Stelle der Schaltfläche",

@@ -244,6 +244,49 @@
                 ont des côtés courbes.
             </p>
 
+            <h2 id="cliquer-une-suite">Cliquer sur une suite</h2>
+            <p>
+                Dans le programme
+                <strong>Quand l’objet est appuyé</strong> d’une suite, sa
+                variable vaut celle de l’élément cliqué (pour des suites
+                imbriquées, chacune de leurs variables ; <code>i</code> y reste
+                le nombre imaginaire). Une
+                <a href="proprietes.html#couleur-dynamique"
+                    >couleur dynamique</a
+                >
+                qui lit aussi la variable donne à chaque élément la sienne.
+            </p>
+            <p>
+                Pour colorier d’un clic les parts d’un disque de centre O
+                passant par I, et les compter :
+            </p>
+            <ul>
+                <li>
+                    <code>L = [0, 0, 0, 0, 0, 0, 0, 0]</code> : 1 pour chaque
+                    part choisie ;
+                </li>
+                <li>
+                    <code
+                        >d = Séquence(SecteurCentre(O, Rotation(O, I, k*45°),
+                        Rotation(O, I, (k+1)*45°)), k, 0, 7)</code
+                    >
+                    : les 8 parts ;
+                </li>
+                <li>
+                    programme <strong>Quand l’objet est appuyé</strong> de d :
+                    <code>var t = L; t[k] = 1 - t[k]; L.setExpression(t);</code>
+                    ;
+                </li>
+                <li>
+                    couleur dynamique de d :
+                    <code>L[k] == 1 ? "#2563EB" : "transparent"</code>, avec une
+                    opacité du remplissage non nulle ;
+                </li>
+                <li>
+                    <code>n = Somme(L)</code> : le nombre de parts coloriées.
+                </li>
+            </ul>
+
             <h2 id="les-programmes">Programmes</h2>
             <p>
                 Une expression peut être un programme : instructions séparées

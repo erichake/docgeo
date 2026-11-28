@@ -113,6 +113,18 @@ export function dgoFormula(
         : source;
 }
 
+// A dynamic color: a color's text, or its red, green and blue, each brought
+// into [0, 1] by a triangle wave, as GeoGebra's.
+export const cssColor = (value: ScriptValue | null): string | null =>
+    typeof value === "string"
+        ? value
+        : Array.isArray(value)
+          ? `rgb(${value.map((channel) => {
+                const t = Math.abs(channel as number) % 2;
+                return Math.floor((t > 1 ? 2 - t : t) * 255);
+            })})`
+          : null;
+
 // Dashes each followed by a gap, in pixels; as many as needed for a period.
 export const isDash = (dash: number[]): boolean =>
     dash.length % 2 === 0 &&
@@ -195,8 +207,8 @@ export class construction_object {
     // GeoGebra's condition to show the object: it is shown only while this
     // expression is a nonzero number.
     condition: expression_object | null;
-    // GeoGebra's dynamic color: an expression listing its red, green and
-    // blue, each brought into [0, 1] by a triangle wave.
+    // GeoGebra's dynamic color (see cssColor), which, of a Sequence, may
+    // read its variables, giving each element its own.
     dynamicColor: expression_object | null = null;
     // The embedding page forbids the user to manipulate it (see EMBED.md,
     // lock), which only its view reflects.
@@ -345,15 +357,12 @@ export class construction_object {
 
     computeGeometry(): void {}
 
-    // Takes its dynamic color, before it is drawn.
+    // Takes its dynamic color, before it is drawn: a Sequence's elements
+    // take their own as they are drawn (see list_object.ts).
     paint(): void {
-        const value = this.dynamicColor!.value;
-        if (!Array.isArray(value)) return;
-        const color = `rgb(${value.map((channel) => {
-            const t = Math.abs(channel as number) % 2;
-            return Math.floor((t > 1 ? 2 - t : t) * 255);
-        })})`;
-        if (color === this.stroke_color) return;
+        if (this.dynamicColor!.program?.free) return;
+        const color = cssColor(this.dynamicColor!.value);
+        if (!color || color === this.stroke_color) return;
         this.fill_color = this.stroke_color = color;
         if (this.hasView) this.recolor();
     }
@@ -403,6 +412,9 @@ export class construction_object {
     // wherever it is painted, on its own hit areas only, or, a point, by its
     // own drag.
     static pressedOn: "painted" | "hits" | "drag" = "painted";
+
+    // Pressed there, before its program runs.
+    pressedAt(_target: EventTarget | null): void {}
 
     // It has a program run when it is clicked (see event_object.ts).
     get clickable(): boolean {

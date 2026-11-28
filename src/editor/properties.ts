@@ -21,6 +21,7 @@ import { point_object } from "../objects/point_object";
 import { point_on_object } from "../objects/point_on_object";
 import { polygon_object } from "../objects/polygon_object";
 import { segment_object } from "../objects/segment_object";
+import { sequence_object } from "../objects/sequence_object";
 import { text_object } from "../objects/text_object";
 import { blocksView, isTurtle, releaseBlocks } from "./blocks/view";
 import { accepts } from "./catalog";
@@ -33,6 +34,7 @@ import {
     hasName,
     ownPrograms,
     conditionText,
+    dynamicColorText,
     expressionSource,
     programHat,
     programOwner,
@@ -138,6 +140,8 @@ export function propertiesPanel(options: {
     // What decides whether the objects show, throwing a TextError where it's
     // wrong.
     condition: (objects: construction_object[], source: string) => void;
+    // Their dynamic color, throwing a TextError where it's wrong.
+    dynamicColor: (objects: construction_object[], source: string) => void;
     // A definition typed as a line, the line being `head` and its text:
     // completed, and given the names of the objects designated.
     bind: (editor: DOMElement, head: string, apply: () => void) => void;
@@ -402,6 +406,41 @@ export function propertiesPanel(options: {
                 ),
         );
         field.att("aria-label", message(key));
+    }
+
+    // A formula's field, its hint keyed `${key}_hint`.
+    function formula(
+        section: DOMElement,
+        key: MessageKey,
+        targets: construction_object[],
+        read: (object: construction_object) => string,
+        set: (objects: construction_object[], source: string) => void,
+    ): void {
+        const input = $.create("input").att("type", "text").att("dir", "ltr");
+        const field = input.dom() as HTMLInputElement;
+        field.value = first(input, targets, read);
+        field.placeholder = message(`${key}_hint` as MessageKey);
+        row(section, key, input);
+        const error = $.create("p").cls("dge-program-error");
+        section.add(error);
+        input.on(
+            "change",
+            () => {
+                input.removeClass("dge-mixed");
+                try {
+                    set(targets, field.value);
+                    input.removeClass("dge-error");
+                    error.text("");
+                } catch (failure) {
+                    if (!(failure instanceof TextError)) throw failure;
+                    input.addClass("dge-error");
+                    error.text(
+                        message(failure.key as MessageKey, failure.detail),
+                    );
+                }
+            },
+            false,
+        );
     }
 
     function section(key: MessageKey): DOMElement {
@@ -690,6 +729,13 @@ export function propertiesPanel(options: {
                 showFill?.();
             },
         );
+        formula(
+            lines,
+            "dynamic_color",
+            objects,
+            dynamicColorText,
+            options.dynamicColor,
+        );
         const points = objects.filter(
             (object) => object instanceof point_object,
         );
@@ -841,32 +887,12 @@ export function propertiesPanel(options: {
                 object.hidden = value ? 0 : 1;
             },
         );
-        const condition = $.create("input")
-            .att("type", "text")
-            .att("dir", "ltr");
-        const conditionField = condition.dom() as HTMLInputElement;
-        conditionField.value = first(condition, objects, conditionText);
-        conditionField.placeholder = message("visible_if_hint");
-        row(display, "visible_if", condition);
-        const conditionError = $.create("p").cls("dge-program-error");
-        display.add(conditionError);
-        condition.on(
-            "change",
-            () => {
-                condition.removeClass("dge-mixed");
-                try {
-                    options.condition(objects, conditionField.value);
-                    condition.removeClass("dge-error");
-                    conditionError.text("");
-                } catch (failure) {
-                    if (!(failure instanceof TextError)) throw failure;
-                    condition.addClass("dge-error");
-                    conditionError.text(
-                        message(failure.key as MessageKey, failure.detail),
-                    );
-                }
-            },
-            false,
+        formula(
+            display,
+            "visible_if",
+            objects,
+            conditionText,
+            options.condition,
         );
         check(
             display,
@@ -1430,7 +1456,7 @@ export function propertiesPanel(options: {
                 programs: [],
                 key: "",
                 degrees: c.degrees,
-                figure: blocksFigure(c),
+                figure: blocksFigure(c, owner),
                 owner: owner.name,
                 starts: starts(owner),
                 apply: () => {},
@@ -1442,8 +1468,15 @@ export function propertiesPanel(options: {
         );
     }
 
-    const blocksFigure = (c: construction) => ({
-        objects: () => figureObjects(c).map(({ name }) => name),
+    // A Sequence's programs also name its variables.
+    const blocksFigure = (
+        c: construction,
+        owner: construction_object | null | undefined,
+    ) => ({
+        objects: () => [
+            ...(owner instanceof sequence_object ? owner.variables : []),
+            ...figureObjects(c).map(({ name }) => name),
+        ],
         turtles: () => figureTurtles(c).map(([name]) => name),
         globals: () => figureGlobals(c).map((object) => object.global!),
     });
@@ -1658,7 +1691,7 @@ export function propertiesPanel(options: {
                           ],
                     key: object?.name ?? "",
                     degrees: c.degrees,
-                    figure: blocksFigure(c),
+                    figure: blocksFigure(c, owner),
                     owner: owner?.name ?? "",
                     starts: owner ? starts(owner) : [],
                     apply: (changes) => void applyAll(changes),

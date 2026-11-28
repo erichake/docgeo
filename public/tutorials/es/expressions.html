@@ -249,6 +249,45 @@
                 tienen lados curvos.
             </p>
 
+            <h2 id="cliquer-une-suite">Hacer clic en una secuencia</h2>
+            <p>
+                En el programa <strong>Al presionar el objeto</strong> de una
+                secuencia, su variable vale la del elemento pulsado (en
+                secuencias anidadas, cada una de sus variables;
+                <code>i</code> sigue siendo allí el número imaginario). Un
+                <a href="proprietes.html#couleur-dynamique">color dinámico</a>
+                que también lee la variable da a cada elemento el suyo.
+            </p>
+            <p>
+                Para colorear con un clic las partes de un disco de centro O que
+                pasa por I, y contarlas:
+            </p>
+            <ul>
+                <li>
+                    <code>L = [0, 0, 0, 0, 0, 0, 0, 0]</code>: 1 por cada parte
+                    elegida;
+                </li>
+                <li>
+                    <code
+                        >d = Secuencia(SectorCentro(O, Rotación(O, I, k*45°),
+                        Rotación(O, I, (k+1)*45°)), k, 0, 7)</code
+                    >: las 8 partes;
+                </li>
+                <li>
+                    programa <strong>Al presionar el objeto</strong> de d:
+                    <code>var t = L; t[k] = 1 - t[k]; L.setExpression(t);</code
+                    >;
+                </li>
+                <li>
+                    color dinámico de d:
+                    <code>L[k] == 1 ? "#2563EB" : "transparent"</code>, con una
+                    opacidad de relleno no nula;
+                </li>
+                <li>
+                    <code>n = Suma(L)</code>: el número de partes coloreadas.
+                </li>
+            </ul>
+
             <h2 id="les-programmes">Programas</h2>
             <p>
                 Una expresión puede ser un programa: instrucciones separadas por

@@ -13,6 +13,7 @@ import {
 } from "../import/dgp_formula";
 import {
     construction_object,
+    cssColor,
     dgoFormula,
     type DgoContext,
 } from "./construction_object";
@@ -85,7 +86,14 @@ export class list_object extends construction_object {
     private runsOf: unknown;
     screenItems: (Vec2 | null)[][] = [];
     private path!: DOMElement;
+    // One path per element, when they are pressed or colored apart.
+    private parts: DOMElement[] = [];
     texts: DOMElement[] = [];
+    // Of a Sequence drawn element by element, its variables' values for
+    // each item, and those of the element last pressed, which its program
+    // reads (see event_object.ts).
+    protected bindings: ReadonlyMap<string, number>[] = [];
+    pressed: ReadonlyMap<string, number> | null = null;
 
     constructor(
         c: construction,
@@ -386,71 +394,120 @@ export class list_object extends construction_object {
             this.renderLabels();
             return;
         }
-        this.path.att("d", this.buildPath());
-    }
-
-    private buildPath(): string {
-        const r = this.size;
         if (this.nature === "polygon") {
             const points = this.screenItems.map(([point]) => point);
-            return points.every(Boolean)
-                ? `M${points.map((point) => point!.join(" ")).join("L")}Z`
-                : "";
+            this.path.att(
+                "d",
+                points.every(Boolean)
+                    ? `M${points.map((point) => point!.join(" ")).join("L")}Z`
+                    : "",
+            );
+            return;
         }
-        if (this.nature === "polygons")
-            return this.screenItems
-                .map(([point]) => point?.join(" ") ?? "Z")
-                .join("L")
-                .split(/L?ZL?/)
-                .filter(Boolean)
-                .map((run) => `M${run}Z`)
-                .join("");
-        return this.screenItems
-            .map((points, rank) => {
-                const nature = this.natureOf(rank);
-                if (nature === "point") {
-                    const p = points[0];
-                    if (!p) return "";
-                    const [x, y] = p;
-                    switch (this.shape) {
-                        case "cross":
-                            return `M${x - r} ${y - r}L${x + r} ${y + r}M${x - r} ${y + r}L${x + r} ${y - r}`;
-                        case "diamond":
-                            return `M${x} ${y - r}L${x + r} ${y}L${x} ${y + r}L${x - r} ${y}Z`;
-                        case "rect":
-                            return `M${x - r} ${y - r}h${2 * r}v${2 * r}h${-2 * r}Z`;
-                    }
-                    return `M${x - r} ${y} a${r},${r} 0 1,0 ${2 * r},0 a${r},${r} 0 1,0 ${-2 * r},0`;
-                }
-                if (nature === "circle") return ellipsePath(points);
-                if (nature === "conic")
-                    return points[0]
-                        ? ellipsePath(points)
-                        : points
-                              .map((point, i) =>
-                                  point
-                                      ? (points[i - 1] ? "L" : "M") +
-                                        point.join(" ")
-                                      : "",
-                              )
-                              .join("");
-                if (nature === "arc") {
-                    const [start, ...curve] = points;
-                    if (!points.length || !points.every(Boolean)) return "";
-                    const center = curve.length % 3 ? curve.pop() : null;
-                    return `M${start!.join(" ")}C${curve.join(" ")}${center ? `L${center.join(" ")}Z` : ""}`;
-                }
-                const [p1, p2] = points;
-                if (!p1 || !p2) return "";
-                if (nature === "segment")
-                    return `M${p1[0]} ${p1[1]} L${p2[0]} ${p2[1]}`;
-                const extended = this.extendLine(p1, p2);
-                if (!extended) return "";
-                const [e1, e2] =
-                    nature === "ray" ? [p1, extended[1]] : extended;
-                return `M${e1[0]} ${e1[1]} L${e2[0]} ${e2[1]}`;
-            })
-            .join(" ");
+        const spans = this.spans();
+        const paths = spans.map((span) => this.elementPath(span));
+        const apart = this.drawnApart;
+        this.path.att("d", apart ? "" : paths.join(" "));
+        const parts = this.parts;
+        while (parts.length > (apart ? paths.length : 0))
+            parts.pop()!.dispose();
+        if (!apart) return;
+        const colors = this.dynamicColor?.program?.free;
+        paths.forEach((d, rank) => {
+            if (!parts[rank]) {
+                parts[rank] = this.pathView().att("data-rank", rank);
+                this.dom.add(parts[rank]);
+            }
+            const part = parts[rank];
+            part.att("d", d);
+            if (colors)
+                part.stl(
+                    this.pathStyle(
+                        cssColor(
+                            this.dynamicColor!.valueWith(
+                                this.bindings[spans[rank][0]],
+                            ),
+                        ),
+                    ),
+                );
+        });
+    }
+
+    // Each element pressed apart, or colored by its variables.
+    get drawnApart(): boolean {
+        return this.clickable || !!this.dynamicColor?.program?.free;
+    }
+
+    // The items of each of its elements, from and before: a polygon's
+    // vertices up to the undefined point that ends them.
+    private spans(): [number, number][] {
+        const spans: [number, number][] = [];
+        let from = 0;
+        this.items.forEach(([first], rank) => {
+            if (this.natureOf(rank) !== "polygons")
+                spans.push([rank, rank + 1]);
+            else if (first !== null) return;
+            else if (rank > from) spans.push([from, rank]);
+            from = rank + 1;
+        });
+        return spans;
+    }
+
+    pressedAt(target: EventTarget | null): void {
+        const rank = (target as Element).getAttribute("data-rank");
+        const span = rank === null ? null : this.spans()[Number(rank)];
+        this.pressed = (span && this.bindings[span[0]]) ?? null;
+    }
+
+    private elementPath([from, to]: [number, number]): string {
+        const r = this.size;
+        if (this.natureOf(from) === "polygons") {
+            const run = this.screenItems
+                .slice(from, to)
+                .flatMap(([point]) => (point ? [point.join(" ")] : []));
+            return run.length ? `M${run.join("L")}Z` : "";
+        }
+        const points = this.screenItems[from];
+        const nature = this.natureOf(from);
+        if (nature === "point") {
+            const p = points[0];
+            if (!p) return "";
+            const [x, y] = p;
+            switch (this.shape) {
+                case "cross":
+                    return `M${x - r} ${y - r}L${x + r} ${y + r}M${x - r} ${y + r}L${x + r} ${y - r}`;
+                case "diamond":
+                    return `M${x} ${y - r}L${x + r} ${y}L${x} ${y + r}L${x - r} ${y}Z`;
+                case "rect":
+                    return `M${x - r} ${y - r}h${2 * r}v${2 * r}h${-2 * r}Z`;
+            }
+            return `M${x - r} ${y} a${r},${r} 0 1,0 ${2 * r},0 a${r},${r} 0 1,0 ${-2 * r},0`;
+        }
+        if (nature === "circle") return ellipsePath(points);
+        if (nature === "conic")
+            return points[0]
+                ? ellipsePath(points)
+                : points
+                      .map((point, i) =>
+                          point
+                              ? (points[i - 1] ? "L" : "M") + point.join(" ")
+                              : "",
+                      )
+                      .join("");
+        if (nature === "arc") {
+            const [start, ...curve] = points;
+            if (!points.length || !points.every(Boolean)) return "";
+            const center = curve.length % 3 ? curve.pop() : null;
+            return `M${start!.join(" ")}C${curve.join(" ")}${center ? `L${center.join(" ")}Z` : ""}`;
+        }
+        const [p1, p2] = points;
+        if (!p1 || !p2) return "";
+        if (nature === "segment")
+            return `M${p1[0]} ${p1[1]} L${p2[0]} ${p2[1]}`;
+        const extended = this.extendLine(p1, p2);
+        if (!extended) return "";
+        const [e1, e2] = nature === "ray" ? [p1, extended[1]] : extended;
+        return `M${e1[0]} ${e1[1]} L${e2[0]} ${e2[1]}`;
     }
 
     // Same "draw far enough past the viewport to read as infinite" overscan
@@ -502,15 +559,25 @@ export class list_object extends construction_object {
             dom.add(...t.texts);
             return dom;
         }
-        t.path = t.svg
+        t.parts = [];
+        t.path = t.pathView();
+        return dom.add(t.path);
+    }
+
+    private pathView(): DOMElement {
+        return this.svg
             .shape("path")
             .stl("pointer-events", "none")
-            .stl(
-                t.nature === "point"
-                    ? `fill:${t.fill_color};stroke:${t.border || t.shape === "cross" ? t.stroke_color : "none"};stroke-width:${(t.shape === "cross" && 2 * t.border) || t.border || 2}`
-                    : `fill:${["segment", "line", "ray"].includes(t.nature) ? "none" : t.fill_color};fill-opacity:${t.opacity ?? 0};stroke:${t.stroke_color};stroke-width:${t.size}`,
-            );
-        return dom.add(t.path);
+            .stl(this.pathStyle());
+    }
+
+    // Its own colors, or an element's.
+    private pathStyle(color?: string | null): string {
+        const fill = color ?? this.fill_color;
+        const stroke = color ?? this.stroke_color;
+        return this.nature === "point"
+            ? `fill:${fill};stroke:${this.border || this.shape === "cross" ? stroke : "none"};stroke-width:${(this.shape === "cross" && 2 * this.border) || this.border || 2}`
+            : `fill:${["segment", "line", "ray"].includes(this.nature) ? "none" : fill};fill-opacity:${this.opacity ?? 0};stroke:${stroke};stroke-width:${this.size}`;
     }
 }
 

@@ -3364,6 +3364,17 @@ function compileCas(node: CasNode, compile: (node: FormulaNode) => Code): Code {
                 ),
             )
             .get(part)!;
+    // GeoGebra's Sum of a list, without Giac.
+    if (node.fn === "Sum" && node.args.length === 1) {
+        const list = code(node.args[0]);
+        return (frame) => {
+            const values = list(frame);
+            return Array.isArray(values) &&
+                values.every((value) => typeof value === "number")
+                ? (values as number[]).reduce((sum, value) => sum + value, 0)
+                : null;
+        };
+    }
     let derived: Code | null | undefined;
     const solving = isSolve(node.fn);
     const proved = node.fn === "Prove";

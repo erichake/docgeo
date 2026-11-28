@@ -789,14 +789,16 @@ export class construction {
         const { pressedOn } = obj.class;
         if (pressedOn !== "drag") {
             const owner = obj.twinOf ?? obj;
-            obj.dom
-                .toggleClass("docgeo-press", pressedOn === "painted")
-                .tap(
-                    () => owner.clickable && this.gesture(owner, "down"),
-                    $.clickDelay,
-                    $.clickRadius,
-                    { capture: true, prevent: false },
-                );
+            obj.dom.toggleClass("docgeo-press", pressedOn === "painted").tap(
+                (event) => {
+                    if (!owner.clickable) return;
+                    owner.pressedAt(event.target);
+                    this.gesture(owner, "down");
+                },
+                $.clickDelay,
+                $.clickRadius,
+                { capture: true, prevent: false },
+            );
         }
         const view = obj.dom.dom();
         const layer = this.layer(obj.level, obj.layer, obj.view).dom();

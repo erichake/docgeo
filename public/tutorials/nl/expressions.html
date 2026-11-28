@@ -247,6 +247,45 @@
                 gebogen zijden.
             </p>
 
+            <h2 id="cliquer-une-suite">Op een rij klikken</h2>
+            <p>
+                In het programma
+                <strong>Wanneer het object wordt ingedrukt</strong> van een rij
+                heeft haar variabele de waarde van het aangeklikte element (bij
+                geneste rijen elk van hun variabelen; <code>i</code> blijft daar
+                het imaginaire getal). Een
+                <a href="proprietes.html#couleur-dynamique">dynamische kleur</a>
+                die ook de variabele leest, geeft elk element zijn eigen kleur.
+            </p>
+            <p>
+                Om met een klik de delen van een schijf met middelpunt O door I
+                te kleuren en te tellen:
+            </p>
+            <ul>
+                <li>
+                    <code>L = [0, 0, 0, 0, 0, 0, 0, 0]</code>: 1 voor elk
+                    gekozen deel;
+                </li>
+                <li>
+                    <code
+                        >d = Rij(SectorMiddelpunt(O, Draaiing(O, I, k*45°),
+                        Draaiing(O, I, (k+1)*45°)), k, 0, 7)</code
+                    >: de 8 delen;
+                </li>
+                <li>
+                    programma
+                    <strong>Wanneer het object wordt ingedrukt</strong> van d:
+                    <code>var t = L; t[k] = 1 - t[k]; L.setExpression(t);</code
+                    >;
+                </li>
+                <li>
+                    dynamische kleur van d:
+                    <code>L[k] == 1 ? "#2563EB" : "transparent"</code>, met een
+                    vuldekking groter dan nul;
+                </li>
+                <li><code>n = Som(L)</code>: het aantal gekleurde delen.</li>
+            </ul>
+
             <h2 id="les-programmes">Programma’s</h2>
             <p>
                 Een uitdrukking kan een programma zijn: instructies gescheiden

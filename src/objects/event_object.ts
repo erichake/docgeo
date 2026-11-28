@@ -19,7 +19,8 @@ export type Trigger = Gesture | "init";
 // program for a gesture: "ondrag" once it is dragged or animated,
 // "onmousedown" and "onmouseup" once pressed and released, the
 // "onmousedown" of a text or a shape once clicked (GeoGebra's click
-// script). Never as the figure opens, but "oninit", of an expression or a
+// script), a Sequence's reading the variables of the element pressed.
+// Never as the figure opens, but "oninit", of an expression or a
 // button, which runs only then (see runInits). Never drawn.
 export class event_object extends construction_object {
     owner: construction_object;
@@ -49,7 +50,9 @@ export class event_object extends construction_object {
             ...program.refs.values(),
             ...program.targets.values(),
         );
-        c.invalidateRender(owner);
+        // A Sequence then draws its elements apart.
+        if (owner.familytype === "list") c.invalidateGeometry(owner);
+        else c.invalidateRender(owner);
     }
 
     dgo(context: DgoContext): [string, unknown] {
@@ -79,7 +82,13 @@ export class event_object extends construction_object {
             )
                 return;
             this.pass = pass;
-            runProgram(this.C, this.program);
+            runProgram(
+                this.C,
+                this.program,
+                false,
+                (this.owner as { pressed?: ReadonlyMap<string, number> })
+                    .pressed,
+            );
             return;
         }
         const { value } = this.owner as expression_object;

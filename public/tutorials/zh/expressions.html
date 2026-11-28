@@ -223,6 +223,39 @@
                 在反演下，每个对象根据是否经过反演中心，变为直的或圆的、线段或弧；多边形的边是曲线。
             </p>
 
+            <h2 id="cliquer-une-suite">点击序列</h2>
+            <p>
+                在序列的<strong>当对象被按下</strong>程序中，它的变量取被点击元素的值（嵌套序列则为它们的每个变量；其中
+                <code>i</code> 仍是虚数单位）。同样读取该变量的<a
+                    href="proprietes.html#couleur-dynamique"
+                    >动态颜色</a
+                >给每个元素自己的颜色。
+            </p>
+            <p>点击给圆心为 O、经过 I 的圆盘的各部分着色并计数：</p>
+            <ul>
+                <li>
+                    <code>L = [0, 0, 0, 0, 0, 0, 0, 0]</code>：每个选中的部分为
+                    1；
+                </li>
+                <li>
+                    <code
+                        >d = 序列(圆心扇形(O, 旋转(O, I, k*45°), 旋转(O, I,
+                        (k+1)*45°)), k, 0, 7)</code
+                    >：8 个部分；
+                </li>
+                <li>
+                    d 的<strong>当对象被按下</strong>程序：<code
+                        >var t = L; t[k] = 1 - t[k]; L.setExpression(t);</code
+                    >；
+                </li>
+                <li>
+                    d 的动态颜色：<code
+                        >L[k] == 1 ? "#2563EB" : "transparent"</code
+                    >，填充不透明度不为零；
+                </li>
+                <li><code>n = 总和(L)</code>：着色部分的个数。</li>
+            </ul>
+
             <h2 id="les-programmes">程序</h2>
             <p>
                 表达式可以是一个程序：语句之间用<code>;</code>分隔，最后一条给出值；程序可以设置其他对象的样式（<code>S1.setHidden(1)</code>）。语言：<a

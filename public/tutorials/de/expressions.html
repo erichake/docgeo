@@ -255,6 +255,47 @@
                 haben gekrümmte Seiten.
             </p>
 
+            <h2 id="cliquer-une-suite">Auf eine Folge klicken</h2>
+            <p>
+                Im Programm <strong>Wenn das Objekt gedrückt wird</strong> einer
+                Folge hat ihre Variable den Wert des angeklickten Elements (bei
+                verschachtelten Folgen jede ihrer Variablen;
+                <code>i</code> bleibt dort die imaginäre Einheit). Eine
+                <a href="proprietes.html#couleur-dynamique">dynamische Farbe</a
+                >, die ebenfalls die Variable liest, gibt jedem Element seine
+                eigene.
+            </p>
+            <p>
+                Um die Teile einer Kreisscheibe mit Mittelpunkt O durch I per
+                Klick zu färben und zu zählen:
+            </p>
+            <ul>
+                <li>
+                    <code>L = [0, 0, 0, 0, 0, 0, 0, 0]</code>: 1 für jeden
+                    gewählten Teil;
+                </li>
+                <li>
+                    <code
+                        >d = Folge(SektorMittelpunkt(O, Drehung(O, I, k*45°),
+                        Drehung(O, I, (k+1)*45°)), k, 0, 7)</code
+                    >: die 8 Teile;
+                </li>
+                <li>
+                    Programm <strong>Wenn das Objekt gedrückt wird</strong> von
+                    d:
+                    <code>var t = L; t[k] = 1 - t[k]; L.setExpression(t);</code
+                    >;
+                </li>
+                <li>
+                    dynamische Farbe von d:
+                    <code>L[k] == 1 ? "#2563EB" : "transparent"</code>, mit
+                    einer Füllungsdeckkraft ungleich null;
+                </li>
+                <li>
+                    <code>n = Summe(L)</code>: die Anzahl der gefärbten Teile.
+                </li>
+            </ul>
+
             <h2 id="les-programmes">Programme</h2>
             <p>
                 Ein Ausdruck kann ein Programm sein: Anweisungen, getrennt durch

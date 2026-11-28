@@ -172,6 +172,8 @@ export interface ExpressionProgram {
     // "d(A,P4)" between two cube vertices) instead of the 2D/complex-number
     // projection a plain 2D point-referencing expression needs.
     vec3: boolean;
+    // The variables it reads of the Sequence it colors (see valueWith).
+    free?: string[];
 }
 
 // A region's or a surface's, which import this module, by their family.
@@ -382,15 +384,18 @@ const RUNS = new WeakMap<ExpressionProgram, number>();
 // Only its styles when `restyled`, at once: values set and what the figure
 // shows besides are already those of a state (see restyle in
 // figure_state.ts).
+// `bound`: the variables of the Sequence's element pressed.
 export function runProgram(
     c: construction,
     expression: ExpressionProgram,
     restyled = false,
+    bound?: ReadonlyMap<string, number> | null,
 ) {
     const { program, refs, targets, vec3 } = expression;
     const view = () => c.formulaView();
     const env: FormulaEnv = {
-        resolveIdentifier: (name) => refs.get(name)?.scriptValue(vec3) ?? null,
+        resolveIdentifier: (name) =>
+            bound?.get(name) ?? refs.get(name)?.scriptValue(vec3) ?? null,
         view,
         callFunction: (name, args, derivatives) =>
             callFunction(refs, name, args, view, derivatives),
@@ -785,6 +790,7 @@ export class expression_object extends construction_object {
                       new Map([...this.program.refs, ...this.program.targets]),
                       context,
                   ),
+                  ...(this.program.free && { fv: this.program.free }),
               }
             : this.formula
               ? {
@@ -874,13 +880,31 @@ export class expression_object extends construction_object {
         if (this.viewDependent) this.evaluateProgram();
     }
 
+    // Its value for these values of the variables of the Sequence it
+    // colors.
+    valueWith(
+        bound: ReadonlyMap<string, number> | undefined,
+    ): ScriptValue | null {
+        const { value, defined } = this;
+        this.bound = bound;
+        this.evaluateProgram();
+        this.bound = undefined;
+        const found = this.value;
+        Object.assign(this, { value, defined });
+        return found;
+    }
+
+    private bound?: ReadonlyMap<string, number>;
+
     private evaluateProgram(): void {
         if (!this.program) return;
         const { program, refs, targets, vec3 } = this.program;
         const view = () => this.C.formulaView();
         this.value = evaluateProgram(program, {
             resolveIdentifier: (name) =>
-                refs.get(name)?.scriptValue(vec3) ?? null,
+                this.bound?.get(name) ??
+                refs.get(name)?.scriptValue(vec3) ??
+                null,
             view,
             coords2D: (name) => {
                 const ref = refs.get(name)!;

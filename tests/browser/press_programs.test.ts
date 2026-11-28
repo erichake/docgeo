@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { describeDgo, readDgo } from "../../src/dgo";
-import { add, resolve } from "../../src/editor/figure";
+import {
+    add,
+    addEvent,
+    redefine,
+    resolve,
+    setDynamicColors,
+} from "../../src/editor/figure";
 import { isCommand } from "../../src/editor/catalog";
 import { parseLine } from "../../src/editor/text";
 import { createEvent } from "../../src/objects/event_object";
@@ -142,4 +148,100 @@ describe("Press programs", () => {
         c.flush();
         expect(getComputedStyle(area).pointerEvents).toBe("none");
     });
+
+    it.each([
+        [
+            "sectors",
+            "d = Sequence(CenterSector(A, Rotation(A, B, k*360/a), Rotation(A, B, (k+1)*360/a)), k, 0, a-1)",
+        ],
+        [
+            "polygons",
+            "d = Sequence(Polygon((k, 0), (k+1, 0), (k+1, 1), (k, 1)), k, 0, a-1)",
+        ],
+    ])(
+        "tells the program of a Sequence of %s which element was pressed, and colors each",
+        async (_, sequence) => {
+            const c = createConstruction([800, 600]);
+            readDgo(c, {
+                dgo: 1,
+                v: { o: [400, 300], u: 40, w: 800, h: 600 },
+                o: [],
+            });
+            [
+                "A = (0, 0)",
+                "B = (3, 0)",
+                "a = 4",
+                "L = [0, 0, 0, 0]",
+                sequence,
+                "num = Sum(L)",
+            ].forEach((line) => add(c, resolve(c, parseLine(line, isCommand))));
+            const studio = { prefs: c.prefs, scene: c };
+            const event = addEvent(c, c.getObj("d")!, "down");
+            await redefine(
+                studio,
+                event,
+                resolve(
+                    c,
+                    {
+                        name: event.name,
+                        definition: {
+                            kind: "formula",
+                            source: "var t = L;\nt[k] = 1 - t[k];\nL.setExpression(t);",
+                        },
+                    },
+                    event,
+                ),
+            );
+            const scene = studio.scene;
+            setDynamicColors(
+                scene,
+                [scene.getObj("d")!],
+                'L[k] == 1 ? "orange" : [1, 1, 1]',
+            );
+            scene.flush();
+            scene.reveal();
+            const color = scene.getObj("d")!.stroke_color;
+            const pressed = async (figure: typeof scene, rank: number) => {
+                const part = figure
+                    .getObj("d")!
+                    .dom.dom()
+                    .querySelector(`[data-rank="${rank}"]`)!;
+                await userEvent.click(part);
+                figure.flush();
+            };
+            const state = (figure: typeof scene) => [
+                (figure.getObj("L") as expression_object).value,
+                (figure.getObj("num") as expression_object).value,
+                [
+                    ...figure
+                        .getObj("d")!
+                        .dom.dom()
+                        .querySelectorAll("[data-rank]"),
+                ].map((part) => getComputedStyle(part).stroke),
+            ];
+            const white = "rgb(255, 255, 255)";
+            const orange = "rgb(255, 165, 0)";
+            await pressed(scene, 2);
+            await expect
+                .poll(() => state(scene))
+                .toEqual([[0, 0, 1, 0], 1, [white, white, orange, white]]);
+            await pressed(scene, 0);
+            await pressed(scene, 2);
+            await expect
+                .poll(() => state(scene))
+                .toEqual([[1, 0, 0, 0], 1, [orange, white, white, white]]);
+            // Its own color kept, whatever its elements'.
+            expect(scene.getObj("d")!.stroke_color).toBe(color);
+            const saved = await describeDgo(scene);
+            scene.dispose();
+            const restored = createConstruction([800, 600]);
+            readDgo(restored, saved);
+            restored.reveal();
+            await pressed(restored, 3);
+            await expect
+                .poll(() => state(restored))
+                .toEqual([[1, 0, 0, 1], 2, [orange, white, white, orange]]);
+            restored.dispose();
+        },
+    );
 });

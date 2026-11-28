@@ -133,6 +133,7 @@ import {
 import {
     createSequence,
     SEQUENCE_VARIABLE,
+    sequence_object,
     sequenceShape,
 } from "./objects/sequence_object";
 import { createMidpoint } from "./objects/midpoint_object";
@@ -2218,13 +2219,17 @@ function listFormula(
 }
 
 // An expression's or a button's script: the objects it reads, and those it
-// styles.
-function scriptProgram(reader: Reader, value: Json): ExpressionProgram {
+// styles. `free`: the variables of a Sequence it may read.
+function scriptProgram(
+    reader: Reader,
+    value: Json,
+    free?: string[],
+): ExpressionProgram {
     const { source, refs } = reader.formula(value, construction_object);
     const program = parseProgram(source);
     const references = programReferences(program);
     const targets = programTargets(program);
-    checkNames(references, refs);
+    checkNames(references, refs, free);
     // An object declared after it, as the List drawing it, isn't styled.
     const named = (names: Set<string>) =>
         new Map(
@@ -2945,6 +2950,7 @@ const BUILDERS: Record<string, Builder> = {
             v: value,
             f,
             s,
+            fv,
             g,
             mu,
             mn = null,
@@ -2987,7 +2993,15 @@ const BUILDERS: Record<string, Builder> = {
             );
             checkNames(names, refs, variables);
             formula = { node: statement.node, source, variables, refs, vec3 };
-        } else if (s !== undefined) program = scriptProgram(reader, s);
+        } else if (s !== undefined) {
+            check(
+                fv === undefined ||
+                    (Array.isArray(fv) &&
+                        fv.every((name) => typeof name === "string")),
+            );
+            program = scriptProgram(reader, s, fv as string[] | undefined);
+            if (fv) program.free = fv as string[];
+        }
         const anchored = parameters.on !== undefined;
         const screen = anchored ? parameters.d : parameters.xy;
         check(isPair(screen));
@@ -3266,9 +3280,7 @@ const BUILDERS: Record<string, Builder> = {
                 e === "up" ||
                 e === "init",
         );
-        return createEvent(
-            reader.c,
-            reader.name,
+        const owner =
             e === "init"
                 ? reader.at(parameters.on, expression_object, button_object)
                 : e === "down"
@@ -3276,8 +3288,16 @@ const BUILDERS: Record<string, Builder> = {
                   : reader.at(
                         parameters.on,
                         e ? point_object : expression_object,
-                    ),
-            scriptProgram(reader, parameters.s),
+                    );
+        return createEvent(
+            reader.c,
+            reader.name,
+            owner,
+            scriptProgram(
+                reader,
+                parameters.s,
+                owner instanceof sequence_object ? owner.variables : [],
+            ),
             e ?? null,
         );
     },

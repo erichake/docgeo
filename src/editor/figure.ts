@@ -89,8 +89,8 @@ import {
 } from "../objects/point_list_object";
 import {
     SEQUENCE_VARIABLE,
+    sequence_object,
     sequenceShape,
-    type sequence_object,
 } from "../objects/sequence_object";
 import type { iteration_list_object } from "../objects/iteration_list_object";
 import { vDot, vScale, vSub, type Vec2, type Vec3 } from "../vec";
@@ -1264,31 +1264,49 @@ export function addImage(
     return c.getObj(name)!;
 }
 
-// What decides whether it shows, as its field in the properties writes it:
-// the name of an expression shown, or the formula of a hidden one.
-export const conditionText = ({ condition }: construction_object): string =>
-    !condition
-        ? ""
-        : condition.hidden === 2
-          ? expressionSource(condition)
-          : formatName(condition.name);
+const sequenceVariables = (object: construction_object): string[] =>
+    object instanceof sequence_object ? object.variables : [];
 
-// Shown only while it is true, or always; the hidden expression that
-// computed its condition goes with it. A condition mustn't be built from
+// What decides whether it shows, or its color, as its field in the
+// properties writes it: the name of an expression shown, or the formula of
+// a hidden one.
+const typedText = (expression: expression_object | null): string =>
+    !expression
+        ? ""
+        : expression.hidden === 2
+          ? expressionSource(expression)
+          : formatName(expression.name);
+export const conditionText = ({ condition }: construction_object): string =>
+    typedText(condition);
+export const dynamicColorText = ({
+    dynamicColor,
+}: construction_object): string => typedText(dynamicColor);
+
+// It reads `next` rather than `old`; the hidden expression that computed
+// `old` goes with it.
+function reads(
+    object: construction_object,
+    old: expression_object | null,
+    next: expression_object | null,
+): void {
+    if (old) {
+        object.parents = object.parents.filter((parent) => parent !== old);
+        old.children = old.children.filter((child) => child !== object);
+    }
+    if (next) object.addParents(next);
+    object.C.invalidateGeometry(object);
+    if (old?.hidden === 2 && !old.children[0]) object.C.removeObject(old);
+}
+
+// Shown only while it is true, or always. A condition mustn't be built from
 // the object: nothing could show it again once it hides.
 export function showWhile(
     object: construction_object,
     condition: expression_object | null,
 ): void {
     const old = object.condition;
-    if (old) {
-        object.parents = object.parents.filter((parent) => parent !== old);
-        old.children = old.children.filter((child) => child !== object);
-    }
     object.condition = condition;
-    if (condition) object.addParents(condition);
-    object.C.invalidateGeometry(object);
-    if (old?.hidden === 2 && !old.children[0]) object.C.removeObject(old);
+    reads(object, old, condition);
 }
 
 // The checkbox shows these objects, and no longer the others it showed.
@@ -1306,37 +1324,71 @@ export function showOnly(
         .forEach((object) => showWhile(object, checkbox));
 }
 
-// The condition typed for these objects: an expression's name, a formula, or
-// nothing.
-export function setConditions(
+// The expression typed for these objects: an expression's name, a formula,
+// which may read `free`, or nothing. Never built from them.
+function typedExpression(
     c: construction,
     objects: construction_object[],
     source: string,
-): void {
+    refusal: string,
+    free: string[] = [],
+): expression_object | null {
     const text = source.trim();
     const named = c.getObj(text.replace(/^"|"$/g, ""));
     const spec =
         !text || named instanceof expression_object
             ? null
-            : { name: nextName(c, "Ex"), ...expression(c, text) };
-    const reads: construction_object[] = spec
+            : {
+                  name: nextName(c, "Ex"),
+                  ...expression(c, text, undefined, free),
+              };
+    const read: construction_object[] = spec
         ? (spec.args as construction_object[])
         : text
           ? [named!]
           : [];
     const refused = objects.find((object) => {
         const built = descendants(object);
-        return reads.some((read) => built.has(read));
+        return read.some((parent) => built.has(parent));
     });
-    if (refused)
-        throw new TextError("condition_reads", formatName(refused.name));
-    let condition: expression_object | null = null;
-    if (spec) {
-        condition = add(c, spec) as expression_object;
-        condition.hidden = 2;
-        condition.updateView();
-    } else if (text) condition = named as expression_object;
+    if (refused) throw new TextError(refusal, formatName(refused.name));
+    if (!spec) return text ? (named as expression_object) : null;
+    const typed = add(c, spec) as expression_object;
+    typed.hidden = 2;
+    typed.updateView();
+    return typed;
+}
+
+export function setConditions(
+    c: construction,
+    objects: construction_object[],
+    source: string,
+): void {
+    const condition = typedExpression(c, objects, source, "condition_reads");
     objects.forEach((object) => showWhile(object, condition));
+}
+
+// Their color, which, of Sequences, may read their variables.
+export function setDynamicColors(
+    c: construction,
+    objects: construction_object[],
+    source: string,
+): void {
+    const free = sequenceVariables(objects[0]).filter((variable) =>
+        objects.every((object) => sequenceVariables(object).includes(variable)),
+    );
+    const color = typedExpression(
+        c,
+        objects,
+        source,
+        "dynamic_color_reads",
+        free,
+    );
+    objects.forEach((object) => {
+        const old = object.dynamicColor;
+        object.dynamicColor = color;
+        reads(object, old, color);
+    });
 }
 
 // Under the expressions the window shows, as DGPad's calculator stacks them.
@@ -1454,10 +1506,12 @@ const shownName = (name: string): string =>
         : name;
 
 // An expression's entry, its nature told by the text (see EDITOR.md).
+// `free`: the variables of the Sequences it colors, which it may read.
 function expression(
     c: construction,
     source: string,
     target?: construction_object,
+    free: string[] = [],
 ): { overload: Overload; args: Arg[] } {
     const own = readable(c);
     let content: ExpressionContent;
@@ -1493,9 +1547,10 @@ function expression(
                     ...programReferences(content.program),
                     ...programTargets(content.program),
                 ];
+    const fv = names.filter((name) => free.includes(name));
     const named = namedObjects(
         own,
-        names,
+        names.filter((name) => !fv.includes(name)),
         content.kind === "v" ? null : content.program,
     );
     return expressionSpec(
@@ -1506,6 +1561,7 @@ function expression(
                 content.kind === "v"
                     ? content.value
                     : formulaParameter(source, named, index),
+            ...(fv.length && { fv }),
         }),
         [...named.values()],
     );
@@ -1537,6 +1593,7 @@ const namedObjects = (
 function programObjects(
     c: construction,
     source: string,
+    free: string[] = [],
 ): Map<string, construction_object> {
     const own = readable(c);
     let program: Program;
@@ -1552,7 +1609,9 @@ function programObjects(
     checkExternals(programNodes(program));
     return namedObjects(
         own,
-        [...programReferences(program), ...programTargets(program)],
+        [...programReferences(program), ...programTargets(program)].filter(
+            (name) => !free.includes(name),
+        ),
         program,
     );
 }
@@ -1584,7 +1643,7 @@ function eventProgram(
     source: string,
     target: event_object,
 ): { overload: Overload; args: Arg[] } {
-    const named = programObjects(c, source);
+    const named = programObjects(c, source, sequenceVariables(target.owner));
     return {
         overload: eventOverload(target.owner, target.gesture, (index) =>
             formulaParameter(source, named, index),
