@@ -583,6 +583,22 @@ const numbered = (params: Param[]): Overload => ({
     },
 });
 
+const besides = (params: Param[]): Overload => ({
+    params: [...params, "number", "point", "point"],
+    tag: "Int",
+    encode: ([a, b, n, i, j], index) => [
+        index(a as construction_object),
+        index(b as construction_object),
+        (n as number) - 1,
+        index(i as construction_object),
+        index(j as construction_object),
+    ],
+    decode: (parameters, at) => {
+        const [a, b, order, i, j] = parameters as number[];
+        return j === undefined ? null : [at(a), at(b), order + 1, at(i), at(j)];
+    },
+});
+
 // An element of a list of objects, whose kind its entry ends with.
 const listElement: Overload = {
     ...withReal("El", ["listed"]),
@@ -1152,10 +1168,17 @@ export const COMMANDS: Command[] = [
                 ],
                 // The order only matters while the point is undefined.
                 decode: (parameters, at) => {
-                    const [a, b, , away] = parameters as number[];
-                    return away === undefined ? null : [at(a), at(b), at(away)];
+                    const [a, b, , away, alsoAway] = parameters as number[];
+                    return away === undefined || alsoAway !== undefined
+                        ? null
+                        : [at(a), at(b), at(away)];
                 },
             },
+            // Of a conic and a circle or a conic, besides two of their
+            // points I and J: n, 1 or 2, I on the left from the first to
+            // the second.
+            besides(["conic", "tangible"]),
+            besides(["tangible", "conic"]),
         ],
     },
     // Of n sides on [AB].

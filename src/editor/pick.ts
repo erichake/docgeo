@@ -485,7 +485,7 @@ export function forgetBranches(): void {
     branchMemo = [];
 }
 
-function branches(
+export function branches(
     c: construction,
     a: construction_object,
     b: construction_object,
@@ -561,6 +561,98 @@ export function pointAtBranch(
             near(object.coords),
     );
 }
+
+// Within the rounding errors of where it is.
+export const close = (point: Vec3, at: Vec3): boolean =>
+    vNorm(vSub(point, at)) <= 1e-9 * (1 + vNorm(at));
+
+// Whether they are a conic and a circle or a conic, which meet up to four
+// times.
+export const conics = (
+    a: construction_object,
+    b: construction_object,
+): boolean =>
+    [a, b].every((object) => accepts(object, "tangible")) &&
+    [a, b].some((object) => object instanceof primitive_quadric_object);
+
+// Whether the point is on the circle or the conic.
+function lies(object: construction_object, point: Vec3): boolean {
+    const tolerance = 1e-9 * (1 + vNorm(point));
+    if (object instanceof primitive_circle_object) {
+        const offset = vSub(point, object.CENTER);
+        return (
+            Math.abs(vNorm(offset) - object.R) <= tolerance &&
+            Math.abs(vDot(offset, object.NORMAL)) <= tolerance
+        );
+    }
+    const conic = object as primitive_quadric_object;
+    const [x, y, z] = conic.toPlane(point);
+    const [a, b, c, d, e, f] = conic.COEFFS!;
+    return (
+        Math.abs(z) <= tolerance &&
+        Math.abs(a * x * x + b * x * y + c * y * y + d * x + e * y + f) <=
+            tolerance * Math.hypot(2 * a * x + b * y + d, b * x + 2 * c * y + e)
+    );
+}
+
+// The points of the figure where two conics, or a conic and a circle, meet,
+// one by place.
+export function pointsOnBoth(
+    c: construction,
+    a: construction_object,
+    b: construction_object,
+): point_object[] {
+    const found: point_object[] = [];
+    figureObjects(c).forEach((object) => {
+        if (
+            object instanceof point_object &&
+            object.defined &&
+            lies(a, object.coords) &&
+            lies(b, object.coords) &&
+            !found.some((point) => close(point.coords, object.coords))
+        )
+            found.push(object);
+    });
+    return found;
+}
+
+// Where they meet, besides i and j, at the number n, 1 or 2.
+export function besidesPoint(
+    c: construction,
+    a: construction_object,
+    b: construction_object,
+    i: point_object,
+    j: point_object,
+    n: number,
+): Vec3 | null {
+    const point = new intersection_object(
+        c,
+        "‧i",
+        a as never,
+        b as never,
+        n - 1,
+        i,
+        j,
+    );
+    point.hidden = 1;
+    c.add(point);
+    const coords = point.defined ? point.coords : null;
+    c.removeObject(point);
+    return coords;
+}
+
+// The number, 1 or 2, of where they meet at `at`, besides i and j.
+export const besidesOrder = (
+    c: construction,
+    a: construction_object,
+    b: construction_object,
+    i: point_object,
+    j: point_object,
+    at: Vec3,
+): number => {
+    const first = besidesPoint(c, a, b, i, j, 1);
+    return first && close(first, at) ? 1 : 2;
+};
 
 // The branch of their intersection nearest to `screen`, if near enough.
 export function nearestBranch(

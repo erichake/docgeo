@@ -339,6 +339,14 @@ M = Midpoint(A, B)</code></pre>
                     objects: their numbers swap where the objects touch.
                 </li>
                 <li>
+                    <code>OtherIntersection(c, d, n, P, Q)</code>: of a conic
+                    and a circle or a conic both through P and Q, one (n = 1 or
+                    2) of their other two common points. The first is the one
+                    from which P is on the left when going to the second: these
+                    numbers only change where these points merge, and do not
+                    depend on earlier moves.
+                </li>
+                <li>
                     <code>Point(c, t)</code>, or <code>Point(p, a, b)</code> on
                     a polygon or a conic: position on the object, written by the
                     gesture. a and b are coordinates in a frame of the object

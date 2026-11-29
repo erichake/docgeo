@@ -2492,7 +2492,9 @@ const BUILDERS: Record<string, Builder> = {
         );
     },
     Int: (parameters, { c, name, at }) => {
-        const [o1, o2, order, away] = list(parameters, 3, 4);
+        const [o1, o2, order, away, alsoAway] = list(parameters, 3, 5);
+        const point = (index: Json) =>
+            index === undefined ? undefined : at(index, point_object);
         check(Number.isInteger(order) && (order as number) >= 0);
         return createOrderedIntersection(
             c,
@@ -2500,7 +2502,8 @@ const BUILDERS: Record<string, Builder> = {
             at(o1, ...INTERSECTABLE),
             at(o2, ...INTERSECTABLE),
             order as number,
-            away === undefined ? undefined : at(away, point_object),
+            point(away),
+            point(alsoAway),
         );
     },
     CyI: (parameters, { c, name, at }) => {

@@ -259,8 +259,14 @@
                                 cercle et d’un cercle porte déjà un point, il
                                 prend l’autre, en
                                 <code>AutreIntersection</code>, qui ne sautera
-                                pas sur ce point quand les objets se
-                                toucheront.</span
+                                pas sur ce point quand les objets se toucheront.
+                                Avec deux coniques, ou une conique et un cercle,
+                                dès que deux de leurs croisements portent un
+                                point, les deux autres sont pris en
+                                <code>AutreIntersection(a, b, n, P, Q)</code>,
+                                numérotés par ces deux points seuls ; s’ils se
+                                coupent en quatre points, les deux premiers
+                                créés jouent ce rôle pour les deux autres.</span
                             ><span><code>Intersection(a, b)</code></span>
                         </div>
                     </li>

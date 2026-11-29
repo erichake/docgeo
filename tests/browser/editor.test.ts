@@ -79,9 +79,11 @@ import { labelAt, labelCenter, placeLabel } from "../../src/editor/labels";
 import {
     arcAt,
     arcDistance,
+    besidesOrder,
     crossing,
     meant,
     pick,
+    pointsOnBoth,
     supportsOf,
 } from "../../src/editor/pick";
 import type { angle_object } from "../../src/objects/angle_object";
@@ -2311,6 +2313,61 @@ STL(E4,"p:-1");`,
         expect(names([440, 300])).toEqual(["a", "b", "c"]);
         expect(names([520, 300])).toEqual(["a", "c"]);
         expect(names([401, 300])).toEqual(["A"]);
+    });
+
+    // Yves Martin's proposal: no following of their previous places.
+    it("numbers the other two crossings of conics by two of them", async () => {
+        const { scene: c } = studio();
+        const text = [
+            "O = (0, 0)",
+            "P = (5, 0)",
+            "c = Circle(O, P)",
+            "I = (3, 4)",
+            "J = (-3, 4)",
+            "A = (0, -3)",
+            "B = (6, -1)",
+            "D = (-5, -2)",
+            "k = Conic(I, J, A, B, D)",
+            "K = OtherIntersection(k, c, 1, I, J)",
+            "L = OtherIntersection(k, c, 2, I, J)",
+        ];
+        text.forEach((line) => type(c, line));
+        c.flush();
+        expect(lines(c)).toEqual(text);
+        const copy = createConstruction([800, 600]);
+        readDgo(copy, await describeDgo(c));
+        expect(lines(copy)).toEqual(text);
+        const [k, circle, I, J, A, K, L] = [
+            "k",
+            "c",
+            "I",
+            "J",
+            "A",
+            "K",
+            "L",
+        ].map((name) => c.getObj(name)! as point_object);
+        expect(pointsOnBoth(c, k, circle)).toEqual([I, J, K, L]);
+        expect(besidesOrder(c, k, circle, I, J, L.coords)).toBe(2);
+        // I on the left of K to L.
+        const [u, v] = [vSub(L.coords, K.coords), vSub(I.coords, K.coords)];
+        expect(u[0] * v[1] - u[1] * v[0]).toBeGreaterThan(0);
+        // A turned twice around: each time, everywhere, the same points.
+        const places: Vec3[][] = [];
+        for (let step = 0; step <= 128; step++) {
+            const angle = (2 * Math.PI * (step % 64)) / 64;
+            A.coords = [1.5 * Math.sin(angle), -1.5 - 1.5 * Math.cos(angle), 0];
+            c.invalidateGeometry(A);
+            c.flush();
+            expect(K.defined && L.defined).toBe(true);
+            places.push([K.coords, L.coords]);
+        }
+        places
+            .slice(64)
+            .forEach((place, step) => expect(place).toEqual(places[step]));
+        expect(() => type(c, "OtherIntersection(k, c, 3, I, J)")).toThrow(
+            expect.objectContaining({ key: "surface_branch" }),
+        );
+        expect(() => type(c, "OtherIntersection(c, c, 1, I, J)")).toThrow();
     });
 
     it("finds the intersection a click near two objects makes", () => {

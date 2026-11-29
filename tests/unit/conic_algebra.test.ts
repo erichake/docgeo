@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
     conicConicIntersectionsXY,
     lineConicIntersections,
+    otherConicIntersectionsXY,
     realCubicRoots,
     realQuarticRoots,
     type ConicCoeffs,
@@ -171,5 +172,106 @@ describe("conicConicIntersectionsXY", () => {
             -0.6418788845244988, 0.16217021831071468, 0.7288124331771422,
         ];
         expect(conicConicIntersectionsXY(conic1, conic2)).toHaveLength(4);
+    });
+});
+
+describe("conicConicIntersectionsXY at a same x", () => {
+    // Two crossings at each x: a double root of the resultant, only known
+    // to the square root of the rounding errors.
+    it("finds the four crossings of an ellipse and a circle of its center", () => {
+        const circle: ConicCoeffs = [1, 0, 1, 0, 0, -25];
+        const norm = Math.hypot(1 / 36, 1 / 16, 1);
+        const ellipse = [1 / 36, 0, 1 / 16, 0, 0, -1].map(
+            (value) => -value / norm,
+        ) as unknown as ConicCoeffs;
+        const points = conicConicIntersectionsXY(circle, ellipse);
+        expect(points).toHaveLength(4);
+        points.forEach(([x, y]) => {
+            expect(Math.abs(x)).toBeCloseTo(Math.sqrt(16.2), 9);
+            expect(Math.abs(y)).toBeCloseTo(Math.sqrt(8.8), 9);
+        });
+    });
+});
+
+describe("otherConicIntersectionsXY", () => {
+    const circle: ConicCoeffs = [1, 0, 1, 0, 0, -25];
+    const ellipse: ConicCoeffs = [1 / 36, 0, 1 / 16, 0, 0, -1];
+    const [x, y] = [Math.sqrt(16.2), Math.sqrt(8.8)];
+
+    it("gives the other two, the first one left of i", () => {
+        const points = otherConicIntersectionsXY(
+            circle,
+            ellipse,
+            [x, y],
+            [-x, y],
+        );
+        expect(points.map((p) => p.map((v) => +v.toFixed(9)))).toEqual([
+            [+(-x).toFixed(9), +(-y).toFixed(9)],
+            [+x.toFixed(9), +(-y).toFixed(9)],
+        ]);
+        // i and j swapped: i still left of the first one to the second.
+        const swapped = otherConicIntersectionsXY(
+            circle,
+            ellipse,
+            [-x, y],
+            [x, y],
+        );
+        expect(swapped[0][0]).toBeCloseTo(-x, 9);
+    });
+
+    it("gives those the quartic finds, besides i and j", () => {
+        const conic1: ConicCoeffs = [
+            0.08803645335176218, -0.3660364733204855, 0.21892785473942517,
+            -0.3400736664536317, 0.768570933833445, 0.3224687559294824,
+        ];
+        const conic2: ConicCoeffs = [
+            0.14107278290763675, -0.07795709683460444, 0.06742340926465305,
+            -0.6418788845244988, 0.16217021831071468, 0.7288124331771422,
+        ];
+        const all = conicConicIntersectionsXY(conic1, conic2);
+        for (const [i, j] of [
+            [0, 1],
+            [0, 2],
+            [1, 3],
+            [2, 3],
+        ]) {
+            const others = otherConicIntersectionsXY(
+                conic1,
+                conic2,
+                all[i],
+                all[j],
+            );
+            const expected = all.filter((_, k) => k !== i && k !== j);
+            expect(others).toHaveLength(2);
+            others.forEach(([px, py]) =>
+                expect(
+                    expected.some(
+                        ([qx, qy]) => Math.hypot(px - qx, py - qy) < 1e-7,
+                    ),
+                ).toBe(true),
+            );
+        }
+    });
+
+    it("gives none where i and j are not on both conics", () => {
+        expect(
+            otherConicIntersectionsXY(circle, ellipse, [5, 0], [0, 5]),
+        ).toEqual([]);
+    });
+
+    it("gives the double point where the other two meet", () => {
+        // y = x² - 1 and the circle of center (0, 0) through (±1, 0):
+        // they touch at (0, -1).
+        const parabola: ConicCoeffs = [1, 0, 0, 0, -1, -1];
+        const unit: ConicCoeffs = [1, 0, 1, 0, 0, -1];
+        const points = otherConicIntersectionsXY(
+            unit,
+            parabola,
+            [1, 0],
+            [-1, 0],
+        );
+        expect(points).toHaveLength(1);
+        expect(points[0][0]).toBeCloseTo(0, 6);
+        expect(points[0][1]).toBeCloseTo(-1, 6);
     });
 });

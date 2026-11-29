@@ -2290,7 +2290,17 @@ Fait (2026-10-11) :
   sphère, un cylindre ou un cône, dans les deux ordres, entrée `CyI`) ;
   `AutreIntersection(a, b, P)`,
   la plus éloignée de P (l'ordre de l'entrée `.dgo`, qui ne sert que si P
-  n'est pas défini, est remis à 0 par une redéfinition).
+  n'est pas défini, est remis à 0 par une redéfinition) ;
+  `AutreIntersection(a, b, n, P, Q)` (2026-11-29, proposition d'Yves
+  Martin) : d'une conique et d'un cercle ou d'une conique, n = 1 ou 2
+  parmi leurs deux points communs autres que P et Q, numérotés par P et Q
+  seuls (`DGO.md`, note 3 des objets), sans suivi par continuité. L'outil
+  Intersection l'écrit dès que deux points de la figure sont sur les deux
+  courbes (points de définition, intersections déjà faites) ; s'ils se
+  coupent en quatre points sans point déjà là, il fait les deux premiers
+  par `Intersection(a, b, n)` et les deux autres par
+  `AutreIntersection` de ceux-ci, qui ne peuvent donc plus se confondre
+  avec eux.
   Point sur objet : `Point(objet, t)`, ou `Point(objet, a, b)` sur un
   polygone ou une conique, `Point(objet, x, y, z)` sur une sphère, un
   cylindre ou un cône (sur son côté), créé là où la surface est vue sous le

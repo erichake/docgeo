@@ -781,7 +781,12 @@ export function resolve(
                 );
             throw new TextError("arguments", commandName(command));
         }
-        if (overload.tag === "Int" && overload.params[2] === "number") {
+        const besides = overload.tag === "Int" && !!overload.params[4];
+        if (
+            overload.tag === "Int" &&
+            overload.params[2] === "number" &&
+            !besides
+        ) {
             // A curve or a locus may be cut more than four times.
             const branch = args[2] as number;
             const many = args.some((arg) =>
@@ -803,7 +808,11 @@ export function resolve(
             if (!argObjects([traced]).some((object) => moved.has(object)))
                 throw new TextError("locus_still", formatName(driver.name));
         }
-        if (overload.tag === "CyI" && args[2] !== 1 && args[2] !== 2)
+        if (
+            (overload.tag === "CyI" || besides) &&
+            args[2] !== 1 &&
+            args[2] !== 2
+        )
             throw new TextError("surface_branch");
         if (
             overload.tag === "Tan" &&

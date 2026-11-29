@@ -254,8 +254,14 @@
                                 crossings of a line or a circle and a circle
                                 already holds a point, it takes the other one,
                                 as <code>OtherIntersection</code>, which will
-                                not jump onto that point when the objects
-                                touch.</span
+                                not jump onto that point when the objects touch.
+                                With two conics, or a conic and a circle, as
+                                soon as two of their crossings hold a point, the
+                                other two are taken as
+                                <code>OtherIntersection(a, b, n, P, Q)</code>,
+                                numbered by those two points only; if they meet
+                                at four points, the first two made play that
+                                part for the other two.</span
                             ><span><code>Intersection(a, b)</code></span>
                         </div>
                     </li>

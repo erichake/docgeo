@@ -17,6 +17,7 @@ import {
 import {
     conicConicIntersectionsXY,
     lineConicIntersections,
+    otherConicIntersectionsXY,
     type ConicCoeffs,
 } from "./conic_algebra";
 import type { construction_object, DgoContext } from "./construction_object";
@@ -289,6 +290,9 @@ export class intersection_object extends point_object {
     O2: intersectable_object;
     order: number;
     away?: point_object;
+    // Of two conics, with `away`, two of their points: this one is one of
+    // the other two (see otherConicIntersectionsXY).
+    alsoAway?: point_object;
     // This object's own defined-state from the previous recompute, captured
     // before computeGeometry() resets it — the anchor continuity tracking
     // (see groupAssign) matches new candidates against. `defined`
@@ -307,13 +311,19 @@ export class intersection_object extends point_object {
         o2: intersectable_object,
         order: number = 0,
         away?: point_object,
+        alsoAway?: point_object,
     ) {
         super(c, name, [0, 0, 0], "intersection");
         this.O1 = o1;
         this.O2 = o2;
         this.order = order;
         this.away = away;
-        this.addParents(o1, o2, ...(away ? [away] : []));
+        this.alsoAway = alsoAway;
+        this.addParents(
+            o1,
+            o2,
+            ...[away, alsoAway].filter((point) => point !== undefined),
+        );
     }
 
     dgo(context: DgoContext): [string, unknown] {
@@ -321,7 +331,13 @@ export class intersection_object extends point_object {
         return [
             "Int",
             this.away
-                ? [o1, o2, this.order, context.index(this.away)]
+                ? [
+                      o1,
+                      o2,
+                      this.order,
+                      context.index(this.away),
+                      ...(this.alsoAway ? [context.index(this.alsoAway)] : []),
+                  ]
                 : [o1, o2, this.branch ?? this.order],
         ];
     }
@@ -747,6 +763,18 @@ export class intersection_object extends point_object {
         conic2: ConicCoeffs,
         quadric: primitive_quadric_object,
     ): void {
+        if (this.alsoAway) {
+            const known = [this.away!, this.alsoAway];
+            if (!known.every((point) => point.defined)) return;
+            const [i, j] = known.map((point) => quadric.toPlane(point.coords));
+            const pair = otherConicIntersectionsXY(conic1, conic2, i, j);
+            if (pair.length === 0) return;
+            this.coords = quadric.fromPlane(
+                pair[Math.min(this.order, pair.length - 1)],
+            );
+            super.computeGeometry();
+            return;
+        }
         const points = conicConicIntersectionsXY(conic1, conic2);
         if (points.length === 0) return;
         // Always resolved per sibling group rather than by this object alone
@@ -790,6 +818,7 @@ export class intersection_object extends point_object {
         return (this.O1.children as construction_object[]).filter(
             (child): child is intersection_object =>
                 child instanceof intersection_object &&
+                !child.alsoAway &&
                 ((child.O1 === this.O1 && child.O2 === this.O2) ||
                     (child.O1 === this.O2 && child.O2 === this.O1)),
         );
@@ -1102,6 +1131,9 @@ export function createOrderedIntersection(
     o2: intersectable_object,
     order: number,
     away?: point_object,
+    alsoAway?: point_object,
 ): intersection_object {
-    return c.add(new intersection_object(c, name, o1, o2, order, away));
+    return c.add(
+        new intersection_object(c, name, o1, o2, order, away, alsoAway),
+    );
 }

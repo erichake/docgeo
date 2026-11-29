@@ -598,7 +598,7 @@ pour une seule valeur (2026-11-17).
 | `DirP`  | P + vecteur directeur unitaire de d                                         | `[d, P]`                                                 |
 | `CnP`   | centre, foyer, sommet, point de directrice ou excentricité d'une conique    | `[conique, "C"…"F1"…"e"]` (voir `conic_point_object.ts`) |
 | `PlI`   | intersection droite-plan ou polygone                                        | `[d, plan]` (19)                                         |
-| `Int`   | intersection                                                                | `[o1, o2, branche]`, `[o1, o2, rang, P]` (3)             |
+| `Int`   | intersection                                                                | `[o1, o2, branche]`, `[o1, o2, rang, P(, Q)]` (3)        |
 | `CyI`   | intersection droite-solide                                                  | `[d, solide, 0 ou 1]` (4)                                |
 | `Line`  | droite (AB)                                                                 | `[A, B]`                                                 |
 | `Ray`   | demi-droite [AB)                                                            | `[A, B]`                                                 |
@@ -739,7 +739,13 @@ pour une seule valeur (2026-11-17).
    Davantage (cercle-conique, conique-conique, avec une courbe ou un lieu) :
    rang de la solution par angle croissant autour du centre de gravité de
    toutes les solutions. Avec un point P : rang par distance décroissante à
-   P. Une courbe (`Cur`) ou un lieu (`Loc`) coupe une droite, un cercle, une
+   P. Avec deux points P et Q communs à deux coniques, ou à une conique et
+   un cercle (2026-11-29) : rang 0 ou 1 de leurs deux autres points
+   communs, sur la droite qui forme avec (PQ) la conique de leur faisceau
+   passant par P et Q, le premier tel que P soit à gauche de la droite
+   orientée du premier vers le second ; ce rang ne change que là où ces deux
+   points se confondent, ou l'un avec P, sans suivi des positions
+   précédentes. Indéfinis si P ou Q n'est pas sur les deux. Une courbe (`Cur`) ou un lieu (`Loc`) coupe une droite, un cercle, une
    courbe ou un lieu ; le lieu par sa ligne brisée. Le rang n'est alors pas
    limité à 3. Une courbe paramétrée (`PCur`, 40) coupe une droite, un cercle,
    une conique, une courbe, un lieu ou une courbe paramétrée, de même.

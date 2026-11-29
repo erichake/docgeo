@@ -190,6 +190,12 @@ import {
     nearest,
     meetings,
     pointAtBranch,
+    besidesOrder,
+    besidesPoint,
+    branches,
+    close,
+    conics,
+    pointsOnBoth,
     onList,
     pick as pickObjects,
     PICK_RADIUS,
@@ -3253,7 +3259,22 @@ function wantsPoint(hits: Hit[]): boolean {
     );
 }
 
-type Built = { overload: Overload; args: Arg[] };
+type Made = { overload: Overload; args: Arg[] };
+// Made in turn, it may take the objects made before it.
+type Built = Made | ((made: construction_object[]) => Made);
+
+// Each made in turn, under the name given.
+function addAll(
+    built: Built[],
+    name: (spec: Made, index: number) => string,
+): construction_object[] {
+    const made: construction_object[] = [];
+    built.forEach((item, index) => {
+        const spec = typeof item === "function" ? item(made) : item;
+        made.push(add(scene(), { name: name(spec, index), ...spec }));
+    });
+    return made;
+}
 
 // Whether they meet at two points at most, numbered by the sign of a
 // square root: a line and a circle, or two circles.
@@ -3270,8 +3291,12 @@ function intersection(
     a: construction_object,
     b: construction_object,
     order: number,
-): Built {
-    const away = twice(a, b) && pointAtBranch(scene(), a, b, 1 - order);
+): Made {
+    const c = scene();
+    const [i, j] = conics(a, b) ? pointsOnBoth(c, a, b) : [];
+    const at = j && branches(c, a, b)[order];
+    if (at) return besides(a, b, i, j, besidesOrder(c, a, b, i, j, at));
+    const away = twice(a, b) && pointAtBranch(c, a, b, 1 - order);
     const other =
         away &&
         overloadFor(findCommand("OtherIntersection")!, [a, b, away], vec3());
@@ -3287,10 +3312,64 @@ function intersection(
     };
 }
 
+// Of a conic and a circle or a conic, besides two of their points, which
+// it keeps apart from: n, 1 or 2, numbers the other two only by them.
+function besides(
+    a: construction_object,
+    b: construction_object,
+    i: point_object,
+    j: point_object,
+    n: number,
+): Made {
+    const args = [a, b, n, i, j];
+    return {
+        overload: overloadFor(findCommand("OtherIntersection")!, args, vec3())!,
+        args,
+    };
+}
+
+// Of a conic and a circle or a conic, where no point is: besides two points
+// of the figure where they meet, or, where they meet four times, besides
+// the first two made, numbered.
+function conicIntersections(
+    a: construction_object,
+    b: construction_object,
+): Built[] {
+    const c = scene();
+    const known = pointsOnBoth(c, a, b);
+    const occupied = (at: Vec3 | null) =>
+        !at || known.some((point) => close(point.coords, at));
+    if (known[1]) {
+        const [i, j] = known;
+        const others = [1, 2].filter(
+            (n) => !occupied(besidesPoint(c, a, b, i, j, n)),
+        );
+        return (others[0] ? others : [1, 2]).map((n) => besides(a, b, i, j, n));
+    }
+    const points = branches(c, a, b);
+    const free = points.flatMap((at, order) => (occupied(at) ? [] : [order]));
+    if (free.length + known.length < 4)
+        return (free[0] !== undefined ? free : [0]).map((order) =>
+            intersection(a, b, order),
+        );
+    const made = 2 - known.length;
+    return [
+        ...free.slice(0, made).map((order) => intersection(a, b, order)),
+        ...[1, 2].map((n) => (built: construction_object[]) => {
+            const [i, j] = [...known, ...built] as point_object[];
+            return besides(a, b, i, j, n);
+        }),
+    ];
+}
+
 // All their points, as GeoGebra's tool makes them: one of two lines or a
 // line and a plane, two of a line or a circle and a line, a circle, a conic
 // or a surface, those found now, up to four, of conics or curves.
-function intersections(a: construction_object, b: construction_object) {
+function intersections(
+    a: construction_object,
+    b: construction_object,
+): Built[] {
+    if (conics(a, b)) return conicIntersections(a, b);
     const both = [a, b];
     const count = both.every(
         (object) => accepts(object, "line") || accepts(object, "plane"),
@@ -3740,9 +3819,7 @@ function previewItem(item: Item): void {
     const tool = takes(item);
     const built = tool && picked[0] && builtFrom(tool, picked);
     if (!built) return;
-    const results = built.map((spec, k) =>
-        add(scene(), { name: `‧r${k}`, ...spec }),
-    );
+    const results = addAll(built, (_, k) => `‧r${k}`);
     results.forEach(ghostResult);
     preview = { candidate: "tool", objects: results, standIns: [] };
 }
@@ -5671,17 +5748,10 @@ function build(overload: Overload, args: Arg[]): void {
 
 function buildAll(built: Built[]): void {
     clearPreview();
-    const c = scene();
     done(
-        built
-            .map(({ overload, args }) =>
-                add(c, {
-                    name: nextName(c, builtTag(overload, args)),
-                    overload,
-                    args,
-                }),
-            )
-            .at(-1),
+        addAll(built, ({ overload, args }) =>
+            nextName(scene(), builtTag(overload, args)),
+        ).at(-1),
     );
 }
 

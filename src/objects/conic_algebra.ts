@@ -202,24 +202,104 @@ export function conicConicIntersectionsXY(
                 C2[0] + C2[1] * x + C2[2] * x * x,
             ),
         ];
-        for (const y of ys) {
-            const tolerance = geometryTolerance(x, y);
-            // At the same x, the y of both conics differ only by the
-            // rounding errors of the worse conditioned one.
-            const same = ([px, py]: Vec2) =>
-                px === x
-                    ? Math.abs(py - y) <= Math.sqrt(tolerance)
-                    : Math.hypot(px - x, py - y) <= tolerance;
+        for (const y0 of ys) {
+            const [px, py] = polished(conic1, conic2, x, y0);
+            const tolerance = geometryTolerance(px, py);
+            // Found from both conics, or from both x of a double root.
+            const same = ([qx, qy]: Vec2) =>
+                Math.hypot(qx - px, qy - py) <= Math.sqrt(tolerance);
             if (
-                Math.abs(evaluateConic(conic1, x, y)) <= tolerance &&
-                Math.abs(evaluateConic(conic2, x, y)) <= tolerance &&
+                Math.abs(evaluateConic(conic1, px, py)) <= tolerance &&
+                Math.abs(evaluateConic(conic2, px, py)) <= tolerance &&
                 !points.some(same)
             ) {
-                points.push([x, y]);
+                points.push([px, py]);
             }
         }
     }
     return points;
+}
+
+// Newton's method on both conics, where they cross a simple root of the
+// pair: two crossings at a same x make a double root of the resultant,
+// only known to the square root of the rounding errors.
+function polished(
+    conic1: ConicCoeffs,
+    conic2: ConicCoeffs,
+    x: number,
+    y: number,
+): Vec2 {
+    const residual = (x: number, y: number) =>
+        Math.max(
+            Math.abs(evaluateConic(conic1, x, y)),
+            Math.abs(evaluateConic(conic2, x, y)),
+        );
+    const gradient = ([a, b, c, d, e]: ConicCoeffs) => [
+        2 * a * x + b * y + d,
+        b * x + 2 * c * y + e,
+    ];
+    for (let i = 0; i < 4; i++) {
+        const [f1, f2] = [conic1, conic2].map((conic) =>
+            evaluateConic(conic, x, y),
+        );
+        const [[p, q], [r, s]] = [gradient(conic1), gradient(conic2)];
+        const det = p * s - q * r;
+        const next: Vec2 = [
+            x + (q * f2 - s * f1) / det,
+            y + (r * f1 - p * f2) / det,
+        ];
+        if (!(residual(...next) < residual(x, y))) break;
+        [x, y] = next;
+    }
+    return [x, y];
+}
+
+// The other two points where two conics meet, besides i and j: on the line
+// that makes with (ij) the conic of their pencil through ij, in an order
+// that only changes where they meet there, i left of the first to the
+// second.
+export function otherConicIntersectionsXY(
+    conic1: ConicCoeffs,
+    conic2: ConicCoeffs,
+    [x1, y1]: readonly number[],
+    [x2, y2]: readonly number[],
+): Vec2[] {
+    const polar = ([a, b, c, d, e, f]: ConicCoeffs) =>
+        a * x1 * x2 +
+        (b * (x1 * y2 + y1 * x2) + d * (x1 + x2) + e * (y1 + y2)) / 2 +
+        c * y1 * y2 +
+        f;
+    const [k1, k2] = [polar(conic2), polar(conic1)];
+    const pair = conic1.map(
+        (value, index) => k1 * value - k2 * conic2[index],
+    ) as unknown as ConicCoeffs;
+    const [a, b, c, d, e, f] = pair;
+    // pair = 2·l·m, l the line (ij): m from pair and l at a point off l.
+    const l = [y1 - y2, x2 - x1, x1 * y2 - x2 * y1];
+    const x = (x1 + x2) / 2 + y1 - y2;
+    const y = (y1 + y2) / 2 + x2 - x1;
+    const side = l[0] * x + l[1] * y + l[2];
+    const half = evaluateConic(pair, x, y) / 2;
+    const [m1, m2, m3] = [
+        a * x + (b * y + d) / 2,
+        (b * x + e) / 2 + c * y,
+        (d * x + e * y) / 2 + f,
+    ].map((value, index) => value * side - l[index] * half);
+    const norm = Math.hypot(m1, m2);
+    const [ux, uy] = [-m2 / norm, m1 / norm];
+    const origin: Vec3 = [(-m3 * uy) / norm, (m3 * ux) / norm, 0];
+    const points = lineConicIntersections(origin, [ux, uy, 0], conic1)
+        .map((t): Vec2 => [origin[0] + t * ux, origin[1] + t * uy])
+        .filter(
+            ([px, py]) =>
+                Math.abs(evaluateConic(conic2, px, py)) <=
+                Math.sqrt(geometryTolerance(px, py)),
+        );
+    if (points.length < 2) return points;
+    const [[kx, ky], [lx, ly]] = points;
+    return (lx - kx) * (y1 - ky) < (ly - ky) * (x1 - kx)
+        ? [points[1], points[0]]
+        : points;
 }
 
 function scale(poly: readonly number[], k: number): number[] {

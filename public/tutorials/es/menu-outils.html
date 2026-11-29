@@ -272,7 +272,14 @@
                                 circunferencia con una circunferencia ya tiene
                                 un punto, toma el otro, como
                                 <code>OtraIntersección</code>, que no saltará a
-                                ese punto cuando los objetos se toquen.</span
+                                ese punto cuando los objetos se toquen. Con dos
+                                cónicas, o una cónica y una circunferencia, en
+                                cuanto dos de sus cruces tienen un punto, los
+                                otros dos se toman como
+                                <code>OtraIntersección(a, b, n, P, Q)</code>,
+                                numerados solo por esos dos puntos; si se cortan
+                                en cuatro puntos, los dos primeros creados
+                                cumplen ese papel para los otros dos.</span
                             ><span><code>Intersección(a, b)</code></span>
                         </div>
                     </li>
