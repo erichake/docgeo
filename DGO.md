@@ -421,6 +421,12 @@ la figure), disposée comme le motif de la figure (`bgf` de la racine). Une
 vue qui n'a ni couleur ni image propre montre le fond de la figure (`bg` et
 `bgi` de la racine) ; une vue de couleur propre sans image n'en montre pas.
 
+`pe` : la caméra est à 2 000 pixels de l'origine, le long de la visée,
+comme celle de GeoGebra (2 500 pixels) : le zoom ne l'amène pas dans la
+figure (depuis le 2026-11-29 ; avant, à 10 unités, elle se trouvait dans
+toute figure de plus de 400 pixels). Ce qui est derrière elle, ou à moins
+d'un centième de cette distance, n'est pas dessiné.
+
 `lk` (depuis le 2026-11-16) : la vue ne se déplace, ne se zoome ni ne tourne
 par aucun geste (souris, molette, doigts) ; les scripts la changent encore
 (`CenterView`, `SetViewDirection`…).

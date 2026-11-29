@@ -34,8 +34,9 @@ export interface GridPref extends ObjectPref {
     restrict_theta: Vec2;
     restrict_phi: Vec2;
     step: number;
-    // Camera distance from the origin along the view axis, in math
-    // coordinates, used when perspective projection is toggled on.
+    // Camera distance from the origin along the view axis, in pixels, used
+    // when perspective projection is toggled on: as in GeoGebra, the zoom
+    // doesn't bring the camera into the figure.
     focal: number;
 }
 
@@ -243,7 +244,7 @@ export class preferences implements Preferences {
             // unless a figure restricts it (restrictPhi).
             restrict_phi: [-Infinity, Infinity],
             step: 0.015,
-            focal: 10,
+            focal: 2000,
             layer: 1,
         };
 

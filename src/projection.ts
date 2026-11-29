@@ -39,10 +39,17 @@ function linearPart(point: Vec3, frame: ProjectionFrame): Vec2 {
     ];
 }
 
+// In perspective, the part of the camera's distance in front of it where
+// points are seen: closer, they would be enlarged beyond a hundredfold, and
+// behind it, turned over.
+export const NEAR = 0.99;
+
 function perspectiveScale(point: Vec3, frame: ProjectionFrame): number {
     if (frame.focal === undefined) return 1;
     const depth = vDot(point, frame.dir!);
-    return frame.focal / (frame.focal + depth);
+    return depth + NEAR * frame.focal > 0
+        ? frame.focal / (frame.focal + depth)
+        : NaN;
 }
 
 export function projectPoint(point: Vec3, frame: ProjectionFrame): Vec2 {

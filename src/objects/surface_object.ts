@@ -1,7 +1,7 @@
 import type { construction } from "../construction";
 import type { DOMElement } from "../dom";
 import { realPart } from "../import/dgp_formula";
-import { viewDirection, viewRay } from "../projection";
+import { NEAR, viewDirection, viewRay } from "../projection";
 import {
     vAdd,
     vCross,
@@ -192,10 +192,16 @@ export class surface_object extends solid_object {
                     grid[i][j + 1],
                 ];
                 if (!square.every(vIsFinite)) continue;
-                const polygon = clip(
+                let polygon = clip(
                     clip(square, (p) => p[2] - cz + rz),
                     (p) => cz + rz - p[2],
                 );
+                // In perspective, only what lies in front of the camera.
+                if (frame.focal !== undefined)
+                    polygon = clip(
+                        polygon,
+                        (p) => vDot(p, dir) + NEAR * frame.focal!,
+                    );
                 if (polygon.length < 3) continue;
                 const screen = polygon.map((p) => C.pt3D(p));
                 if (!screen.every(vIsFinite)) continue;
@@ -226,14 +232,27 @@ export class surface_object extends solid_object {
                     ];
                     const xs = triangle.slice(0, 3).map((p) => (p as Vec2)[0]);
                     const ys = triangle.slice(0, 3).map((p) => (p as Vec2)[1]);
+                    // Only the window's cells: near the camera, in
+                    // perspective, a triangle may cover far more.
                     for (
-                        let u = Math.floor(Math.min(...xs) / CELL);
-                        u <= Math.floor(Math.max(...xs) / CELL);
+                        let u = Math.max(-1, Math.floor(Math.min(...xs) / CELL));
+                        u <=
+                        Math.min(
+                            Math.floor(C.width / CELL) + 1,
+                            Math.floor(Math.max(...xs) / CELL),
+                        );
                         u++
                     )
                         for (
-                            let v = Math.floor(Math.min(...ys) / CELL);
-                            v <= Math.floor(Math.max(...ys) / CELL);
+                            let v = Math.max(
+                                -1,
+                                Math.floor(Math.min(...ys) / CELL),
+                            );
+                            v <=
+                            Math.min(
+                                Math.floor(C.height / CELL) + 1,
+                                Math.floor(Math.max(...ys) / CELL),
+                            );
                             v++
                         ) {
                             const key = `${u},${v}`;

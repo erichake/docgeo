@@ -343,7 +343,7 @@ export class grid_object extends construction_object {
             cosTheta: this.CTHETA,
             sinTheta: this.STHETA,
             dir: this.DIR,
-            focal: this.PERSPECTIVE ? this.FOCAL : undefined,
+            focal: this.PERSPECTIVE ? this.FOCAL / this.UNIT[0] : undefined,
         };
     }
 

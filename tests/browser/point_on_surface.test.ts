@@ -14,6 +14,7 @@ import {
 import { pick } from "../../src/editor/pick";
 import { parseLine } from "../../src/editor/text";
 import { point_on_object } from "../../src/objects/point_on_object";
+import type { surface_object } from "../../src/objects/surface_object";
 import { viewDirection } from "../../src/projection";
 import { vAdd, vNorm, vNormalize, vScale, type Vec3 } from "../../src/vec";
 import { createConstruction, disposeFigures, expectClose } from "./figures";
@@ -188,5 +189,28 @@ describe("point on a surface in the editor", () => {
         type(other, "Q = Point(s, 0, 0, -1)");
         other.flush();
         expectClose((other.getObj("Q") as point_on_object).coords, [0, 0, -2]);
+    });
+});
+
+describe("surface in perspective", () => {
+    it("opens around the camera, drawing only what lies before it", () => {
+        // The camera, 10 units from the origin, is above a plane far wider.
+        const c = createConstruction([800, 600]);
+        readDgo(c, {
+            dgo: 1,
+            v: {
+                o: [400, 300],
+                u: 46,
+                w: 800,
+                h: 600,
+                "3d": 1,
+                pe: 1,
+                th: 0.32,
+                ph: 1.2,
+            },
+            o: [["Surf", "g", ["0", 2]]],
+        });
+        c.flush();
+        expect((c.getObj("g") as surface_object).projectionDefined).toBe(true);
     });
 });
