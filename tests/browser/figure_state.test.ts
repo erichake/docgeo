@@ -244,6 +244,41 @@ describe("state", () => {
         readDgo(c, FIGURE);
         expect(() => stateFigure(c, FIGURE, state)).toThrow("Invalid state");
     });
+
+    // A list that a click's program changes, as setExpression does.
+    describe("list", () => {
+        const LIST = {
+            dgo: 1,
+            v: { o: [400, 300], u: 40, w: 800, h: 600 },
+            o: [["Ex", "L", { t: "", v: [0, 0, 0], xy: [20, 20] }]],
+        };
+
+        it("enters the state, which rebuilds it", async () => {
+            const c = createConstruction();
+            readDgo(c, LIST);
+            await frame();
+            const view = builtView(c);
+            const values = figureValues(c, view);
+            const list = c.getObj("L") as expression_object;
+            list.value = [1, NaN, ["a", 2]];
+            c.invalidateGeometry(list);
+            const state = figureState(c, values, view);
+            expect(state).toEqual({ L: [1, null, ["a", 2]] });
+            const copy = createConstruction();
+            readDgo(copy, stateFigure(c, LIST, state));
+            await frame();
+            expect(figureState(copy, values, builtView(copy))).toEqual(state);
+        });
+
+        it.each([
+            ["a number", { L: 1 }],
+            ["an object in it", { L: [{}] }],
+        ])("rejects %s", (_, state) => {
+            const c = createConstruction();
+            readDgo(c, LIST);
+            expect(() => stateFigure(c, LIST, state)).toThrow("Invalid state");
+        });
+    });
 });
 
 describe("function input box", () => {

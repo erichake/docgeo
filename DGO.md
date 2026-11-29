@@ -1623,6 +1623,7 @@ passages, réponse à une question) peut donc différer.
 | `Pt` (point libre), punaisé (`fl`) compris (3)            | `[x, y]` dans une figure plane, `[x, y, z]` dans une figure 3D (1) |
 | `On` (point sur objet), final de macro compris            | son paramètre de `.dgo` : nombre, couple ou triplet (4)            |
 | `Ex` de valeur constante numérique (`"v"`)                | le nombre                                                          |
+| `Ex` de valeur constante liste (`"v"`) (5)                | la liste, comme dans `.dgo`                                        |
 | `Int` sans point P dont les solutions sont suivies (2)    | le numéro de branche de `.dgo` (note 3 des objets)                 |
 | `C1` à rayon numérique (non formule)                      | le rayon, qu'un glisser du cercle change                           |
 | `VecF` (vecteur libre)                                    | ses coordonnées, comme un point libre (1)                          |
@@ -1652,6 +1653,10 @@ Comme dans `.dgo`, un nombre non fini s'écrit `null`.
    connaître son objet. Un point sur polygone, sur conique ou sur une
    surface, de paramètre couple ou triplet, n'en accepte pas : ce couple ou
    ce triplet y reste son paramètre.
+5. Depuis le 2026-11-29 : une liste qu'un programme change (`setExpression`
+   au clic sur un objet, par exemple des parts à colorier) est une
+   manipulation. Ses éléments : nombres (`null` si non finis), textes ou
+   listes. Appliquée, elle n'est acceptée qu'à la place d'une liste.
 
 - Les `Ex` de valeur constante couvrent les curseurs, les cases à cocher, les
   nombres que modifie un champ de saisie ou le glisser d'un point `Fp`.

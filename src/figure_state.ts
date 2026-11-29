@@ -2,6 +2,7 @@ import type { construction } from "./construction";
 import { circle1_object } from "./objects/circle1_object";
 import { curve_object, typedFormula } from "./objects/curve_object";
 import { figureObjects, type DgoFigure } from "./dgo";
+import type { ScriptValue } from "./import/dgp_formula";
 import type { construction_object } from "./objects/construction_object";
 import { event_object } from "./objects/event_object";
 import { expression_object, runProgram } from "./objects/expression_object";
@@ -60,9 +61,26 @@ const isReals = (value: unknown, min: number, max = min): boolean =>
     value.length <= max &&
     value.every(isReal);
 
+// A list's items: numbers (null if not finite), texts or lists.
+const isList = (value: unknown): boolean =>
+    Array.isArray(value) &&
+    value.every(
+        (item) => isReal(item) || typeof item === "string" || isList(item),
+    );
+
+// A list as JSON: its numbers that aren't finite as null.
+const jsonList = (list: readonly ScriptValue[]): Value[] =>
+    list.map((item) =>
+        typeof item === "number"
+            ? json(item)
+            : typeof item === "string"
+              ? item
+              : jsonList(item),
+    );
+
 // What a manipulation changes: free points, pinned ones included, points on
 // objects (their parameter), numbers (sliders, checkboxes, what input boxes
-// and points defined by formulas change), the radii of circles that aren't
+// and points defined by formulas change), lists that programs change, the radii of circles that aren't
 // formulas, free vectors and the functions that input boxes redefine. Besides, the branch of an intersection whose solutions
 // are followed as the figure moves (see intersection_object.groupAssign):
 // the same objects' values reached otherwise could lead to another one;
@@ -88,7 +106,8 @@ function stated(c: construction): Stated[] {
                     (object instanceof expression_object &&
                         !object.formula &&
                         !object.program &&
-                        typeof object.value === "number") ||
+                        (typeof object.value === "number" ||
+                            Array.isArray(object.value))) ||
                     (object instanceof intersection_object &&
                         !object.away &&
                         object.branch !== null) ||
@@ -140,7 +159,9 @@ function stateValue(object: Stated, vec3: boolean, view: BuiltView): Value {
                 : object.coords;
         return (vec3 ? coords : coords.slice(0, 2)).map(json);
     }
-    return json(object.value as number);
+    return Array.isArray(object.value)
+        ? jsonList(object.value)
+        : json(object.value as number);
 }
 
 // Each stated object's value, as JSON.
@@ -238,7 +259,11 @@ export function stateFigure(
             check(isReals(value, 2, 3));
             changed = value;
         } else {
-            check(isReal(value));
+            check(
+                Array.isArray((object as expression_object).value)
+                    ? isList(value)
+                    : isReal(value),
+            );
             changed = { ...(parameters as object), v: value };
         }
         entries[index] = [tag, name, changed, ...style];
