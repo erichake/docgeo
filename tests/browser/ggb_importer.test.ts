@@ -5659,6 +5659,62 @@ if ((!az ? 1 : 0) == 0) {
         );
     });
 
+    it("keeps the intersections of two objects through a same point apart from it, as GeoGebra", async () => {
+        const c = createConstruction();
+        const [A, M, B]: Vec3[] = [
+            [-4.907, 0.6705, 0],
+            [0.537, 1.8333, 0],
+            [-4.43, 2.64, 0],
+        ];
+        // The other point of a line through M with a circle through M,
+        // halfway from M to the projection of its center.
+        const other = (center: Vec3, P: Vec3, Q: Vec3): Vec3 => {
+            const d = vSub(Q, P);
+            const t = vDot(vSub(center, P), d) / vDot(d, d);
+            return vSub(vScale(vAdd(P, vScale(d, t)), 2), M);
+        };
+        // M's mirror image about (AB): the circles' other common point.
+        const N = other(M, A, B);
+        const E = other(A, B, M);
+        const point = (label: string, [x, y]: Vec3) =>
+            `<element type="point" label="${label}"><coords x="${x}" y="${y}" z="1"/></element>`;
+        const xml = `<geogebra><construction>
+${point("A", A)}${point("M", M)}${point("B", B)}
+<command name="Circle"><input a0="A" a1="M"/><output a0="a"/></command>
+<element type="conic" label="a"/>
+<command name="Circle"><input a0="B" a1="M"/><output a0="b"/></command>
+<element type="conic" label="b"/>
+<command name="Line"><input a0="B" a1="M"/><output a0="g"/></command>
+<element type="line" label="g"/>
+<command name="Intersect"><input a0="a" a1="b"/><output a0="C" a1="D"/></command>
+${point("C", M)}${point("D", N)}
+<command name="Intersect"><input a0="a" a1="g" a2="2"/><output a0="E"/></command>
+${point("E", E)}
+</construction></geogebra>`;
+        expect(importGgb(c, xml)).toEqual([]);
+        c.flush();
+        const index = figureIndex(c);
+        const objects = figureObjects(c);
+        expect(
+            ["C", "D", "E"].map((name) =>
+                lineOf(c.getObj(name)!, index, objects),
+            ),
+        ).toEqual([
+            "C = OtherIntersection(a, b, D)",
+            "D = OtherIntersection(a, b, M)",
+            "E = OtherIntersection(a, g, M)",
+        ]);
+        // A across (BM): a and b touch at M on the way.
+        const a = c.getObj("A") as point_object;
+        a.coords = [-2.85, 4.45, 0];
+        c.invalidateGeometry(a);
+        c.flush();
+        const at = (name: string) => (c.getObj(name) as point_object).coords;
+        expectClose([...at("C")], M);
+        expect(vNorm(vSub(at("D"), M))).toBeGreaterThan(1);
+        expect(vNorm(vSub(at("E"), M))).toBeGreaterThan(1);
+    });
+
     it("reads hidden functions of x and y, segments cut by a cylinder and their images in space", async () => {
         const c = createConstruction();
         const point = (label: string, x: number, y: number, z: number) =>

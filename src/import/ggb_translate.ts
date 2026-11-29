@@ -3,7 +3,7 @@ import type { SegmentMap } from "../objects/iteration_object";
 import { $ } from "../dom";
 import { CURSOR_OFFSET_Y } from "../objects/expression_object";
 import { regularFaces } from "../objects/polyhedron_object";
-import { vAdd, vSub, type Vec2, type Vec3 } from "../vec";
+import { vAdd, vNorm, vSub, type Vec2, type Vec3 } from "../vec";
 import {
     evaluateFormula,
     formulaIdentifiers,
@@ -1216,6 +1216,8 @@ export function translateGgb(
     const inequalities = new Set<string>();
     // How an object is defined, as an expression.
     const definitions = new Map<string, string>();
+    // The command of an object, of any case, and its inputs.
+    const commandsOf = new Map<string, [string, string[]]>();
     [...construction.children].forEach((node) => {
         const label = node.getAttribute("label") ?? "";
         if (node.tagName === "element") elements.set(label, node);
@@ -1227,11 +1229,12 @@ export function translateGgb(
         } else if (node.tagName === "command") {
             const outputs = indexedAttributes(child(node, "output"));
             outputs.forEach((output) => commandOutputs.add(output));
-            if (outputs.length === 1)
-                definitions.set(
-                    outputs[0],
-                    `${node.getAttribute("name")}(${indexedAttributes(child(node, "input")).join(",")})`,
-                );
+            if (outputs.length === 1) {
+                const name = node.getAttribute("name")!;
+                const inputs = indexedAttributes(child(node, "input"));
+                definitions.set(outputs[0], `${name}(${inputs.join(",")})`);
+                commandsOf.set(outputs[0], [name.toLowerCase(), inputs]);
+            }
         }
     });
 
@@ -3652,6 +3655,27 @@ export function translateGgb(
 
     const points = (...labels: (string | undefined)[]): boolean =>
         labels.every((label) => is(label, POINT_KINDS));
+    // The points a line or a circle passes through by its definition, or
+    // put on it.
+    const through = (label: string): string[] => {
+        const [name, inputs] = commandsOf.get(label) ?? ["", []];
+        const on =
+            name === "circle"
+                ? inputs.slice(inputs.length === 2 ? 1 : 0)
+                : ["line", "segment", "ray"].includes(name)
+                  ? inputs
+                  : [];
+        return [
+            ...on.filter((input) => points(input)),
+            ...[...paths]
+                .filter(([, path]) => path === label)
+                .map(([point]) => point),
+        ];
+    };
+    const savedAt = (label: string): Vec3 | null => {
+        const element = elements.get(label);
+        return element ? pointCoords(element) : null;
+    };
 
     // In a 3D figure, a slider stays where it is in the graphics view, the
     // camera's unit being already applied (see importGgb): in pixels from
@@ -4365,15 +4389,40 @@ export function translateGgb(
                 if (NUMBER.test(third)) base = Number(third) - 1;
                 else if (!points(third)) return false;
             }
-            outputs.forEach((label, index) => {
-                if (!label) return;
-                define(label, "point", "OrderedIntersection", [
-                    ref(first),
-                    ref(second),
-                    literal(Math.max(0, Math.min(3, base + index))),
-                ]);
-                target(label);
-            });
+            // Of a line or a circle and a circle through a same point,
+            // GeoGebra keeps that point and the other apart whatever their
+            // moves, where their numbers swap as the objects touch: the
+            // other is away from that point, that point away from it.
+            const common =
+                [first, second].every((input) =>
+                    is(input, ["line", "circle"]),
+                ) && !(is(first, ["line"]) && is(second, ["line"]))
+                    ? through(first).find((point) =>
+                          through(second).includes(point),
+                      )
+                    : undefined;
+            const at = common && savedAt(common);
+            const isOther = (label: string) => {
+                const saved = at && savedAt(label);
+                return (
+                    !!saved && vNorm(vSub(saved, at)) > 1e-9 * (1 + vNorm(at))
+                );
+            };
+            const other = outputs.find((label) => label && isOther(label));
+            outputs
+                .map((label, index) => ({ label, index }))
+                .sort((a, b) => +isOther(b.label) - +isOther(a.label))
+                .forEach(({ label, index }) => {
+                    if (!label) return;
+                    const away = isOther(label) ? common : other;
+                    define(label, "point", "OrderedIntersection", [
+                        ref(first),
+                        ref(second),
+                        literal(Math.max(0, Math.min(3, base + index))),
+                        ...(away ? [ref(away)] : []),
+                    ]);
+                    target(label);
+                });
             return true;
         },
         Midpoint: ([p, q], [label]) => {

@@ -39,6 +39,7 @@ import {
     vAdd,
     vDot,
     vIsFinite,
+    vNorm,
     vNormalize,
     vScale,
     vSub,
@@ -539,6 +540,27 @@ export const meetings = (
     a: construction_object,
     b: construction_object,
 ): number => branches(c, a, b).filter(Boolean).length;
+
+// The point of the figure at their crossing `order`, of two distinct ones.
+export function pointAtBranch(
+    c: construction,
+    a: construction_object,
+    b: construction_object,
+    order: number,
+): point_object | undefined {
+    const [first, second] = branches(c, a, b);
+    if (!first || !second) return;
+    const at = order ? second : first;
+    const near = (point: Vec3) =>
+        vNorm(vSub(point, at)) <= 1e-9 * (1 + vNorm(at));
+    if (near(order ? first : second)) return;
+    return c.OBJS.V.find(
+        (object): object is point_object =>
+            object instanceof point_object &&
+            object.defined &&
+            near(object.coords),
+    );
+}
 
 // The branch of their intersection nearest to `screen`, if near enough.
 export function nearestBranch(

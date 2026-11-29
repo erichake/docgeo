@@ -338,7 +338,10 @@ M = Milieu(A, B)</code></pre>
                 </li>
                 <li>
                     <code>AutreIntersection(c, d, P)</code> : le point commun le
-                    plus éloigné de P.
+                    plus éloigné de P. À préférer à
+                    <code>Intersection(c, d, n)</code> quand P est sur les deux
+                    objets : leurs numéros s’échangent là où les objets se
+                    touchent.
                 </li>
                 <li>
                     <code>Point(c, t)</code>, ou <code>Point(p, a, b)</code> sur

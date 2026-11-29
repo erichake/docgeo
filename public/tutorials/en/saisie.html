@@ -334,7 +334,9 @@ M = Midpoint(A, B)</code></pre>
                 </li>
                 <li>
                     <code>OtherIntersection(c, d, P)</code>: the common point
-                    farthest from P.
+                    farthest from P. Prefer it to
+                    <code>Intersection(c, d, n)</code> when P lies on both
+                    objects: their numbers swap where the objects touch.
                 </li>
                 <li>
                     <code>Point(c, t)</code>, or <code>Point(p, a, b)</code> on

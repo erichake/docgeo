@@ -277,6 +277,7 @@ vitest.browser.config.ts`, `npm run build` (poids des cinq morceaux
 | 2026-11-22 | 333 / 460 (72 %)   | moteur +0,05 Ko | item 94 (branche `cas`) : cellules de la vue CAS, lignes `symbolic` à variables libres dans une vue CAS (+1) |
 | 2026-11-22 | 333 / 460 (72 %)   | moteur +1,1 Ko | item 95 (branche `cas`) : `Sum` symbolique, `Limit`, intégrale définie, `TaylorPolynomial` ; toutes les lignes `symbolic` dans la vue CAS (+0) |
 | 2026-11-24 | 333 / 460 (72 %)   | moteur +3,8 Ko (tout le chantier `PARAMETRIQUES.md`) | item 98 : `CurveCartesian` en courbes paramétrées (+0, un écart et deux éléments gagnés) |
+| 2026-11-29 | 333 / 460 (72 %)   | moteur +0      | `Intersect` d'une droite ou d'un cercle et d'un cercle par un même point (défini par lui ou posé sur l'objet) : ce point et l'autre gardés à part, comme GeoGebra, en `AutreIntersection` (+0) |
 
 ## À faire, par rapport gain / coût
 

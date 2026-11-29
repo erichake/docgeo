@@ -340,7 +340,10 @@ M = Mittelpunkt(A, B)</code></pre>
                 </li>
                 <li>
                     <code>AndererSchnittpunkt(c, d, P)</code>: der gemeinsame
-                    Punkt, der am weitesten von P entfernt ist.
+                    Punkt, der am weitesten von P entfernt ist. Besser als
+                    <code>Schnittpunkt(c, d, n)</code>, wenn P auf beiden
+                    Objekten liegt: deren Nummern tauschen, wo sich die Objekte
+                    berühren.
                 </li>
                 <li>
                     <code>Punkt(c, t)</code> oder

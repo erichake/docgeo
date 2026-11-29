@@ -189,6 +189,7 @@ import {
     meant,
     nearest,
     meetings,
+    pointAtBranch,
     onList,
     pick as pickObjects,
     PICK_RADIUS,
@@ -3254,12 +3255,27 @@ function wantsPoint(hits: Hit[]): boolean {
 
 type Built = { overload: Overload; args: Arg[] };
 
-// Numbered, unless of two lines.
+// Whether they meet at two points at most, numbered by the sign of a
+// square root: a line and a circle, or two circles.
+const twice = (a: construction_object, b: construction_object): boolean =>
+    [a, b].every(
+        (object) => accepts(object, "line") || accepts(object, "circle"),
+    ) && [a, b].some((object) => accepts(object, "circle"));
+
+// Numbered, unless of two lines, or away from a point of the figure at the
+// other crossing: their numbers swap where the objects touch, as two
+// circles through a same point do as one of their centres crosses the line
+// through the other and it.
 function intersection(
     a: construction_object,
     b: construction_object,
     order: number,
 ): Built {
+    const away = twice(a, b) && pointAtBranch(scene(), a, b, 1 - order);
+    const other =
+        away &&
+        overloadFor(findCommand("OtherIntersection")!, [a, b, away], vec3());
+    if (other) return { overload: other, args: [a, b, away] };
     const once =
         (accepts(a, "line") && accepts(b, "line")) ||
         accepts(a, "plane") ||
@@ -3285,9 +3301,14 @@ function intersections(a: construction_object, b: construction_object) {
                 both.every((object) => accepts(object, "circle")))
           ? 2
           : Math.max(1, meetings(scene(), a, b));
-    return Array.from({ length: count }, (_, order) =>
+    const built = Array.from({ length: count }, (_, order) =>
         intersection(a, b, order),
     );
+    // Not again where a point already is.
+    const free = built.filter(
+        (_, order) => !(count === 2 && pointAtBranch(scene(), a, b, order)),
+    );
+    return free.length ? free : built;
 }
 
 // The point a designation there gives: the point under it, or a new one,
