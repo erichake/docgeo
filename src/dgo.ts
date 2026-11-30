@@ -885,7 +885,10 @@ function describe(
     const settings: Settings = {};
     properties(table, owner).forEach(([key, property]) => {
         const value = property.get(owner);
+        // Never what reading would reject, such as the color a dynamic
+        // color paints, any CSS color ("transparent").
         if (
+            property.valid(value) &&
             JSON.stringify(value) !==
             JSON.stringify(initial(property, tag, settings))
         )

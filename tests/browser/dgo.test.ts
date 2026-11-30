@@ -730,6 +730,24 @@ describe(".dgo reader", () => {
         await roundTrip(async (copy) => readDgo(copy, saved));
     });
 
+    // The color it paints, any CSS color, isn't saved: reading rejects it.
+    it("saves an object a dynamic color paints transparent", async () => {
+        await roundTrip(async (c) =>
+            readDgo(c, {
+                dgo: 1,
+                v: { o: [400, 300], u: 40, w: 800, h: 600 },
+                o: [
+                    ["Pt", "A", [0, 0]],
+                    ["Pt", "B", [2, 0]],
+                    ["Pt", "C", [1, 2]],
+                    ["Poly", "p", [0, 1, 2], 1],
+                    ["Ex", "e", { t: "", s: '"transparent"', xy: [0, 0] }, 0],
+                ],
+                st: [{ h: 2 }, { rgb: 4 }],
+            }),
+        );
+    });
+
     // A conic's image by an affine map is a conic, by an inversion a line
     // or a circle's a circle, or a line through its center (1); otherwise,
     // the locus of the image of a point.
