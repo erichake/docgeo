@@ -12,7 +12,7 @@ import { vAdd, vDot, vNorm, vScale, vSub, type Vec2 } from "../vec";
 // DGPad's spring: see EDITOR.md.
 
 // DGPad's speeds, a stop every `gap` pixels along the spring, written in
-// `per` times the engine's speed, shown `shown` times in `unit`; along a
+// `per` times the engine's speed, shown `shown` times followed by `unit`; along a
 // line, a pull across it goes back and forth.
 interface Scale {
     stops: number[];
@@ -29,7 +29,7 @@ const LINE: Scale = {
     gap: 400 / PIXELS.length,
     per: 1,
     shown: 1,
-    unit: "px/s",
+    unit: " px/s",
     bounces: true,
 };
 const DEGREES = [0, 1, 6, 10, 30, 45, 60, 70, 90, 180, 270, 360];
@@ -38,7 +38,7 @@ const CIRCLE: Scale = {
     gap: 30,
     per: 180 / Math.PI,
     shown: 1,
-    unit: "°/s",
+    unit: " °/s",
     bounces: false,
 };
 const EDGES = [0, 20, 25, 50, 100, 200, 400, 500, 750, 1000, 1500];
@@ -48,7 +48,7 @@ const POLYGON: Scale = {
     gap: 30,
     per: 1,
     shown: 1,
-    unit: "px/s",
+    unit: " px/s",
     bounces: false,
 };
 const SAMPLES = [0, 20, 25, 50, 100, 200, 400, 500, 750, 1000];
@@ -57,7 +57,7 @@ const LOCUS: Scale = {
     gap: 30,
     per: 1,
     shown: 0.1,
-    unit: "%",
+    unit: " %",
     bounces: false,
 };
 
@@ -69,16 +69,19 @@ const SLIDER: Scale = {
     gap: 500 / PERCENTS.length,
     per: 1,
     shown: 1,
-    unit: "%",
+    unit: " %",
     bounces: true,
 };
+// Another number, in units per second, as DGPad's.
+const NUMBER: Scale = { ...SLIDER, unit: "/s", bounces: false };
 
 // Within the first stop, every stop being at least 30 px long (more than
 // DGPad's on circles and polygons): no speed, and the ball clear of the point.
 const REST = 28;
 
 function scaleOf(object: springy_object): Scale {
-    if (object instanceof expression_object) return SLIDER;
+    if (object instanceof expression_object)
+        return object.isCursor ? SLIDER : NUMBER;
     const { support } = object;
     if (support instanceof primitive_line_object) return LINE;
     if (support instanceof primitive_circle_object) return CIRCLE;
@@ -92,7 +95,19 @@ function scaleOf(object: springy_object): Scale {
 
 export type springy_object = point_on_object | expression_object;
 
-// The points and sliders the engine animates.
+// A number DGPad animates without bounds, as time going by.
+export const plainNumber = (
+    object: construction_object,
+): object is expression_object =>
+    object instanceof expression_object &&
+    typeof object.value === "number" &&
+    !object.bounds &&
+    !object.latex &&
+    !object.checkbox &&
+    !object.inputLength &&
+    !object.menu;
+
+// The points, sliders and numbers the engine animates.
 export const springy = (
     object: construction_object | null | undefined,
 ): object is springy_object =>
@@ -103,7 +118,7 @@ export const springy = (
             object.support instanceof primitive_quadric_object ||
             object.support.familytype === "locus")) ||
     (object instanceof expression_object &&
-        object.isCursor &&
+        (object.isCursor || plainNumber(object)) &&
         !object.formula &&
         !object.program);
 
@@ -111,10 +126,13 @@ export const springy = (
 const knobOf = (slider: expression_object) =>
     slider.dom.dom().querySelector("circle")!;
 
-// Where the spring is tied: the point, or the slider's knob.
+// Where the spring is tied: the point, the slider's knob, or the middle of
+// the number.
 export function anchorOf(object: springy_object): Vec2 {
     if (object instanceof point_on_object) return [object.sx, object.sy];
-    const knob = knobOf(object).getBoundingClientRect();
+    const knob = (
+        object.isCursor ? knobOf(object) : object.dom.dom()
+    ).getBoundingClientRect();
     const box = object.C.svg.dom().getBoundingClientRect();
     return [
         knob.left + knob.width / 2 - box.left,
@@ -123,19 +141,20 @@ export function anchorOf(object: springy_object): Vec2 {
 }
 
 // The object's ghost, ahead of it: the point's parameter or the slider's
-// value, and its own animation.
+// value, its own animation, and its drawing, a number's rewritten.
 export interface Ghost {
     at: point_on_object["alpha"];
     animation: Animation;
+    node?: DOMElement;
 }
 
 export const ghostAt = (object: springy_object): Ghost["at"] =>
     object instanceof point_on_object ? object.alpha : (object.value as number);
 
-// The ghost's drawing, a clone of the point's, or of the slider's knob
-// about its centre.
+// The ghost's drawing, a clone of the point's or the number's, or of the
+// slider's knob about its centre.
 export function ghostDrawing(object: springy_object): DOMElement {
-    if (object instanceof point_on_object)
+    if (!(object instanceof expression_object && object.isCursor))
         return $(object.dom.dom().cloneNode(true) as Element);
     return $(knobOf(object).cloneNode() as Element)
         .att("cx", 0)
@@ -149,6 +168,26 @@ export function moveGhost(
     ghost: Ghost,
     seconds: number,
 ): Vec2 {
+    // A number's ghost, above it, shows its value ahead.
+    if (object instanceof expression_object && !object.isCursor) {
+        const { value, animation } = object;
+        object.value = ghost.at as number;
+        object.animation = ghost.animation;
+        object.animate(seconds);
+        ghost.at = object.value;
+        object.render();
+        ghost
+            .node!.dom()
+            .replaceChildren(
+                ...[...object.dom.dom().childNodes].map((node) =>
+                    node.cloneNode(true),
+                ),
+            );
+        object.value = value;
+        object.animation = animation;
+        object.render();
+        return [0, -1.5 * object.fontSize];
+    }
     if (object instanceof expression_object) {
         const { value, animation, min, max, cursorLength } = object;
         object.value = ghost.at as number;
@@ -232,7 +271,7 @@ export function pull(
     const ar = bounces && stop > 0 && Math.abs(along) < Math.SQRT1_2;
     return {
         animation: { speed: stop / per, direction: along > 0 ? -1 : 1, ar },
-        label: `${stop * shown} ${unit}${ar ? " ⇄" : ""}`,
+        label: `${stop * shown}${unit}${ar ? " ⇄" : ""}`,
     };
 }
 

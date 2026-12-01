@@ -71,8 +71,8 @@
             <p>
                 <i data-i="spring"></i> <strong>Animer</strong> (point sur
                 droite, segment, demi-droite, cercle, arc, polygone, conique ou
-                lieu, ou curseur) sort sous le point, ou sous la poignée du
-                curseur, un ressort terminé par une boule.
+                lieu, curseur ou nombre) sort sous le point, ou sous la poignée
+                du curseur, un ressort terminé par une boule.
             </p>
             <ul>
                 <li>
@@ -95,6 +95,12 @@
                     (plus de 45°) : aller-retour. Ailleurs, l’objet boucle.
                 </li>
                 <li>En deçà du premier cran : arrêt.</li>
+                <li>
+                    <strong>Nombre</strong> (<code>t = 0</code>) : ressort sous
+                    son texte, vitesse en unités par seconde (/s). Il croît ou
+                    décroît sans fin, comme le temps qui passe ; son fantôme,
+                    au-dessus de lui, montre déjà sa valeur.
+                </li>
             </ul>
             <p>
                 Sur un objet déjà animé, le ressort sort tendu à la vitesse

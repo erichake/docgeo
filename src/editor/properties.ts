@@ -43,6 +43,7 @@ import {
 import { message, type MessageKey } from "./messages";
 import { pinnable, togglePin } from "./pin";
 import { scrubNumber, type Scrub } from "./scrub";
+import { plainNumber } from "./spring";
 import {
     formatCall,
     formatName,
@@ -1285,7 +1286,10 @@ export function propertiesPanel(options: {
                 // Not on a surface.
                 (object instanceof point_on_object &&
                     !accepts(object.support, "surface")) ||
-                (object instanceof expression_object && object.isCursor),
+                (object instanceof expression_object &&
+                    (object.isCursor || plainNumber(object)) &&
+                    !object.formula &&
+                    !object.program),
         );
         if (common(animated)) {
             const animation = section("animation_settings");
@@ -1330,10 +1334,11 @@ export function propertiesPanel(options: {
                         settings.direction = value ? -1 : 1;
                     }),
             );
+            // A number has no end.
             choice(
                 animation,
                 "animation_end",
-                animated,
+                animated.filter((object) => !plainNumber(object)),
                 (object) =>
                     object.animation?.once
                         ? "once"

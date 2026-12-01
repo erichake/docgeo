@@ -67,6 +67,7 @@ import { offPlane } from "../../src/editor/space";
 import {
     anchorOf,
     ghostAt,
+    ghostDrawing,
     handleOf,
     moveGhost,
     pull,
@@ -3104,6 +3105,35 @@ STL(E4,"p:-1");`,
         b.animate(1);
         c.flush();
         expect(d.value).toBeCloseTo(6);
+    });
+
+    it("animates a number as DGPad's spring, as time going by", () => {
+        const { scene: c } = studio();
+        ["t = 0", "u = 2 * t"].forEach((line) => type(c, line));
+        c.flush();
+        const [t, u] = ["t", "u"].map(
+            (name) => c.getObj(name) as expression_object,
+        );
+        expect([t, u].map(springy)).toEqual([true, false]);
+        const spring = springOf(t);
+        // Pulled to the left, it grows, never back and forth.
+        expect(pull(spring, [-200, 0])).toEqual({
+            animation: { speed: 5, direction: 1, ar: false },
+            label: "5/s",
+        });
+        const { animation } = pull(spring, [0, 200]);
+        expect(animation.ar).toBe(false);
+        // The ghost, above the number, shows its value ahead.
+        const node = ghostDrawing(t);
+        const ghost = { at: ghostAt(t), animation, node };
+        expect(moveGhost(t, ghost, 2)).toEqual([0, -1.5 * t.fontSize]);
+        expect(ghost.at).toBeCloseTo(10);
+        expect(node.dom().textContent).toContain("10");
+        expect(t.value).toBe(0);
+        setAnimation(t, animation);
+        t.animate(3);
+        c.flush();
+        expect(u.value).toBeCloseTo(30);
     });
 
     it("animates a point on a conic, which DGPad doesn't", () => {

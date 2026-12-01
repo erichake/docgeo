@@ -1128,8 +1128,15 @@ un cran tous les 500/11 px). Le sens suit la règle commune : tiré à
 l'opposé du sens croissant (vers la gauche, ou vers le bas sur un curseur
 vertical), il monte ; tiré en travers, il fait l'aller-retour. DGPad
 mesure le sens horizontalement même sur un curseur vertical : on ne le
-reproduit pas. Les expressions numériques sans bornes, que DGPad anime
-aussi, n'ont pas de ressort.
+reproduit pas.
+
+Depuis le 2026-12-01, un nombre sans bornes (expression constante, ni
+case, ni champ, ni menu), que DGPad anime aussi pour simuler le temps qui
+passe, a son ressort, accroché au milieu de son texte. Les crans sont ceux
+du curseur, en unités par seconde (`/s`) ; tiré vers la gauche il croît,
+vers la droite il décroît, jamais en aller-retour. Le fantôme est le texte
+du nombre, pâle, au-dessus de lui, qui montre déjà sa valeur à venir. Dans
+le panneau de propriétés, il a la vitesse et le sens, pas l'extrémité.
 
 ## Noms des points
 
