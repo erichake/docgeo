@@ -699,6 +699,29 @@ describe("The tool palette", () => {
         expect(half.getAttribute("aria-pressed")).toBe("true");
         await tap([0, 3], 12);
         expect(half.getAttribute("aria-pressed")).toBe("false");
+        // Hovered, with the objects chosen that complete it, what it would
+        // build, pale, gone once left.
+        [
+            [-4, -1],
+            [3, -2],
+        ].forEach((at) => {
+            pointer("pointerdown", at, true);
+            pointer("pointerup", at, true);
+        });
+        const ghosts = () => figure.querySelectorAll(".dge-preview").length;
+        half.dispatchEvent(
+            new Pointer("pointerenter", { pointerType: "mouse" }),
+        );
+        expect(ghosts()).toBe(1);
+        // And the line it would write, the name M taken.
+        expect(page.querySelector(".dge-hint")!.textContent).toBe(
+            "M3 = Half(A, B)",
+        );
+        half.dispatchEvent(
+            new Pointer("pointerleave", { pointerType: "mouse" }),
+        );
+        expect(ghosts()).toBe(0);
+        expect((await saved(request)).o.length).toBe(12);
     });
 });
 

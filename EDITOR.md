@@ -878,7 +878,11 @@ l'anneau et du clavier : le menu des outils est retiré.
   `CercleCirconscrit` sur trois points, `Milieu` d'un segment, un polygone
   dès trois sommets, une intersection de deux courbes) montre pâle et sans
   nom l'objet qu'il construirait (`previewItem`, `builtFrom`, le calcul de
-  `take`).
+  `take`). De même une macro que les objets choisis complètent
+  (`previewApply`, 2026-12-01), la consigne donnant la ligne qu'elle
+  écrirait (`I, c = CercleInscrit(A, B, C)`) ; celle d'une bibliothèque est copiée dans
+  la figure le temps du survol, sans fantôme si la figure en a une autre
+  version.
 - **Aspect** : pas les pastilles rondes de l'anneau (le rond
   reste l'emblème de ce qui est contextuel), mais des boutons carrés à coins
   arrondis, en grille qui se réorganise selon la largeur du panneau ; la

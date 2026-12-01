@@ -1195,7 +1195,10 @@ const palette = toolPalette({
     hover: (entry, library) => {
         if (!entry || "tools" in entry) return hoverItem(entry);
         clearPreview();
-        showHint(startHint(entry, library?.macros));
+        showHint(
+            previewApply(entry, library) ??
+                startHint(entry, library?.macros),
+        );
     },
     close: () => {
         setPalette(false);
@@ -1774,6 +1777,8 @@ let preview: {
     objects: construction_object[];
     pointer?: point_object;
     standIns: point_object[];
+    // The figure's, a library's macro hovered copied in meanwhile.
+    macros?: Macro[];
 } | null = null;
 let hovered: construction_object[] = [];
 let refused: construction_object[] = [];
@@ -5349,6 +5354,52 @@ function beginsMacro(
     return true;
 }
 
+// Hovered, a macro the objects chosen complete shows pale and nameless what
+// it would build at once, taking them as `startApply` does, and gives the
+// line it would write. One of a library is copied into the figure
+// meanwhile, unless the figure has another version of it.
+function previewApply(macro: Macro, library?: Library): string | null {
+    const c = scene();
+    const own = c.macros;
+    if (library && conflicts(figureLibrary(), library, [macro.name])[0])
+        return null;
+    const macros = library
+        ? merge(figureLibrary(), library, [macro.name], false).library.macros
+        : own;
+    const index = macros.findIndex(({ name }) => name === macro.name);
+    let picked = withFixed(c, macros[index], [], macros);
+    let method: number | null = null;
+    for (const { object } of chosen()) {
+        if (!takesNext(designation(macros[index], picked, macros), object))
+            continue;
+        picked = withFixed(c, macros[index], [...picked, object], macros);
+        method = designation(macros[index], picked, macros).complete;
+        if (method !== null) break;
+    }
+    if (method === null) return null;
+    // Free as `applyMacro` takes them, the ghosts' aside.
+    const taken = new Set<string>();
+    let names = macros[index].finals.map((base) => {
+        let name = base;
+        for (let k = 1; c.getObj(name) || taken.has(name); k++)
+            name = `${base}${k}`;
+        taken.add(name);
+        return formatName(name);
+    });
+    c.macros = macros;
+    const count = figureObjects(c).length;
+    applyMacro(c, index, method, picked, { prefix: "‧" });
+    const objects = figureObjects(c).slice(count);
+    objects.forEach(ghostResult);
+    preview = { candidate: "tool", objects, standIns: [], macros: own };
+    // An image, by a macro that maps points.
+    if (!objects[1]) names = [formatName(objects[0].name.slice(1))];
+    const args = picked.map((initial) =>
+        typeof initial === "string" ? initial : formatArg(initial),
+    );
+    return `${names.join(", ")} = ${formatName(macro.name)}(${args.join(", ")})`;
+}
+
 // What applying it asks first.
 function startHint(macro: Macro, macros = scene().macros): string {
     const picked = withFixed(scene(), macro, [], macros);
@@ -5877,6 +5928,7 @@ function clearPreview(): void {
     preview.objects.forEach((object) => {
         if (c.getObj(object.name) === object) c.removeObject(object);
     });
+    if (preview.macros) c.macros = preview.macros;
     preview = null;
 }
 
