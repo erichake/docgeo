@@ -14,6 +14,11 @@
             <h1>Building by gesture</h1>
 
             <h2>Touching the figure</h2>
+            <p>
+                Gestures need the ring: <strong>View › Allow tool ring</strong>,
+                unchecked at first launch. DocGeo remembers it. With the ring
+                allowed:
+            </p>
             <div class="table">
                 <table>
                     <thead>
@@ -45,13 +50,6 @@
                             <td>the ring closes, no point is created</td>
                         </tr>
                         <tr>
-                            <td>an empty spot or a crossing, palette open</td>
-                            <td>
-                                nothing, except with the
-                                <i data-t="Point"></i> Point tool
-                            </td>
-                        </tr>
-                        <tr>
                             <td>an object, palette open</td>
                             <td>
                                 selection without a ring: the
@@ -62,6 +60,12 @@
                     </tbody>
                 </table>
             </div>
+            <p>
+                Without the ring, touching an object only selects it, and
+                touching an empty spot or a crossing creates nothing: the tools
+                of the <a href="menu-outils.html#palette">palette</a> build,
+                starting with <i data-t="Point"></i> <strong>Point</strong>.
+            </p>
             <p>
                 A text, an expression or a slider is only selected: they have no
                 ring.

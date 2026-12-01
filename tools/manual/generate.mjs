@@ -68,9 +68,11 @@ process.exitCode = failed ? 1 : 0;
 
 async function open(path, lang) {
     const page = await browser.newPage({ viewport: VIEWPORT });
-    await page.addInitScript(() =>
-        localStorage.setItem("docgeo-palette-open", "false"),
-    );
+    // The shots show the ring, the palette closed.
+    await page.addInitScript(() => {
+        localStorage.setItem("docgeo-palette-open", "false");
+        localStorage.setItem("docgeo-ring", "true");
+    });
     const separator = path.includes("?") ? "&" : "?";
     await page.goto(`${base}${path}${separator}lang=${lang}`);
     await page.waitForLoadState("networkidle");
