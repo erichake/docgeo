@@ -1,6 +1,8 @@
 import * as Blockly from "blockly/core";
 import "blockly/blocks";
+import { $ } from "../../dom";
 import type { Program } from "../../import/dgp_formula";
+import { PALETTE } from "../../objects/expression_list_object";
 import { BLOCK_MESSAGES, type BlockMessage } from "./messages";
 import {
     blocksProgram,
@@ -203,9 +205,16 @@ function defineBlocks(): void {
             ],
             ...turtle,
         },
+        {
+            type: "turtle_colour",
+            message0: msg("COLOUR"),
+            args0: [{ type: "input_value", name: "N" }],
+            inputsInline: true,
+            ...turtle,
+            extensions: ["dg_pen_colour"],
+        },
         ...(
             [
-                ["turtle_colour", "COLOUR", "N"],
                 ["turtle_colour_rgb", "COLOUR_RGB", "RGB"],
                 ["turtle_colour_increment", "COLOUR_INCREMENT", "COL"],
                 ["turtle_fill", "FILL", "OP"],
@@ -651,9 +660,75 @@ const STYLE_LABELS: Record<string, BlockMessage> = {
     setDash: "DASH",
 };
 
+// As DGPad's, beside the pen colour number: the colour of the number typed,
+// which its palette types (see the turtle's PALETTE).
+class PenColour extends Blockly.Field<string> {
+    constructor() {
+        super("#000");
+    }
+
+    override isSerializable(): boolean {
+        return false;
+    }
+
+    protected override initView(): void {
+        this.createBorderRect_();
+        this.getBorderRect().style.fillOpacity = "1";
+        this.getBorderRect().setAttribute("stroke", "#fff");
+        this.update();
+    }
+
+    protected override updateSize_(): void {
+        const constants = this.getConstants()!;
+        this.size_.width = constants.FIELD_COLOUR_DEFAULT_WIDTH;
+        this.size_.height = constants.FIELD_COLOUR_DEFAULT_HEIGHT;
+        this.positionBorderRect_();
+    }
+
+    private number(): Blockly.Block | null {
+        const target = this.getSourceBlock()!.getInputTargetBlock("N");
+        return target?.type === "math_number" ? target : null;
+    }
+
+    // Only beside a number, as the engine colours it.
+    update(): void {
+        const number = this.number();
+        if (number) {
+            const n = Number(number.getFieldValue("NUM"));
+            this.getBorderRect().style.fill = `#${PALETTE[(n - 1) % 70] ?? "000000"}`;
+        }
+        if (this.isVisible() !== !!number) this.setVisible(!!number);
+    }
+
+    protected override showEditor_(): void {
+        const grid = $.create("div").cls("dge-pen-colours");
+        PALETTE.forEach((hex, i) =>
+            grid.add(
+                $.create("button")
+                    .stl("background", `#${hex}`)
+                    .tap(() => {
+                        this.number()?.setFieldValue(i + 1, "NUM");
+                        Blockly.DropDownDiv.hideIfOwner(this);
+                    }),
+            ),
+        );
+        Blockly.DropDownDiv.getContentDiv().appendChild(grid.dom());
+        Blockly.DropDownDiv.setColour("#fff", "#cbd5e1");
+        Blockly.DropDownDiv.showPositionedByField(this, () => grid.dispose());
+    }
+}
+
 // A dropdown of the figure's objects, appended to the input named as its
 // field.
 function registerObjectFields(): void {
+    Blockly.Extensions.register(
+        "dg_pen_colour",
+        function (this: Blockly.Block) {
+            const swatch = new PenColour();
+            this.appendDummyInput().appendField(swatch);
+            this.setOnChange(() => swatch.getSvgRoot() && swatch.update());
+        },
+    );
     const field = (name: string, list: () => string[]) =>
         function (this: Blockly.Block) {
             this.getInput(name)!.appendField(

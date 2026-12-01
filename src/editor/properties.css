@@ -916,3 +916,21 @@ body.dge-blocks-out .dge-properties {
 .dge-coords-part {
     transition: opacity 0.15s;
 }
+/* The turtle's palette, as DGPad's, its colour 1 first. */
+.dge-pen-colours {
+    display: grid;
+    grid-template-columns: repeat(7, 18px);
+    gap: 2px;
+    padding: 2px;
+}
+.dge-pen-colours button {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 1px solid #cbd5e1;
+    border-radius: 3px;
+    cursor: pointer;
+}
+.dge-pen-colours button:hover {
+    outline: 2px solid #334155;
+}
