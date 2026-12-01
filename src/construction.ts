@@ -741,11 +741,21 @@ export class construction {
     // *************************************************
 
     formulaView(): FormulaView {
+        const view = this.view;
+        let size: Vec2 | undefined;
+        // Measured only when a formula reads it: measuring may lay the page
+        // out, and a curve's formula is evaluated thousands of times.
+        const measured = () =>
+            (size ??= this.inView(view, () => [this.width, this.height]));
         return {
             unit: this.GRID.UNIT[0],
             origin: [this.GRID.ORG[0], this.GRID.ORG[1]],
-            width: this.width,
-            height: this.height,
+            get width() {
+                return measured()[0];
+            },
+            get height() {
+                return measured()[1];
+            },
             theta: this.GRID.THETA,
             phi: this.GRID.PHI,
             degrees: this.degrees,

@@ -44,6 +44,11 @@ export class parametric_curve_object extends plotted_object {
         return value.length === 3 ? value : [value[0], value[1], 0];
     }
 
+    // The parameter at this fractional index of its points.
+    sampleParameter(index: number): number {
+        return this.min + (index * (this.max - this.min)) / (SAMPLES - 1);
+    }
+
     // Its points at regular parameters.
     get points(): (Vec3 | null)[] {
         const step = (this.max - this.min) / (SAMPLES - 1);

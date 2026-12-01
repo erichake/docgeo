@@ -348,17 +348,22 @@ export function pick(
     sides = true,
 ): Hit[] {
     const hits: (Hit & { rank: number })[] = [];
-    const objects = figureObjects(c);
+    // Only what this view draws: another view's objects, seen from it, may
+    // lie right under the pointer.
+    const objects = figureObjects(c).filter(
+        (object) =>
+            object.isVisible &&
+            object.hasView &&
+            !ignored.has(object) &&
+            !asleep(object) &&
+            (object.view === c.view || object.alsoIn.includes(c.view)),
+    );
     const segments = new Map<point_object, Set<point_object>>();
     if (sides)
         objects.forEach((object) => {
             if (
                 !(object instanceof segment_object) ||
-                object.type !== "segment" ||
-                !object.isVisible ||
-                !object.hasView ||
-                ignored.has(object) ||
-                asleep(object)
+                object.type !== "segment"
             )
                 return;
             const { P1, P2 } = object as segment_object;
@@ -372,13 +377,6 @@ export function pick(
             }
         });
     objects.forEach((object) => {
-        if (
-            !object.isVisible ||
-            !object.hasView ||
-            ignored.has(object) ||
-            asleep(object)
-        )
-            return;
         if (sides && object instanceof polygon_object && !object.plane) {
             let best = radius;
             let rank = 0;

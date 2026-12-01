@@ -255,6 +255,20 @@ describe("Parametric curves", () => {
         });
     });
 
+    it("meet a curve they lie on where its branches cross, at once", () => {
+        const folium = ["[3*cos(3t)*cos(t), 3*cos(3t)*sin(t)]", 0, "π"];
+        const start = performance.now();
+        const c = scene([
+            ["PCur", "a", folium],
+            ["PCur", "g", folium],
+            ...meeting(0, 1, 2),
+        ]);
+        expect(performance.now() - start).toBeLessThan(2000);
+        // Its triple point, where different branches cross.
+        expect(solutions(c)).toHaveLength(1);
+        expectClose(solutions(c)[0], [0, 0, 0]);
+    });
+
     it("in space, meet only what they touch", () => {
         const helix = ["PCur", "c", ["[cos(t),sin(t),t]", 0, 10]];
         const space = { "3d": 1, th: 0.5, ph: 0.6 };

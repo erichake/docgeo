@@ -153,6 +153,11 @@ L'origine et l'unité de chaque vue ne font pas d'étape d'annulation (comme
 celles de la première) ; à la reconstruction d'une étape, chaque vue garde
 ce qu'elle montre au même endroit de l'écran (`reframe`, `lefts`).
 
+Un clic ou un survol ne désigne que les objets que dessine la vue sous le
+pointeur (`pick`) : ceux d'une autre vue, vus depuis celle-ci, peuvent y
+être au même endroit (2026-12-01, retour d'Yves Martin : deux trifoliums
+confondus, l'un par vue).
+
 Fichier > Vue > Déplacer la vue à gauche, à droite : la colonne de la vue active
 échange sa place avec sa voisine (`shiftView`, `moveView` du moteur), une
 étape d'annulation. Chaque étape de l'historique garde l'identifiant de ses

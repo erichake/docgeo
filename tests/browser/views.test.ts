@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import "../../src/construction";
 import type { construction } from "../../src/construction";
 import { describeDgo, readDgo } from "../../src/dgo";
+import { pick } from "../../src/editor/pick";
 import { importGgbFromUrl } from "../../src/ggb_importer";
 import type { expression_object } from "../../src/objects/expression_object";
 import type { point_object } from "../../src/objects/point_object";
@@ -129,6 +130,17 @@ describe("An object drawn in several views", () => {
         c.moveView(1, 0);
         const A = c.getObj("A")!;
         expect([A.view, A.alsoIn]).toEqual([1, [0]]);
+    });
+
+    it("is picked in its views, nothing of another view", () => {
+        const names = (c: construction, view: number, at: [number, number]) => {
+            c.view = view;
+            return pick(c, at).map(({ object }) => object.name);
+        };
+        // A, of the left view, seen from the right one at s's end.
+        expect(names(open(), 1, [120, 160])).toEqual(["s"]);
+        expect(names(open(), 0, [240, 220])).toEqual(["A"]);
+        expect(names(open(TWICE), 1, [120, 160])).toEqual(["A", "s"]);
     });
 });
 

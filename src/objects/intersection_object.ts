@@ -109,21 +109,31 @@ function curveRoots(
 type Traced = Pick<locus_object, "points">;
 
 // Where distance(point) changes sign along the locus' polyline, linearly
-// interpolated between its consecutive points.
-function locusRoots(locus: Traced, distance: (point: Vec3) => number): Vec3[] {
-    const roots: Vec3[] = [];
-    locus.points.forEach((point, index) => {
+// interpolated between its consecutive points, with its fractional index
+// along it.
+function locusCrossings(
+    locus: Traced,
+    distance: (point: Vec3) => number,
+): [Vec3, number][] {
+    const roots: [Vec3, number][] = [];
+    const { points } = locus;
+    points.forEach((point, index) => {
         if (!point) return;
         const h0 = distance(point);
-        if (h0 === 0) roots.push(point);
-        const next = locus.points[index + 1];
+        if (h0 === 0) roots.push([point, index]);
+        const next = points[index + 1];
         if (!next) return;
         const h1 = distance(next);
-        if (h0 * h1 < 0)
-            roots.push(vAdd(point, vScale(vSub(next, point), h0 / (h0 - h1))));
+        if (h0 * h1 < 0) {
+            const f = h0 / (h0 - h1);
+            roots.push([vAdd(point, vScale(vSub(next, point), f)), index + f]);
+        }
     });
     return roots;
 }
+
+const locusRoots = (locus: Traced, distance: (point: Vec3) => number): Vec3[] =>
+    locusCrossings(locus, distance).map(([point]) => point);
 
 // The direction space is flattened along to find where lines and curves may
 // cross: the plane's own normal, or one that no line nor curve of a figure is
@@ -132,8 +142,12 @@ const Z: Vec3 = [0, 0, 1];
 const OBLIQUE: Vec3 = [0.1372, 0.2917, 1];
 
 // Where their polylines, seen along a direction, cross: in space, where they
-// meet, up to the length of a side.
-function crossings(first: Traced, second: Traced, along: Vec3 = Z): Vec3[] {
+// meet, up to the length of a side; with their fractional indices along both.
+function crossings(
+    first: Traced,
+    second: Traced,
+    along: Vec3 = Z,
+): [Vec3, number, number][] {
     const { points } = first;
     const others = { points: second.points };
     return points.flatMap((a, index) => {
@@ -142,31 +156,30 @@ function crossings(first: Traced, second: Traced, along: Vec3 = Z): Vec3[] {
         const direction = vSub(b, a);
         const squared = vDot(direction, direction);
         const [nx, ny, nz] = vCross(direction, along);
-        return locusRoots(
+        return locusCrossings(
             others,
             ([x, y, z]) => (x - a[0]) * nx + (y - a[1]) * ny + (z - a[2]) * nz,
-        ).filter((point) => {
+        ).flatMap(([point, other]): [Vec3, number, number][] => {
             const offset = vSub(point, a);
             const t = vDot(offset, direction);
-            return (
-                t >= 0 &&
+            return t >= 0 &&
                 t < squared &&
                 (along === Z ||
                     vDot(offset, offset) - (t * t) / squared <= squared)
-            );
+                ? [[point, index + t / squared, other]]
+                : [];
         });
     });
 }
 
-// Where the curves meet, from a point near it: Newton's method, along their
-// tangents.
+// Where the curves meet, from parameters near it: Newton's method, along
+// their tangents.
 function refined(
     first: parametric_curve_object,
     second: parametric_curve_object,
-    point: Vec3,
+    s: number,
+    t: number,
 ): Vec3 | null {
-    let s = first.alphaOf(point)!;
-    let t = second.alphaOf(point)!;
     for (let i = 0; i < 5; i++) {
         const u = first.tangentAt(s);
         const v = second.tangentAt(t);
@@ -727,7 +740,9 @@ export class intersection_object extends point_object {
     }
 
     computeLocusLocus(first: locus_object, second: locus_object): void {
-        this.assignCurvePoints(() => crossings(first, second));
+        this.assignCurvePoints(() =>
+            crossings(first, second).map(([point]) => point),
+        );
     }
 
     private computeParametric(
@@ -740,10 +755,19 @@ export class intersection_object extends point_object {
             distinct(
                 other instanceof parametric_curve_object
                     ? crossings(curve, other, OBLIQUE)
-                          .map((point) => refined(curve, other, point))
+                          .map(([, s, t]) =>
+                              refined(
+                                  curve,
+                                  other,
+                                  curve.sampleParameter(s),
+                                  other.sampleParameter(t),
+                              ),
+                          )
                           .filter((point) => point !== null)
                     : other.familytype === "locus"
-                      ? crossings(curve, other as locus_object, OBLIQUE)
+                      ? crossings(curve, other as locus_object, OBLIQUE).map(
+                            ([point]) => point,
+                        )
                       : parametricRoots(curve, ...nearness(other)),
             ),
         );
