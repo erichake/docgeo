@@ -8,9 +8,13 @@ const cleanup: (() => void)[] = [];
 afterEach(() => cleanup.splice(0).forEach((dispose) => dispose()));
 
 // The editor in a frame, which loads and saves figures.
-async function editor() {
+async function editor(ring = false) {
     localStorage.setItem("docgeo-palette-open", "false");
-    cleanup.push(() => localStorage.removeItem("docgeo-palette-open"));
+    localStorage.setItem("docgeo-ring", String(ring));
+    cleanup.push(() => {
+        localStorage.removeItem("docgeo-palette-open");
+        localStorage.removeItem("docgeo-ring");
+    });
     const iframe = $.create("iframe")
         .att("src", "/editor.html?embed&lang=en")
         .stl("width:1100px;height:700px;border:0")
@@ -245,6 +249,55 @@ describe("The tool palette", () => {
         await expect.poll(types).toEqual(["On", "Pt", "Int"]);
     });
 
+    // Without the ring, the palette closed too, a click chooses an object
+    // and makes no point; with it, the void and crossings make points, the
+    // palette open too.
+    it("leaves the points to the tools unless the ring is allowed", async () => {
+        for (const ring of [false, true]) {
+            const { page, request } = await editor(ring);
+            await request("load", {
+                data: new TextEncoder().encode(JSON.stringify(TRIANGLE)).buffer,
+                format: "dgo",
+            });
+            const { v } = await saved(request);
+            const figure = page.querySelector("body > svg:has([data-layer])")!;
+            const box = figure.getBoundingClientRect();
+            const Pointer = (page.defaultView as typeof window).PointerEvent;
+            const tap = ([x, y]: number[]) => {
+                const at = {
+                    clientX: box.left + v.o[0] + x * v.u,
+                    clientY: box.top + v.o[1] - y * v.u,
+                    bubbles: true,
+                    isPrimary: true,
+                    pointerType: "mouse",
+                };
+                figure.dispatchEvent(new Pointer("pointerdown", at));
+                figure.dispatchEvent(new Pointer("pointerup", at));
+            };
+            const types = async () =>
+                (await saved(request)).o
+                    .slice(5)
+                    .map(([type]: string[]) => type);
+            const rings = () =>
+                page.querySelectorAll(".dge-ring button").length;
+            tap([3, -2]);
+            expect(rings() > 0).toBe(ring);
+            expect(page.querySelector(".dge-bar-name")!.textContent).toBe("B");
+            tap([8, 5]);
+            tap([8, 5]);
+            const crossing = [-4 + (32 / 50) ** 0.5 * 7, -1 - (32 / 50) ** 0.5];
+            tap(crossing);
+            (
+                page.querySelector(
+                    `.dge-bar [aria-controls="dge-palette"]`,
+                ) as HTMLElement
+            ).click();
+            tap([8, 4]);
+            await expect.poll(types).toEqual(ring ? ["Pt", "Int", "Pt"] : []);
+            cleanup.splice(0).forEach((dispose) => dispose());
+        }
+    });
+
     // Its center designated with Shift, it takes point after point, or
     // object after object, each one's image shown first; otherwise, it asks
     // for its center again.
@@ -463,7 +516,7 @@ describe("The tool palette", () => {
     // Kept are only the arguments designated after the tool of the menu:
     // the ring's builds a single object.
     it("keeps no argument designated before the tool", async () => {
-        const { page, request } = await editor();
+        const { page, request } = await editor(true);
         await request("load", {
             data: new TextEncoder().encode(
                 JSON.stringify({

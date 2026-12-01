@@ -18,7 +18,11 @@ afterEach(() => cleanup.splice(0).forEach((dispose) => dispose()));
 
 async function host() {
     localStorage.setItem("docgeo-palette-open", "false");
-    cleanup.push(() => localStorage.removeItem("docgeo-palette-open"));
+    localStorage.setItem("docgeo-ring", "true");
+    cleanup.push(() => {
+        localStorage.removeItem("docgeo-palette-open");
+        localStorage.removeItem("docgeo-ring");
+    });
     const iframe = $.create("iframe")
         .att("src", "/editor.html?embed&lang=en")
         .stl("width:900px;height:600px;border:0")

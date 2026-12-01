@@ -1461,6 +1461,12 @@ const menus: Menu[] = [
             toggle("history", historyButton),
             toggle("palette", paletteButton),
             toggle("properties", propertiesButton),
+            null,
+            {
+                label: message("tool_ring"),
+                run: () => setRing(!ringOn),
+                checked: () => ringOn,
+            },
             ...(document.fullscreenEnabled
                 ? [
                       null,
@@ -1678,6 +1684,15 @@ function setPalette(on: boolean, remember = true): void {
         // Storage refused: keep the state for this page.
     }
 }
+function setRing(on: boolean): void {
+    ringOn = on;
+    closeRing();
+    try {
+        localStorage.setItem(RING_STORAGE, String(on));
+    } catch {
+        // Storage refused: keep the state for this page.
+    }
+}
 // Preserve the figure's screen coordinates while the panels fade over it.
 let narrowing = 0;
 onEnlarge((out, duration) => {
@@ -1788,6 +1803,10 @@ let paletteOpen = false;
 // back.
 let overPalette = false;
 const PALETTE_STORAGE = "docgeo-palette-open";
+// Without the ring, the tools alone make objects: a click in the void makes
+// no point, a click on an object only chooses it.
+let ringOn = false;
+const RING_STORAGE = "docgeo-ring";
 // The point whose magnets are being chosen, and the one whose reach is set.
 let magnetizing: {
     point: point_object;
@@ -3250,8 +3269,7 @@ function wantsPoint(hits: Hit[]): boolean {
         );
     }
     const field = editing();
-    if (!field)
-        return !propertiesOpen && !paletteOpen && !ghosts && !magnetizing;
+    if (!field) return !propertiesOpen && ringOn && !ghosts && !magnetizing;
     const call = typedCall(field);
     return (
         expectsPoint(field, call) &&
@@ -4007,13 +4025,13 @@ function hold(c: construction, hit: Hit, previous: Vec2): Vec2 {
 }
 
 // Selects the object, and opens the ring of its tools if it has some, but
-// not with the palette, which then shows them.
+// not with the palette, which then shows them, nor without the ring.
 function openRing(hit: Hit, client: Vec2): void {
     const c = scene();
     held = { hit, client, screen: hold(c, hit, c.pt3D(hit.at)) };
     highlight(hit.object);
     showActions();
-    if (paletteOpen) return;
+    if (paletteOpen || !ringOn) return;
     const tools = toolsFor(hit.object, vec3()).filter(
         (tool) => tool.mode !== "macros" || ringMacros(hit.object).length > 0,
     );
@@ -7258,8 +7276,9 @@ $("body").on(
             named instanceof point_object
                 ? [box.left + named.sx, box.top + named.sy]
                 : [event.clientX, event.clientY];
-        // The palette open, no ring shows: another object is chosen at once.
-        if (!adding && held && !(paletteOpen && hits[0])) return closeRing();
+        // No ring shown: another object is chosen at once.
+        if (!adding && held && !((paletteOpen || !ringOn) && hits[0]))
+            return closeRing();
         if (adding && inspecting()) {
             const object = propertyObject(event);
             if (!hits.some((hit) => hit.object === object) && object)
@@ -7348,8 +7367,7 @@ $("body").on(
         }
         if (stepping) return;
         if (named) return editName(named);
-        // The palette open, its tool makes the points.
-        const cross = !paletteOpen && crossing(c, screen, hits);
+        const cross = ringOn && crossing(c, screen, hits);
         if (cross) return done(addCrossing(cross));
         if (hits[0])
             return chooseHit(hits, client, (hit) => openRing(hit, client));
@@ -7379,7 +7397,7 @@ $("body").on(
                 client,
             );
         const field = typing;
-        if ((paletteOpen || activated) && !field) return;
+        if ((!ringOn || activated) && !field) return;
         const point = addFreePoint(screen);
         if (!point) return;
         done(point);
@@ -9220,6 +9238,11 @@ try {
     // Storage refused: use the initial default.
 }
 if (showPalette) setPalette(true);
+try {
+    ringOn = localStorage.getItem(RING_STORAGE) === "true";
+} catch {
+    // Storage refused: no ring.
+}
 
 export const EDITOR_READY =
     !embedded && FIGURE_URL ? openPublished(FIGURE_URL) : newFigure();

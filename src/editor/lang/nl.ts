@@ -178,6 +178,7 @@ const nl: Texts = {
         full_reach: "Overal",
         close_properties: "Eigenschappen sluiten",
         palette: "Gereedschapspalet",
+        tool_ring: "Gereedschapsring toestaan",
         close_palette: "Gereedschapspalet sluiten",
         properties_hint:
             "Selecteer een object in de figuur of kies het uit de lijst; ⌘-klik, Ctrl-klik of lang drukken voegt er meer toe. De assen en het rooster stel je in op het tabblad Figuur.",

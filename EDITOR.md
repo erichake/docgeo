@@ -821,8 +821,16 @@ l'anneau et du clavier : le menu des outils est retiré.
 - **Ouverture mémorisée** (2026-10-30) : visible au premier lancement, puis
   son état ouvert ou fermé est gardé dans le navigateur (`localStorage`,
   `docgeo-palette-open`) et restauré au lancement suivant.
+- **Anneau autorisé ou non** (décidé avec l'auteur le 2026-12-01) : la
+  préférence « Autoriser l'anneau d'outils » du menu Affichage, entre deux
+  séparateurs, gardée par le navigateur (`docgeo-ring`), décochée au
+  premier lancement. Décochée, il n'y a plus d'anneau : un clic sur un
+  objet le choisit seulement, comme palette ouverte. Cochée, un clic dans
+  le vide ou au croisement de deux objets crée un point, palette ouverte
+  ou non. Le mode ne dépend plus de la visibilité de la palette : la
+  fermer créait des points sans qu'on le veuille.
 - **Points par les outils seuls** (décidé avec l'auteur le 2026-10-30) :
-  palette ouverte et sans outil, la figure se manipule, un clic dans le
+  anneau non autorisé et sans outil, la figure se manipule, un clic dans le
   vide ou au croisement de deux objets ne crée pas de point (la ligne de
   saisie qui attend un point excepté). Le premier outil de la palette,
   « Point » (un point et son nom, comme dans GeoGebra), propre à la
@@ -833,7 +841,7 @@ l'anneau et du clavier : le menu des outils est retiré.
   Aucun outil n'est pris d'office à l'ouverture : la figure s'ouvrirait
   en création, un glisser au doigt ne la déplaçant plus. Sous 600 px,
   choisir un outil refermant la palette, la figure n'est jamais visible
-  palette ouverte : son clic vide reste celui de l'anneau.
+  palette ouverte.
 - **Choix d'un objet** : un clic sur un objet le choisit (il brille, la barre
   montre ses actions) **sans ouvrir d'anneau** (décidé avec l'auteur le
   2026-10-29) : la palette montre ses outils. Un clic sur un autre objet le

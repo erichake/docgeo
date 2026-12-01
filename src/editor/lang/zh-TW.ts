@@ -165,6 +165,7 @@ const zh_TW: Texts = {
         full_reach: "任意位置",
         close_properties: "關閉屬性",
         palette: "工具面板",
+        tool_ring: "允許工具環",
         close_palette: "關閉工具面板",
         properties_hint:
             "在圖形中選取一個物件，或從清單中選擇；⌘-點按、Ctrl-點按或長按可加入其他物件。座標軸與格線在「圖形」分頁中設定。",

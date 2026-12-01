@@ -181,6 +181,7 @@ const de: Texts = {
         full_reach: "Überall",
         close_properties: "Eigenschaften schließen",
         palette: "Werkzeugpalette",
+        tool_ring: "Werkzeugring erlauben",
         close_palette: "Werkzeugpalette schließen",
         properties_hint:
             "Wählen Sie ein Objekt in der Figur oder in der Liste aus; ⌘-Klick, Strg-Klick oder langes Drücken fügt weitere hinzu. Achsen und Gitter werden im Tab „Figur“ eingestellt.",

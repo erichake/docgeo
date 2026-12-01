@@ -174,6 +174,7 @@ const fr: Texts = {
         full_reach: "Partout",
         close_properties: "Fermer les propriétés",
         palette: "Palette d'outils",
+        tool_ring: "Autoriser l'anneau d'outils",
         close_palette: "Fermer la palette d'outils",
         properties_hint:
             "Désignez un objet dans la figure, ou choisissez-le dans la liste ; ⌘-clic, Ctrl-clic ou appui long en ajoutent d'autres. Les axes et la grille se règlent dans l'onglet Figure.",

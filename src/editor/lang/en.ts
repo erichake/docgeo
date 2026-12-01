@@ -171,6 +171,7 @@ export default {
     full_reach: "Everywhere",
     close_properties: "Close properties",
     palette: "Tool palette",
+    tool_ring: "Allow tool ring",
     close_palette: "Close tool palette",
     properties_hint:
         "Select an object in the figure, or choose it from the list; ⌘-click, Ctrl-click or a long press adds others. The axes and the grid are set in the Figure tab.",

@@ -175,6 +175,7 @@ const es: Texts = {
         full_reach: "En todas partes",
         close_properties: "Cerrar las propiedades",
         palette: "Paleta de herramientas",
+        tool_ring: "Permitir el anillo de herramientas",
         close_palette: "Cerrar la paleta de herramientas",
         properties_hint:
             "Selecciona un objeto en la figura o elígelo en la lista; ⌘-clic, Ctrl-clic o una pulsación larga añaden otros. Los ejes y la cuadrícula se ajustan en la pestaña Figura.",
