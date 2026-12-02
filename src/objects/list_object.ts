@@ -572,7 +572,7 @@ export class list_object extends construction_object {
         const stroke = color ?? this.stroke_color;
         return this.nature === "point"
             ? `fill:${fill};stroke:${this.border || this.shape === "cross" ? stroke : "none"};stroke-width:${(this.shape === "cross" && 2 * this.border) || this.border || 2}`
-            : `fill:${["segment", "line", "ray", "curve"].includes(this.nature) ? "none" : fill};fill-opacity:${this.opacity ?? 0};stroke:${stroke};stroke-width:${this.size}`;
+            : `fill:${["segment", "line", "ray"].includes(this.nature) ? "none" : fill};fill-opacity:${this.opacity ?? 0};stroke:${stroke};stroke-width:${this.size}`;
     }
 }
 

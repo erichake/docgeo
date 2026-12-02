@@ -100,11 +100,12 @@ export abstract class plotted_object extends construction_object {
     bounds: [CurveBound, CurveBound];
     screenPoints: (Vec2 | null)[] = [];
     // The parameters of screenPoints.
-    private params: number[] = [];
+    protected params: number[] = [];
     // Whether the curve is continuous between screenPoints[i] and [i + 1].
     private links: boolean[] = [];
     private bisections = 0;
     private path!: DOMElement;
+    private area!: DOMElement;
     private hitArea!: DOMElement;
 
     constructor(
@@ -396,18 +397,37 @@ export abstract class plotted_object extends construction_object {
     render(): void {
         this.dom.stl("display", this.isVisible ? "block" : "none");
         if (!this.isVisible) return;
-        let previous: Vec2 | null = null;
-        const d = this.screenPoints.reduce((path, point, index) => {
-            if (!point) {
-                previous = null;
-                return path;
-            }
-            const connected = previous !== null && this.isConnected(index - 1);
-            previous = point;
-            return `${path}${connected ? " L" : " M"}${point[0]} ${point[1]}`;
-        }, "");
+        const pieces: number[][] = [];
+        this.screenPoints.forEach((point, index) => {
+            if (!point) return;
+            if (this.screenPoints[index - 1] && this.isConnected(index - 1))
+                pieces.at(-1)!.push(index);
+            else pieces.push([index]);
+        });
+        const lines = pieces.map((piece) =>
+            piece
+                .map((i, k) => {
+                    const [x, y] = this.screenPoints[i]!;
+                    return `${k ? "L" : "M"}${x} ${y}`;
+                })
+                .join(" "),
+        );
+        const d = lines.join(" ");
         this.path.att("d", d);
         this.hitArea.att("d", d);
+        if (this.opacity)
+            this.area.att(
+                "d",
+                pieces
+                    .map((piece, i) => this.enclosed(piece, lines[i]))
+                    .join(" "),
+            );
+    }
+
+    // The region a piece of it encloses, filled with its opacity: as a
+    // locus's in DGPad, closed by its chord.
+    protected enclosed(_piece: number[], line: string): string {
+        return line;
     }
 
     static override pressedOn = "hits" as const;
@@ -421,6 +441,11 @@ export abstract class plotted_object extends construction_object {
                 "fill:none;stroke:transparent;pointer-events:stroke;cursor:pointer",
             )
             .stl("stroke-width", t.prefs.curve.touchsize);
+        t.area = t.svg
+            .shape("path")
+            .stl("fill", t.fill_color)
+            .stl("fill-opacity", t.opacity ?? 0)
+            .stl("pointer-events", "none");
         t.path = t.svg
             .shape("path")
             .stl("fill", "none")
@@ -428,7 +453,7 @@ export abstract class plotted_object extends construction_object {
             .stl("stroke-width", t.size)
             .stl("stroke-dasharray", t.strokeDashArray)
             .stl("pointer-events", "none");
-        return dom.add(t.hitArea, t.path);
+        return dom.add(t.hitArea, t.area, t.path);
     }
 }
 
@@ -475,6 +500,14 @@ export class curve_object extends plotted_object {
 
     alphaOf(target: Vec3): number {
         return target[0];
+    }
+
+    // As in DGPad, with both bounds, down to the x axis.
+    protected enclosed(piece: number[], line: string): string {
+        if (this.min === null || this.max === null) return line;
+        const foot = (i: number) =>
+            this.C.pt3D([this.params[i], 0, 0]).join(" ");
+        return `${line} L${foot(piece.at(-1)!)} L${foot(piece[0])}`;
     }
 
     project(): void {

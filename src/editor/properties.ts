@@ -14,6 +14,7 @@ import { fixed_angle_object } from "../objects/fixed_angle_object";
 import { list_object } from "../objects/list_object";
 import { image_object } from "../objects/image_object";
 import { locus_object } from "../objects/locus_object";
+import { plotted_object } from "../objects/curve_object";
 import { panel_object } from "../objects/panel_object";
 import { button_object } from "../objects/button_object";
 import { event_object } from "../objects/event_object";
@@ -817,14 +818,18 @@ export function propertiesPanel(options: {
                 object.strokeOpacity = value / 100;
             },
         );
-        // A locus has no default opacity in .dgo, yet is filled like DGPad's.
+        // A locus or a curve has no default opacity in .dgo, yet is filled
+        // like DGPad's.
         const filled = unpaneled.filter(
             (object) =>
                 !(object instanceof image_object) &&
                 !(object instanceof expression_object) &&
                 !isDots(object) &&
                 (object.opacity !== undefined ||
-                    object instanceof locus_object),
+                    object instanceof locus_object ||
+                    object instanceof plotted_object ||
+                    (object instanceof list_object &&
+                        object.nature === "curve")),
         );
         showFill = color(
             appearance,

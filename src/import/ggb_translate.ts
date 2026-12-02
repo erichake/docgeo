@@ -3033,7 +3033,16 @@ export function translateGgb(
             const lineOpacity = attribute(element, "lineStyle", "opacity");
             if (lineOpacity) parts.push(`lo:${Number(lineOpacity) / 255}`);
             const alpha = Number(color?.getAttribute("alpha") ?? 0);
-            if (alpha > 0 && alpha <= 1) parts.push(`o:${alpha}`);
+            // GeoGebra doesn't fill a function's graph, unlike DGPad.
+            if (
+                alpha > 0 &&
+                alpha <= 1 &&
+                !(
+                    kind === "curve" &&
+                    element.getAttribute("type") === "function"
+                )
+            )
+                parts.push(`o:${alpha}`);
             const decoration = attribute(element, "decoration", "type");
             if (
                 element.getAttribute("type")?.startsWith("segment") &&
