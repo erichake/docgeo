@@ -108,6 +108,13 @@ const zh: Texts = {
         recent_missing: "找不到文件“%”：它可能已被移动、重命名或删除。",
         unsaved_figures: "未保存的图形",
         delete: "删除",
+        paste: "粘贴",
+        paste_none:
+            "剪贴板中既没有 DocGeo 图形（“嵌入网页”复制的代码或链接），也没有 YouTube 或 Vimeo 视频",
+        paste_denied: "浏览器不允许读取剪贴板：请使用 %",
+        paste_figure: "DocGeo 图形：链接到其文件，还是嵌入到本图形中？",
+        paste_link: "链接到文件",
+        paste_embed: "嵌入图形",
         eraser: "橡皮擦",
         axes: "坐标系",
         space: "3D 视图",

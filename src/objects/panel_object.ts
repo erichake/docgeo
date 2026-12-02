@@ -17,7 +17,7 @@ import {
 import { expression_object, formatValue, loadKaTeX } from "./expression_object";
 
 // DGPad's panel inside the frame, and its text.
-const PANEL_MARGIN = 10;
+export const PANEL_MARGIN = 10;
 const PANEL_TEXT =
     "font-size:16px;font-family:Helvetica,Arial,sans-serif;text-shadow:1px 1px 5px #777;white-space:pre-wrap;text-align:center";
 
@@ -34,7 +34,7 @@ export type PanelNode =
       };
 
 const TAGS: ReadonlySet<string> = new Set(
-    "a b big br center div em font h1 h2 h3 h4 h5 h6 hr i input label li ol option p pre s select small span strong sub sup table tbody td tfoot th thead tr u ul".split(
+    "a b big br center div em font h1 h2 h3 h4 h5 h6 hr i iframe input label li ol option p pre s select small span strong sub sup table tbody td tfoot th thead tr u ul".split(
         " ",
     ),
 );
@@ -42,6 +42,9 @@ const TAGS: ReadonlySet<string> = new Set(
 // The attributes kept, the others being dropped.
 const ATTRIBUTES: Record<string, string[]> = {
     a: ["href"],
+    // DocGeo's reader in a frame opens the figure of its link, or the one
+    // the frame holds, in base 64.
+    iframe: ["src", "data-figure"],
     font: ["color", "size", "face"],
     input: ["type", "target", "min", "max", "step", "value", "size"],
     // A menu's options: those of the list of the expression it populates.
@@ -66,8 +69,19 @@ const INPUT_TYPES = [
     "hidden",
 ];
 const LINK = /^https?:\/\//i;
+// The only frames shown, a closed list: DocGeo's reader, beside the page, a
+// YouTube video, without its cookies, or a Vimeo one, without tracking.
+const FRAME =
+    /^(?:index\.html\?.*|https:\/\/www\.youtube-nocookie\.com\/embed\/[\w-]{11}(?:\?start=\d+)?|https:\/\/player\.vimeo\.com\/video\/\d+\?(?:h=\w+&)?dnt=1)$/;
+const BASE64 = /^(?:[\dA-Za-z+/]{4})*(?:[\dA-Za-z+/]{2}==|[\dA-Za-z+/]{3}=)?$/;
 // A resource other than an embedded image.
 const EXTERNAL = /image-set\(|url\(\s*(?!["']?data:image\/)/i;
+
+// How many figures' frames the reader is in.
+const depth = (view: Window): number =>
+    view.frameElement?.classList.contains("docgeo-panel-frame")
+        ? 1 + depth(view.parent)
+        : 0;
 
 // DGPad's text without its elements' event attributes, scripts the import
 // drops (a field selecting its text when clicked): a text that keeps another
@@ -123,6 +137,12 @@ function panelNode(node: Node): PanelNode[] {
     const type = element.getAttribute("type")?.toLowerCase() ?? "text";
     if (tag === "input" && !INPUT_TYPES.includes(type))
         throw new Error(`Unsupported DGP panel input ${type}`);
+    if (
+        tag === "iframe" &&
+        (!FRAME.test(element.getAttribute("src") ?? "") ||
+            !BASE64.test(element.getAttribute("data-figure") ?? ""))
+    )
+        throw new Error("Unsupported DGP panel iframe");
     const style: [string, string][] = [];
     for (const name of Array.from(element.style)) {
         const value = element.style.getPropertyValue(name);
@@ -199,6 +219,9 @@ export class panel_object extends construction_object {
     formulas: Map<string, FormulaNode>;
     refs: Map<string, construction_object>;
     private vec3: boolean;
+    // Its foreignObject, frame and text, which its box places.
+    private shape: DOMElement[] = [];
+    private figure?: string;
     private texts: {
         element: DOMElement;
         source: string;
@@ -280,9 +303,26 @@ export class panel_object extends construction_object {
         );
     }
 
+    // Moved or sized in place, its frames aren't loaded anew.
+    private place(): void {
+        const [x, y, width, height] = this.box;
+        const [panel, frame, text] = this.shape;
+        panel
+            .att("x", x)
+            .att("y", y)
+            .att("width", width + 2 * this.size)
+            .att("height", height + 2 * this.size);
+        frame.stl("width", `${width}px`).stl("height", `${height}px`);
+        text.stl("width", `${width - 2 * PANEL_MARGIN}px`).stl(
+            "height",
+            `${height - 2 * PANEL_MARGIN}px`,
+        );
+    }
+
     render(): void {
         this.dom.stl("display", this.isVisible ? "block" : "none");
         if (!this.isVisible) return;
+        this.place();
         this.texts.forEach((text) => {
             const parts = this.display(text.source);
             const rendered = parts.join("$");
@@ -375,6 +415,31 @@ export class panel_object extends construction_object {
         }
         const element = $.create(node.tag as keyof HTMLElementTagNameMap);
         node.attributes.forEach(([name, value]) => element.att(name, value));
+        if (node.tag === "iframe") {
+            const src = element.getAtt("src")!;
+            const figure = element.getAtt("data-figure");
+            element
+                .cls("docgeo-panel-frame")
+                .att("allow", "fullscreen")
+                .stl(
+                    "display:block;width:100%;height:100%;border:0;pointer-events:auto",
+                );
+            if (!src.startsWith("index"))
+                element.att("sandbox", "allow-scripts allow-same-origin");
+            // A figure framing itself would never end.
+            else if (depth(window) > 1) element.att("src", "about:blank");
+            else if (figure)
+                element.att(
+                    "src",
+                    `${src}&url=${(this.figure ??= URL.createObjectURL(
+                        new Blob([
+                            Uint8Array.from(atob(figure), (c) =>
+                                c.charCodeAt(0),
+                            ),
+                        ]),
+                    ))}`,
+                );
+        }
         node.style.forEach(([name, value]) => element.stl(name, value));
         if (node.tag === "a")
             element
@@ -419,7 +484,6 @@ export class panel_object extends construction_object {
         t.texts = [];
         t.fields = [];
         t.menus = [];
-        const [x, y, width, height] = t.box;
         const opacity = (t.opacity ?? 1) * 100;
         const mix = (color: string) =>
             `color-mix(in srgb, ${color} ${opacity}%, transparent)`;
@@ -428,26 +492,20 @@ export class panel_object extends construction_object {
             .stl("position", "absolute")
             .stl("left", `${PANEL_MARGIN}px`)
             .stl("top", `${PANEL_MARGIN}px`)
-            .stl("width", `${width - 2 * PANEL_MARGIN}px`)
-            .stl("height", `${height - 2 * PANEL_MARGIN}px`)
             .add(...t.nodes.map((node) => t.build(node)));
         const frame = $.create("div")
             .stl("position", "relative")
             .stl("box-sizing", "content-box")
-            .stl("width", `${width}px`)
-            .stl("height", `${height}px`)
             .stl("border", `${t.size}px solid ${mix(t.stroke_color)}`)
             .stl("border-radius", `${t.radius}px`)
             .stl("background", mix(t.fill_color))
             .add(text);
         const panel = t.svg
             .shape("foreignObject")
-            .att("x", x)
-            .att("y", y)
-            .att("width", width + 2 * t.size)
-            .att("height", height + 2 * t.size)
             .stl("overflow:visible;pointer-events:none")
             .add(frame);
+        t.shape = [panel, frame, text];
+        t.place();
         return t.svg.shape("g").add(panel);
     }
 }

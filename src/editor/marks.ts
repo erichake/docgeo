@@ -28,6 +28,10 @@ const WATCHED = {
 
 const drawMark = (object: Element, wider: number, className: string) => {
     const mark = $(object.cloneNode(true) as Element).cls(className);
+    // Hidden, its HTML would still load its frames.
+    mark.dom()
+        .querySelectorAll("foreignObject")
+        .forEach((html) => html.remove());
     mark.dom()
         .querySelectorAll<SVGElement>("*")
         .forEach(({ style }) => {

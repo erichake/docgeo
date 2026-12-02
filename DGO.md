@@ -830,7 +830,19 @@ pour une seule valeur (2026-11-17).
     s'affiche sans elles). Position et taille intérieure en
     pixels ; couleur (`c`) du cadre, couleur (`fc`) du fond, opacité (`o`) des
     deux, taille (`s`) du cadre,
-    précision (`p`) des valeurs.
+    précision (`p`) des valeurs. Une `iframe`, qui remplit le cadre, n'est
+    gardée que si son `src` est dans une liste fermée (ajout du 2026-12-02) :
+    le lecteur DocGeo voisin, `index.html?…` (paramètres de « Page web »
+    d'`EMBED.md`), ouvrant la figure de son `url=` ou, sans `url=`, celle
+    que porte son attribut `data-figure` (fichier `.dgo`, `.dgp` ou `.ggb`
+    en base 64, passé au lecteur par une adresse `blob:`), deux niveaux
+    d'imbrication au plus ; une vidéo YouTube
+    (`https://www.youtube-nocookie.com/embed/<id>`, `?start=<s>` facultatif)
+    ou Vimeo (`https://player.vimeo.com/video/<id>?h=<hash>&dnt=1`, `h=`
+    facultatif), en `sandbox="allow-scripts allow-same-origin"`. Toute autre
+    `iframe` fait refuser le texte. L'import `.dgp` traduit ainsi le cadre
+    de DGPad qui montre une figure (`<form action="https://www.dgpad.net/…">`
+    à `file_content`) en `<iframe src="index.html?fit" data-figure="…">`.
 12. Les points (2 ou 3 nombres, un point indéfini coupant le tracé) sont
     entrecoupés d'instructions de dessin de 4 nombres ou plus, celles de la
     tortue Blockly de DGPad (fonctions `TURTLE_…` des scripts) :

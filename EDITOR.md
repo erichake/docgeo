@@ -2221,6 +2221,28 @@ iframe qui montre la figure dans le lecteur (`index.html?fit=…&url=…`, voir
   l'éditeur (`index.html` à côté de `editor.html`) : un code copié depuis
   `localhost` ne sert que localement, ce que permet `embed_test.html`.
 
+### Coller une figure ou une vidéo
+
+Décidé avec l'auteur le 2026-12-02 (`src/editor/paste.ts`) : **Édition ›
+Coller** (lu au clic seulement, `navigator.clipboard.readText`) ou ⌘V hors
+d'un champ (événement `paste`, sans autorisation) reconnaissent le code ou
+le lien d'une figure DocGeo (celui de la commande ci-dessus, ou un lien
+`index.html` / `editor.html` avec `url=`), ou le lien ou le code d'une vidéo
+YouTube ou Vimeo, et en font un cadre HTML (`Html`) au milieu de ce que les
+panneaux laissent voir (480 pixels de large au plus), dont l'`iframe` est
+celle de la liste fermée du moteur (`DGO.md`, note 11). L'adresse n'est
+jamais recopiée : seuls les paramètres du lecteur (`fit`, `nobar`, `noedit`)
+et l'identifiant de la vidéo sont gardés, et l'adresse est reconstruite
+(`youtube-nocookie.com`, `dnt=1` de Vimeo, `t=` en `start=`). Pour une
+figure, la consigne propose **Lien vers le fichier** (la figure publiée,
+dont une republication met le cadre à jour) ou **Incorporer la figure**
+(téléchargée par `fetchFigure`, gardée en base 64 dans le cadre : figée,
+hors ligne). Tout autre contenu est signalé. Panneau de propriétés ouvert,
+l'`iframe` d'un cadre sélectionné ne reçoit plus les clics : le cadre se
+déplace et se redimensionne comme les autres, en place (`render` replace le
+cadre, aucun rechargement). Les marques de survol et de sélection retirent
+le HTML de leur copie de l'objet, qui chargerait sinon ses cadres.
+
 ## Impression
 
 Décidée avec l'auteur le 2026-11-11 (`src/editor/print.ts`), sur le modèle

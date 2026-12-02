@@ -110,6 +110,14 @@ const es: Texts = {
             "No se encuentra el archivo «%»: quizá se ha movido, renombrado o eliminado.",
         unsaved_figures: "Figuras no guardadas",
         delete: "Eliminar",
+        paste: "Pegar",
+        paste_none:
+            "El portapapeles no contiene ni una figura DocGeo (el código o el enlace que copia «Insertar en una página web») ni un vídeo de YouTube o Vimeo",
+        paste_denied: "El navegador no permite leer el portapapeles: use %",
+        paste_figure:
+            "Figura DocGeo: ¿enlazarla a su archivo o incorporarla en esta?",
+        paste_link: "Enlace al archivo",
+        paste_embed: "Incorporar la figura",
         eraser: "Goma de borrar",
         axes: "Ejes",
         space: "Vista 3D",

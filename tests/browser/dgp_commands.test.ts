@@ -9,7 +9,7 @@ import type { curve_object } from "../../src/objects/curve_object";
 import type { expression_list_object } from "../../src/objects/expression_list_object";
 import type { expression_object } from "../../src/objects/expression_object";
 import type { fixed_angle_object } from "../../src/objects/fixed_angle_object";
-import { panel_object } from "../../src/objects/panel_object";
+import { panel_object, parsePanel } from "../../src/objects/panel_object";
 import type { point_object } from "../../src/objects/point_object";
 import type { two_points_line_object } from "../../src/objects/two_points_line_object";
 import {
@@ -570,6 +570,45 @@ Text("OK",0,0,10,10);`,
         expect(
             c.OBJS.V.filter((object) => object instanceof panel_object),
         ).toHaveLength(1);
+    });
+
+    it("frame only DocGeo's reader, and YouTube and Vimeo videos", () => {
+        const frame = (html: string) => () => parsePanel(html);
+        [
+            '<iframe src="index.html?fit=1,2&amp;nobar&amp;url=https://x.org/a.dgo"></iframe>',
+            '<iframe src="index.html?fit" data-figure="H4sIAA=="></iframe>',
+            '<iframe src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?start=90"></iframe>',
+            '<iframe src="https://player.vimeo.com/video/76979871?h=8272103f6e&amp;dnt=1"></iframe>',
+        ].forEach((html) => expect(frame(html)).not.toThrow());
+        [
+            '<iframe src="https://x.org/index.html?fit"></iframe>',
+            '<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ"></iframe>',
+            '<iframe src="https://player.vimeo.com/video/76979871"></iframe>',
+            '<iframe src="index.html?fit" data-figure="H4sIA"></iframe>',
+            '<iframe srcdoc="<script>alert(1)</script>"></iframe>',
+            '<iframe src="index.html?fit" onload="alert(1)"></iframe>',
+        ].forEach((html) => expect(frame(html)).toThrow());
+    });
+
+    it("show the figure of DGPad's frame in DocGeo's reader", async () => {
+        const c = createConstruction();
+        const figure = btoa('A=Point("A",1,2);');
+        const unsupported = importDgp(
+            c,
+            `Text("<form action=\\"https://www.dgpad.net/index.php\\" target=\\"f\\" method=\\"post\\"><input type=\\"hidden\\" name=\\"file_content\\" value=\\"${figure}\\"><input type=\\"hidden\\" name=\\"hide_ctrlpanel\\" value=\\"true\\"><iframe name=\\"f\\" src=\\"about:blank\\" oNlOAd=\\"this.parentNode.submit()\\"></iframe></form>",8,12,389,254);`,
+        );
+        expect(unsupported).toEqual([]);
+        expect(panel(c).content).toBe(
+            `<iframe src="index.html?fit" data-figure="${figure}"></iframe>`,
+        );
+        await frame();
+        const shown = panel(c).dom.dom().querySelector("iframe")!;
+        expect(shown.getAttribute("src")).toMatch(
+            /^index\.html\?fit&url=blob:/,
+        );
+        expect(
+            await (await fetch(shown.getAttribute("src")!.slice(19))).text(),
+        ).toBe('A=Point("A",1,2);');
     });
 
     it("drops the scripts of their elements' events", () => {

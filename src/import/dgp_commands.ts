@@ -2909,7 +2909,9 @@ const COMMANDS = new Map<string, CommandDefinition>([
                 { ...string, optional: true },
             ],
             validate: (args, lineNumber, variables) => {
-                const nodes = parsePanel(withoutEvents(literalString(args[0])));
+                const nodes = parsePanel(
+                    withoutEvents(dgpadFrames(literalString(args[0]))),
+                );
                 validateReferences(
                     [...panelFormulas(nodes).values()].flatMap((formula) => [
                         ...formulaIdentifiers(formula),
@@ -2927,7 +2929,7 @@ const COMMANDS = new Map<string, CommandDefinition>([
                     validatePanelStyle(literalString(args[5]), lineNumber);
             },
             execute: (context, args) => {
-                const content = withoutEvents(args[0] as string);
+                const content = withoutEvents(dgpadFrames(args[0] as string));
                 const style = properties((args[5] as string | undefined) ?? "");
                 const panel = createPanel(
                     context.construction,
@@ -4595,6 +4597,14 @@ function resolveValue(
     if (value.type === "reference") return variables.get(value.name)!;
     return value.items.map((item) => resolveValue(item, variables));
 }
+
+// The frame of a DGPad text showing a figure, which a script posts to
+// dgpad.net: DocGeo's reader, holding the figure, in base 64.
+const dgpadFrames = (html: string): string =>
+    html.replace(
+        /<form[^>]*\saction="https?:\/\/(?:www\.)?dgpad\.net\/[^"]*"[^]*?\sname="file_content"\s+value="([\w+/=]*)"[^]*?<\/form>/gi,
+        '<iframe src="index.html?fit" data-figure="$1"></iframe>',
+    );
 
 // `is3D` starts the figure in 3D without SetCoords' legacy origin pinning
 // (see CommandContext): used by imports whose points carry a real z.

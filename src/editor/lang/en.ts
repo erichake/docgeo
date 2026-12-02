@@ -108,6 +108,14 @@ export default {
         "The file “%” can no longer be found: it may have been moved, renamed or deleted.",
     unsaved_figures: "Unsaved figures",
     delete: "Delete",
+    paste: "Paste",
+    paste_none:
+        "The clipboard holds neither a DocGeo figure (the code or link “Embed in a web page” copies) nor a YouTube or Vimeo video",
+    paste_denied: "The browser doesn't let the clipboard be read: use %",
+    paste_figure:
+        "DocGeo figure: link it to its file, or embed it in this one?",
+    paste_link: "Link to the file",
+    paste_embed: "Embed the figure",
     eraser: "Eraser",
     axes: "Axes",
     space: "3D view",

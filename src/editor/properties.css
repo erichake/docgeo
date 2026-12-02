@@ -183,6 +183,10 @@ body:not(.dge-adjusting) svg .dge-framed > foreignObject > div {
     outline: 2px solid #2563eb;
     outline-offset: 2px;
 }
+/* Its frames' figures and videos take its drag, against their own style. */
+.dge-properties-open svg .dge-framed iframe {
+    pointer-events: none !important;
+}
 .dge-properties-open svg .dge-framed > foreignObject > div::after {
     content: "";
     position: absolute;

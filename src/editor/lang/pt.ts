@@ -110,6 +110,15 @@ const pt: Texts = {
             "O arquivo “%” não foi encontrado: talvez tenha sido movido, renomeado ou excluído.",
         unsaved_figures: "Figuras não guardadas",
         delete: "Excluir",
+        paste: "Colar",
+        paste_none:
+            "A área de transferência não contém nem uma figura DocGeo (o código ou o link que «Incorporar em uma página web» copia) nem um vídeo do YouTube ou Vimeo",
+        paste_denied:
+            "O navegador não permite ler a área de transferência: use %",
+        paste_figure:
+            "Figura DocGeo: vinculá-la ao seu arquivo ou incorporá-la a esta?",
+        paste_link: "Link para o arquivo",
+        paste_embed: "Incorporar a figura",
         eraser: "Borracha",
         axes: "Eixos",
         space: "Visualização 3D",

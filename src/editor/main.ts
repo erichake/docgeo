@@ -53,7 +53,7 @@ import { event_object, type Trigger } from "../objects/event_object";
 import { expression_object } from "../objects/expression_object";
 import { image_object } from "../objects/image_object";
 import { expression_list_object } from "../objects/expression_list_object";
-import { panel_object } from "../objects/panel_object";
+import { PANEL_MARGIN, panel_object } from "../objects/panel_object";
 import { pathData, polygon_object } from "../objects/polygon_object";
 import type { segment_object } from "../objects/segment_object";
 import { sphere_object } from "../objects/sphere_object";
@@ -175,6 +175,7 @@ import { embedded, embedEditor, requestSave } from "./embed";
 import { toolsMenu as applicationToolsMenu } from "./about";
 import { hideGhosts, showGhosts, toggleGhost, withHidden } from "./eraser";
 import { message, type MessageKey } from "./messages";
+import { frameHtml, pastedFrame } from "./paste";
 import { ACTION_ICONS } from "./icons";
 import { casText as casSyntax } from "./cas_copy";
 import { turtleLayer } from "./turtle";
@@ -1196,8 +1197,7 @@ const palette = toolPalette({
         if (!entry || "tools" in entry) return hoverItem(entry);
         clearPreview();
         showHint(
-            previewApply(entry, library) ??
-                startHint(entry, library?.macros),
+            previewApply(entry, library) ?? startHint(entry, library?.macros),
         );
     },
     close: () => {
@@ -1446,6 +1446,19 @@ const menus: Menu[] = [
                 enabled: () => !redoButton.dom().hasAttribute("disabled"),
             },
             null,
+            {
+                label: message("paste"),
+                shortcut: shortcut("V"),
+                run: () =>
+                    void navigator.clipboard
+                        .readText()
+                        .then(paste, () =>
+                            showHint(
+                                message("paste_denied", shortcut("V")),
+                                true,
+                            ),
+                        ),
+            },
             {
                 label: message("delete"),
                 shortcut: DELETE_KEY,
@@ -4612,6 +4625,67 @@ function placeControl({ command: { name } }: Tool, at: Vec2): void {
     showPlaced(control);
 }
 
+// The frame the clipboard holds, a DocGeo figure being linked to its file
+// or embedded, as chosen.
+async function paste(text: string): Promise<void> {
+    const pasted = pastedFrame(text);
+    if (!pasted) return showHint(message("paste_none"), true);
+    if (!pasted.figure)
+        return placeFrame(await frameHtml(pasted, false), pasted.size);
+    const choice = (key: MessageKey, embedded: boolean) => {
+        const button = $.create("button")
+            .cls("dge-hint-text")
+            .text(message(key));
+        button.on(
+            "click",
+            () => {
+                showHint("");
+                frameHtml(pasted, embedded).then(
+                    (html) => placeFrame(html, pasted.size),
+                    failed,
+                );
+            },
+            false,
+        );
+        return button;
+    };
+    showHint(message("paste_figure"), false, [
+        choice("paste_link", false),
+        choice("paste_embed", true),
+    ]);
+}
+
+// In the middle of what the panels leave visible, at most this wide.
+const FRAME_WIDTH = 480;
+function placeFrame(html: string, [width, height]: Vec2): void {
+    cancel();
+    const c = scene();
+    const scale = Math.min(1, FRAME_WIDTH / width);
+    const [w, h] = [width, height].map(
+        (side) => Math.round(side * scale) + 2 * PANEL_MARGIN,
+    );
+    const panel = add(
+        c,
+        resolve(c, {
+            name: nextName(c, "Html"),
+            definition: {
+                kind: "call",
+                command: "Html",
+                args: [{ kind: "string", value: html }],
+            },
+        }),
+    ) as panel_object;
+    const { x, y, w: shown, h: high } = uncovered();
+    panel.box = [
+        Math.round(x + (shown - w) / 2),
+        Math.round(y + (high - h) / 2),
+        w,
+        h,
+    ];
+    c.invalidateRender(panel);
+    showPlaced(panel);
+}
+
 // Closing the properties brings the palette back, as after a right click.
 function showPlaced(object: construction_object): void {
     inspect(object);
@@ -7189,8 +7263,7 @@ $("body").on(
                       Math.max(FRAME_MIN, height + dy),
                   ]
                 : [x + dx, y + dy, width, height];
-            panel.createSVG();
-            return lit(panel, true);
+            return scene().invalidateRender(panel);
         }
         if (!event.isPrimary || (!aim && !inFigure(event))) return;
         if (event.buttons && !aim) return dragged();
@@ -7465,6 +7538,21 @@ $("body").on(
         if (!scene().svg.dom().contains(element(target))) return;
         scene().flush();
         void record().then(() => updateRows());
+    },
+    false,
+);
+
+$("body").on(
+    "paste",
+    (event) => {
+        if (
+            editing() ||
+            typed(event.target) ||
+            properties.panel.dom().contains(element(event.target))
+        )
+            return;
+        event.preventDefault();
+        void paste(event.clipboardData!.getData("text/plain"));
     },
     false,
 );

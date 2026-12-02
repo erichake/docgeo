@@ -110,6 +110,15 @@ const fr: Texts = {
             "Le fichier « % » est introuvable : il a peut-être été déplacé, renommé ou supprimé.",
         unsaved_figures: "Figures non enregistrées",
         delete: "Supprimer",
+        paste: "Coller",
+        paste_none:
+            "Le presse-papiers ne contient ni une figure DocGeo (le code ou le lien que copie « Intégrer dans une page web »), ni une vidéo YouTube ou Vimeo",
+        paste_denied:
+            "Le navigateur ne laisse pas lire le presse-papiers : utilisez %",
+        paste_figure:
+            "Figure DocGeo : la lier à son fichier, ou l'incorporer à celle-ci ?",
+        paste_link: "Lien vers le fichier",
+        paste_embed: "Incorporer la figure",
         eraser: "Gomme",
         axes: "Repère",
         space: "Vue 3D",
