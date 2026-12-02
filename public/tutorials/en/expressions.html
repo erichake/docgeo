@@ -214,7 +214,9 @@
                 <code>Sequence(Orthocenter((n, 0), B, C), n, 1, 5)</code>,
                 <code>Sequence(Perpendicular((n, 1), d), n, 1, 5)</code>. It is
                 then a point, a number, a segment, a line, a ray, a circle, an
-                arc, a conic or a polygon.
+                arc, a conic, a polygon, a parametric curve or a locus:
+                <code>Sequence(Rotation(O, c, 360*n/k), n, 0, k - 1)</code>
+                repeats k times the curve c turned around O.
             </p>
             <p>
                 A sequence can contain another, whose bounds read the first

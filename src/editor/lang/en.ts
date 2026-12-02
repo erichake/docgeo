@@ -389,6 +389,7 @@ export default {
     tool_circle_radius: "Circle (centre and radius)",
     tool_circle_direction: "Circle (centre, radius and direction)",
     tool_circle_axis: "Circle (axis and point)",
+    tool_rotation_axis: "Rotation (axis)",
     tool_central: "Point reflection",
     tool_axial: "Line reflection",
     tool_point_on: "Point on object",

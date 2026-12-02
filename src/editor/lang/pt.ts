@@ -395,6 +395,7 @@ const pt: Texts = {
         tool_circle_radius: "Círculo (centro e raio)",
         tool_circle_direction: "Círculo (centro, raio e direção)",
         tool_circle_axis: "Círculo (eixo e ponto)",
+        tool_rotation_axis: "Rotação (eixo)",
         tool_central: "Simetria central",
         tool_axial: "Simetria axial",
         tool_point_on: "Ponto em objeto",

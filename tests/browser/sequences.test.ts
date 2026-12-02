@@ -446,6 +446,49 @@ describe("Sequences of objects", () => {
         expectClose(items(c, "c")[0][2], [0, 0, 1]);
     });
 
+    // Yves Martin's vase of k flowers, turned around (Oz), in space.
+    it("repeat curves: images of a parametric curve, loci", async () => {
+        const text = [
+            "O = (0, 0, 0)",
+            "k = 5",
+            "V1 = Curve((4 cos(t) cos(4t), 4 sin(t) cos(4t), 2 cos(4t)^2), t, 0, 720)",
+            "s = Sequence(Rotation(O, V1, 360*u/k), u, 0, k - 1)",
+            "A = (1, 0, 0)",
+            "d = Line(O, A)",
+            "r = Sequence(Rotation(d, V1, 90*u), u, 1, 2)",
+            "f(x) = x^2",
+            "g = Sequence(Rotation(O, f, 90*u), u, 1, 2)",
+        ];
+        const c = scene(true, ...text);
+        expect(lines(c)).toEqual(text);
+        expect(list(c, "s").nature).toBe("curve");
+        expect(items(c, "s")).toHaveLength(5);
+        // The second flower is the first turned by 72° around (Oz).
+        const turn = (Math.PI * 2) / 5;
+        const [x, y, z] = items(c, "s")[0][10];
+        expectClose(items(c, "s")[1][10], [
+            x * Math.cos(turn) - y * Math.sin(turn),
+            x * Math.sin(turn) + y * Math.cos(turn),
+            z,
+        ]);
+        expect(path(c, "s").split("M").length).toBeGreaterThan(5);
+        // A half turn around (Ox): (x, y, z) to (x, -y, -z).
+        const [a, b, h] = items(c, "s")[0][10];
+        expectClose(items(c, "r")[1][10], [a, -b, -h]);
+        expect(list(c, "g").nature).toBe("curve");
+        expect(items(c, "g")).toHaveLength(2);
+        const k = c.getObj("k")!;
+        (k as never as { value: number }).value = 7;
+        c.invalidateGeometry(k);
+        c.flush();
+        expect(items(c, "s")).toHaveLength(7);
+        expect(lines(await reopened(c))).toEqual([
+            ...text.slice(0, 1),
+            "k = 7",
+            ...text.slice(2),
+        ]);
+    });
+
     it("are in a macro's body, with the macros they apply, carried with it", () => {
         const ray = {
             n: "Rayons",

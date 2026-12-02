@@ -453,3 +453,18 @@ macro ne prend pas une suite écrite dans la définition. Poids : moteur
 `main-*` +0,8 Ko. Suite complète : navigateur 1677 sur 1678, unitaires 310
 sur 310, `tsc` ; `sheet` (« give GEO of their names at the caret ») échoue
 aussi sur la version d'avant en suite complète, et passe seul.
+
+**Suites de courbes — 2026-12-02.** Demande d'Yves (`RETOURS.md`, point 4) :
+`Séquence(Rotation(O, V1, 360*u/k), u, 0, k-1)`, V1 une courbe paramétrée
+de l'espace, était refusé. Une suite répète désormais une courbe
+paramétrée (son image par une transformation ou une macro comprise) ou un
+lieu : nature `curve` de `list_object`, ses points (Vec3, `null` où la
+courbe n'est pas définie) en un élément, dessinés en ligne brisée
+(`repeated` de `repeating_list_object.ts`). Courbes de fonctions (leur
+domaine suit la vue), sphères, plans et textes restent refusés ; une suite
+de courbes n'est pas une liste dont on prend un élément (`isListed`), ni
+transformée comme une suite. Effet de bord voulu : l'image d'une droite par
+une macro non linéaire, un lieu, se répète (`list_images`, `Cubique`).
+Vasque d'Yves (k = 11, 11 000 points) : 13 ms par mise à jour de k.
+Tests : `sequences` (« repeat curves… », rotation autour d'un axe et
+lieu compris), `list_images`. Moteur +105 octets.

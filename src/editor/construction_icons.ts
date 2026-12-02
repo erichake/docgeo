@@ -313,6 +313,14 @@ export const CONSTRUCTION_ICONS = {
             dot(12.875, 6.113, red, 2.35) +
             letter(21, 12.5, "α", red, 9.5),
     ),
+    RotationAxis: icon(
+        p("M16 2.5v27", ink, 1.5) +
+            p("M7.5 21.5a9 3.6 0 0 0 16.4 1", red, 1.35) +
+            p("m21.6 20.9 2.6 2.2-3.2 1.3", red, 1.35) +
+            dot(5.5, 17, blue) +
+            dot(26.5, 17, red, 2.35) +
+            letter(19.5, 11, "α", red, 9.5),
+    ),
     Translation: icon(
         dash("M4 23 18 11") +
             fill("M4 23 9 16 13 26Z", blue, 0.2, 1.1) +

@@ -641,7 +641,8 @@ la GeoGebra, l'outil choisi avant les objets.
   case, la piste d'un curseur et une image se déplacent aussi au clic gauche.
 - **Plus d'outils que l'anneau**, qui reste léger : à la fin de leur
   famille, `AutreIntersection` (points), `Compas`, en 3D « Cercle
-  (centre, direction et rayon) » et « Cercle (axe et point) », `Arc`,
+  (centre, direction et rayon) », « Cercle (axe et point) » et « Rotation
+  (axe) » (une droite, l'axe, puis l'objet ; 2026-12-02), `Arc`,
   `Secteur` (trois points, en 3D dans leur plan, ou un cercle ou une conique puis deux
   points), `ArcCentre`, `SecteurCentre` (le centre, le début, puis un point
   de la demi-droite où il finit ; en 3D, l'arc de l'angle AMB, dans son
@@ -1570,7 +1571,10 @@ chemin de création de l'éditeur.
 5)`, `Séquence(Élément(DroiteSimson(A, B, (n, 1)), 3), n, 1, 5)` (le
   troisième final ; sans `Élément`, le premier), `c, _, s =
 Séquence(DroiteSimson(A, B, (n, 1)), n, 1, 5)` (une ligne par final
-  nommé). Pour la lire, `repeatedObject` (`figure.ts`) ajoute un instant la
+  nommé). Depuis le 2026-12-02, l'objet répété peut être une courbe
+  paramétrée, son image comprise, ou un lieu (demande d'Yves :
+  `Séquence(Rotation(O, V1, 360*u/k), u, 0, k-1)`, une vasque de k fleurs).
+  Pour la lire, `repeatedObject` (`figure.ts`) ajoute un instant la
   variable à la figure. La ligne se relit telle qu'écrite ; une variable déjà
   prise par une suite qui l'entoure, ou f d'une autre forme, est refusée.
   Une liste de points se lit dans une formule par son nom, comme une

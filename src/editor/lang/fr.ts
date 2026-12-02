@@ -393,6 +393,7 @@ const fr: Texts = {
         tool_circle_radius: "Cercle (centre et rayon)",
         tool_circle_direction: "Cercle (centre, rayon et direction)",
         tool_circle_axis: "Cercle (axe et point)",
+        tool_rotation_axis: "Rotation (axe)",
         tool_central: "Symétrie centrale",
         tool_axial: "Symétrie axiale",
         tool_point_on: "Point sur objet",

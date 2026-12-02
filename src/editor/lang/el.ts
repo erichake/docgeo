@@ -403,6 +403,7 @@ const el: Texts = {
         tool_circle_radius: "Κύκλος (κέντρο και ακτίνα)",
         tool_circle_direction: "Κύκλος (κέντρο, ακτίνα και διεύθυνση)",
         tool_circle_axis: "Κύκλος (άξονας και σημείο)",
+        tool_rotation_axis: "Στροφή (άξονας)",
         tool_central: "Κεντρική συμμετρία",
         tool_axial: "Αξονική συμμετρία",
         tool_point_on: "Σημείο σε αντικείμενο",

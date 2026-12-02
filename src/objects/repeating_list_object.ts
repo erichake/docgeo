@@ -6,7 +6,9 @@ import { construction_object, embed } from "./construction_object";
 import { expression_object } from "./expression_object";
 import { intersection_object } from "./intersection_object";
 import { list_object, type ListNature } from "./list_object";
+import { locus_object } from "./locus_object";
 import { isRay, macro_object } from "./macro_object";
+import { parametric_curve_object } from "./parametric_curve_object";
 import { point_object } from "./point_object";
 import { polygon_object } from "./polygon_object";
 import { primitive_arc_object } from "./primitive_arc_object";
@@ -112,6 +114,11 @@ export function repeated(
         !(object instanceof conic_arc_object)
     )
         return one("conic", () => object.fivePoints());
+    if (
+        object instanceof parametric_curve_object ||
+        object instanceof locus_object
+    )
+        return one("curve", () => object.points);
     if (object instanceof polygon_object && !object.plane)
         return [
             "polygons",

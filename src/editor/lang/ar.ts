@@ -387,6 +387,7 @@ const ar: Texts = {
         tool_circle_radius: "دائرة (مركز ونصف قطر)",
         tool_circle_direction: "دائرة (مركز ونصف قطر واتجاه)",
         tool_circle_axis: "دائرة (محور ونقطة)",
+        tool_rotation_axis: "دوران (محور)",
         tool_central: "تماثل مركزي",
         tool_axial: "تماثل محوري",
         tool_point_on: "نقطة على عنصر",

@@ -266,6 +266,11 @@ window.DG_ICONS = {
             1,
             '<g class="dge-construction-icon" transform="scale(.75)"><path d="M6 25 8.975 16.824a8.7 8.7 0 0 1 5.682 7.31Z" stroke="var(--dge-icon-red, #e3473c)" stroke-width="0.85" fill="var(--dge-icon-red, #e3473c)" fill-opacity="0.18"/><path d="M12.875 6.113 6 25 26 23" stroke="var(--dge-icon-guide, #7d8795)" stroke-width="1" /><path d="M19.93 23.607a14 14 0 0 0-9.142-11.763" stroke="var(--dge-icon-red, #e3473c)" stroke-width="1.35" /><path d="m14.16 12.21-3.372-.366.353 3.3" stroke="var(--dge-icon-red, #e3473c)" stroke-width="1.35" /><circle cx="6" cy="25" r="2.25" stroke="var(--dge-icon-ink, #202d40)" stroke-width="1.05" fill="var(--dge-icon-blue, #3574e8)"/><circle cx="26" cy="23" r="2.25" stroke="var(--dge-icon-ink, #202d40)" stroke-width="1.05" fill="var(--dge-icon-blue, #3574e8)"/><circle cx="12.875" cy="6.113" r="2.35" stroke="var(--dge-icon-ink, #202d40)" stroke-width="1.05" fill="var(--dge-icon-red, #e3473c)"/><text x="21" y="12.5" fill="var(--dge-icon-red, #e3473c)" stroke="none" font-family="Georgia,serif" font-size="9.5" font-style="italic">α</text></g>',
         ],
+        "Rotation (axis)": [
+            320,
+            1,
+            '<g class="dge-construction-icon" transform="scale(.75)"><path d="M16 2.5v27" stroke="var(--dge-icon-ink, #202d40)" stroke-width="1.5" /><path d="M7.5 21.5a9 3.6 0 0 0 16.4 1" stroke="var(--dge-icon-red, #e3473c)" stroke-width="1.35" /><path d="m21.6 20.9 2.6 2.2-3.2 1.3" stroke="var(--dge-icon-red, #e3473c)" stroke-width="1.35" /><circle cx="5.5" cy="17" r="2.25" stroke="var(--dge-icon-ink, #202d40)" stroke-width="1.05" fill="var(--dge-icon-blue, #3574e8)"/><circle cx="26.5" cy="17" r="2.35" stroke="var(--dge-icon-ink, #202d40)" stroke-width="1.05" fill="var(--dge-icon-red, #e3473c)"/><text x="19.5" y="11" fill="var(--dge-icon-red, #e3473c)" stroke="none" font-family="Georgia,serif" font-size="9.5" font-style="italic">α</text></g>',
+        ],
         Translation: [
             320,
             1,

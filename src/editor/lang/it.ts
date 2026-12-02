@@ -395,6 +395,7 @@ const it: Texts = {
         tool_circle_radius: "Circonferenza (centro e raggio)",
         tool_circle_direction: "Circonferenza (centro, raggio e direzione)",
         tool_circle_axis: "Circonferenza (asse e punto)",
+        tool_rotation_axis: "Rotazione (asse)",
         tool_central: "Simmetria centrale",
         tool_axial: "Simmetria assiale",
         tool_point_on: "Punto su oggetto",

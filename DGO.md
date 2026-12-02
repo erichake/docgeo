@@ -979,7 +979,11 @@ alignement]]` police, `[30, url, l, h, zoom, opacité, u]` image (largeur
     rang]]`, le final d'une application), ainsi que `Ex`, un initial nombre
     qui lit une variable. L'objet est un point, un nombre ou un angle (une
     suite de points ou de nombres), un segment, une droite, une
-    demi-droite, un cercle, un arc, un secteur, une conique ou un polygone.
+    demi-droite, un cercle, un arc, un secteur, une conique, un polygone,
+    ou, depuis le 2026-12-02, une courbe paramétrée (son image par une
+    transformation comprise) ou un lieu, dessinés par leurs points
+    (1 000 pour une courbe paramétrée), recalculés à chaque tour ; une
+    telle suite n'est pas une liste dont on prend un élément (`El`).
     Au plus 10 000 tours. À chaque tour, une intersection suivie reprend la
     branche enregistrée, sans mémoire des tours précédents.
     Depuis le 2026-11-25, l'inverse (`Inv`) d'une droite ou d'un cercle y

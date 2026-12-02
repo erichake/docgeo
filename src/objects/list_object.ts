@@ -39,7 +39,8 @@ import {
 // run of defined points bounds one; "circle": a center, a radius and, in a
 // Sequence, maybe an axis direction; in a Sequence, "conic": five points of
 // a horizontal plane, "ray": its origin and another point, "arc": Béziers'
-// points, then maybe its sector's center.
+// points, then maybe its sector's center, "curve": a curve's or a locus's
+// points, broken where undefined.
 export type ListNature =
     | "point"
     | "segment"
@@ -50,7 +51,8 @@ export type ListNature =
     | "circle"
     | "conic"
     | "ray"
-    | "arc";
+    | "arc"
+    | "curve";
 
 // point/segment/line results are folded into a single <path>, so this only
 // bounds computation (mirrors locus_object's MAX_SAMPLES); label results
@@ -485,15 +487,8 @@ export class list_object extends construction_object {
         }
         if (nature === "circle") return ellipsePath(points);
         if (nature === "conic")
-            return points[0]
-                ? ellipsePath(points)
-                : points
-                      .map((point, i) =>
-                          point
-                              ? (points[i - 1] ? "L" : "M") + point.join(" ")
-                              : "",
-                      )
-                      .join("");
+            return points[0] ? ellipsePath(points) : polyline(points);
+        if (nature === "curve") return polyline(points);
         if (nature === "arc") {
             const [start, ...curve] = points;
             if (!points.length || !points.every(Boolean)) return "";
@@ -577,9 +572,17 @@ export class list_object extends construction_object {
         const stroke = color ?? this.stroke_color;
         return this.nature === "point"
             ? `fill:${fill};stroke:${this.border || this.shape === "cross" ? stroke : "none"};stroke-width:${(this.shape === "cross" && 2 * this.border) || this.border || 2}`
-            : `fill:${["segment", "line", "ray"].includes(this.nature) ? "none" : fill};fill-opacity:${this.opacity ?? 0};stroke:${stroke};stroke-width:${this.size}`;
+            : `fill:${["segment", "line", "ray", "curve"].includes(this.nature) ? "none" : fill};fill-opacity:${this.opacity ?? 0};stroke:${stroke};stroke-width:${this.size}`;
     }
 }
+
+// Through its points, broken where one is undefined.
+const polyline = (points: (Vec2 | null)[]): string =>
+    points
+        .map((point, i) =>
+            point ? (points[i - 1] ? "L" : "M") + point.join(" ") : "",
+        )
+        .join("");
 
 // Four Bézier arcs, exact images of those approximating a circle within
 // 0.03 %: an affine map keeps them on the ellipse's conjugate diameters.

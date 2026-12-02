@@ -284,6 +284,11 @@ const FAMILIES: [
             // The center, then the point: a quarter turn, which the line
             // changes.
             tool("Rotation", 0, CONSTRUCTION_ICONS.Rotation),
+            // In space: the axis, then the point.
+            labelled(
+                "tool_rotation_axis",
+                tool("Rotation", 2, CONSTRUCTION_ICONS.RotationAxis),
+            ),
             // The vector, then the point.
             tool("Translation", 0, CONSTRUCTION_ICONS.Translation),
             // The center, then the point: a ratio of 2.
@@ -538,6 +543,7 @@ export const usable = (
     (vec3 ||
         (!["Sph", "CAx"].includes(tag) &&
             !params.includes("linear") &&
+            (tag !== "Rot" || params[0] !== "line") &&
             !SPACE.includes(family.name)));
 
 const SPACE = ["family_planes", "family_solids"];

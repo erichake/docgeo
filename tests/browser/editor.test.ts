@@ -2901,6 +2901,7 @@ STL(E4,"p:-1");`,
                 ["Point reflection", "Sym"],
                 ["Line reflection", "Refl"],
                 ["Rotation", "Rot"],
+                ["Rotation (axis)", "Rot"],
                 ["Translation", "Tra"],
                 ["Dilation", "Dil"],
                 ["Inversion", "Inv"],
@@ -2980,6 +2981,13 @@ STL(E4,"p:-1");`,
         expect(given("Circle (centre and radius)", [A])).toEqual([[A, 3.8]]);
         expect(given("Rotation", [B, A])).toEqual([[B, A, 3.8]]);
         expect(given("Dilation", [B])).toEqual([[B, undefined, 3.8]]);
+        // In space only: the axis, then the object.
+        const [axis] = item("Rotation (axis)");
+        expect([false, true].map((space) => usable(axis, space))).toEqual([
+            false,
+            true,
+        ]);
+        expect(assign(axis, [A, d], 3.8)).toEqual([d, A, 3.8]);
         expect(given("Tangent", [D, k])).toEqual([[D, k]]);
         expect(given("Tangent", [k, D])).toEqual([[D, k]]);
         expect(given("Polygon", [A, B, D, C])).toEqual([[A, B, D, C]]);

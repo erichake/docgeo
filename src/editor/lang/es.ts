@@ -394,6 +394,7 @@ const es: Texts = {
         tool_circle_radius: "Circunferencia (centro y radio)",
         tool_circle_direction: "Circunferencia (centro, radio y dirección)",
         tool_circle_axis: "Circunferencia (eje y punto)",
+        tool_rotation_axis: "Rotación (eje)",
         tool_central: "Simetría central",
         tool_axial: "Simetría axial",
         tool_point_on: "Punto en objeto",

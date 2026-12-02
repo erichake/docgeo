@@ -235,8 +235,9 @@ Idées à garder, sans recopier le code :
   existantes, qui gardent leur lieu.
 - **3D**, reste : cylindres et cônes (leur rayon, nombre ou formule,
   n'est pas l'image d'un point), coniques hors d'un plan horizontal
-  (`Quad` y est limité), rotation autour d'un axe à l'outil et au clavier
-  (le moteur la connaît : `Rot` à quatre paramètres).
+  (`Quad` y est limité). La rotation autour d'un axe (`Rot` à quatre
+  paramètres) se tapait déjà (`Rotation(d, P, a)`, `Rotation(A, d, P, a)`) ;
+  elle a son outil depuis le 2026-12-02.
 
 ## Avancement
 
@@ -354,3 +355,11 @@ Idées à garder, sans recopier le code :
   étape 5). Tests « Images of parametric curves »
   (`tests/browser/parametric_lines.test.ts`) et « maps objects by a macro
   that maps points » (`macros.test.ts`). Moteur +0,7 Ko avec les étapes 2 à 4 de ce chantier.
+- 2026-12-02 : demande d'Yves (`RETOURS.md`, point 4). Outil « Rotation
+  (axe) » (3D seulement, menu des transformations, icône `RotationAxis`) :
+  la forme `Rotation(d, P, a)` du catalogue, une droite puis l'objet, un
+  nombre de la figure facultatif pour l'angle, sinon un quart de tour.
+  Tests : liste des outils et « gives the objects selected… »
+  (`editor.test.ts`). Une rotation de centre O tourne, en 3D, autour de
+  l'axe vertical par O (note 15 de `DGO.md`), ce que dit désormais
+  `3d.html`. Éditeur +0,3 Ko ; moteur inchangé par l'outil.

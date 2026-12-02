@@ -382,16 +382,30 @@ describe("Images of lists", () => {
         const other = await reopened(c, text);
         for (const name of ["b", "e", "d'", "s'", "p''"])
             expect(path(other, name), name).toBe(path(c, name));
-        // Curves aren't drawn by a list.
+        // A list's elements aren't mapped to curves.
         for (const source of [
             "X = Cubique(Sequence(Line((n, 1), (n + 1, 2)), n, 1, 2))",
             "X = Cubique(z)",
-            "X = Sequence(Cubique(Line((n, 1), (n + 1, 2))), n, 1, 2)",
         ])
             expect(() => type(c, source), source).toThrow(
                 expect.objectContaining({ key: "arguments" }),
             );
         expect(lines(c)).toEqual(text);
+        // But a Sequence repeats the curve, a locus, of a line's image.
+        type(c, "X = Sequence(Cubique(Line((n, 1), (n + 1, 2))), n, 1, 2)");
+        c.flush();
+        expect(list(c, "X").nature).toBe("curve");
+        items(c, "X").forEach((points, rank) => {
+            const drawn = points.filter(Boolean);
+            expect(drawn.length).toBeGreaterThan(10);
+            // (x, x - n + 1) to (x, x - n + 1 + x³), x rounded to 10⁻⁶.
+            drawn.forEach(([x, y]) =>
+                expect((y - x + rank - x ** 3) / (1 + Math.abs(y))).toBeCloseTo(
+                    0,
+                    5,
+                ),
+            );
+        });
     });
 
     it("are in a macro's body, and sampled again by a zoom", async () => {

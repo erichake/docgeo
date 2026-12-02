@@ -380,6 +380,7 @@ const zh: Texts = {
         tool_circle_radius: "圆（圆心和半径）",
         tool_circle_direction: "圆（圆心、半径和方向）",
         tool_circle_axis: "圆（轴和点）",
+        tool_rotation_axis: "旋转（轴）",
         tool_central: "中心对称",
         tool_axial: "轴对称",
         tool_point_on: "对象上的点",

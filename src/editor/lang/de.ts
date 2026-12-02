@@ -401,6 +401,7 @@ const de: Texts = {
         tool_circle_radius: "Kreis (Mittelpunkt und Radius)",
         tool_circle_direction: "Kreis (Mittelpunkt, Radius und Richtung)",
         tool_circle_axis: "Kreis (Achse und Punkt)",
+        tool_rotation_axis: "Drehung (Achse)",
         tool_central: "Punktspiegelung",
         tool_axial: "Achsenspiegelung",
         tool_point_on: "Punkt auf Objekt",

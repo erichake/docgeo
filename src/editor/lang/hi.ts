@@ -396,6 +396,7 @@ const hi: Texts = {
         tool_circle_radius: "वृत्त (केन्द्र और त्रिज्या)",
         tool_circle_direction: "वृत्त (केन्द्र, त्रिज्या और दिशा)",
         tool_circle_axis: "वृत्त (अक्ष और बिन्दु)",
+        tool_rotation_axis: "घूर्णन (अक्ष)",
         tool_central: "केन्द्रीय सममिति",
         tool_axial: "अक्षीय सममिति",
         tool_point_on: "ऑब्जेक्ट पर बिन्दु",

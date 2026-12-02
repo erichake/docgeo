@@ -161,3 +161,23 @@ qui dépendent de l'échelle à l'écran restent justes avec deux unités
 la molette et au pincement), puis ajouter le champ et l'étirement. Tests
 unitaires ; essai dans l'éditeur avec une figure GeoGebra non orthonormée
 de `tests/ggb/`.
+
+## 4. Suite de courbes tournées, rotation autour d'un axe
+
+- [x] fait le 2026-12-02
+
+**Réalisé.** Une suite répète une courbe paramétrée, son image comprise,
+ou un lieu (`LIEUX.md`, « Suites de courbes »), sans ajout au `.dgo` (même
+entrée `Seq` de nature `object`). Outil « Rotation (axe) », 3D seulement
+(`TRANSFORMATIONS.md`, 2026-12-02), 12 langues. Moteur +105 octets,
+éditeur +0,3 Ko. Manuel, 12 langues : `expressions.html` (suites de
+courbes, exemple tapé dans chaque langue), `menu-outils.html` (« Rotation
+(axe) »), `3d.html` (rotation de centre O autour de la verticale par O,
+rotation autour d'une droite).
+
+**Demande** (Yves, figure « Test Vasque 3D », d'après mathcurve) :
+`Rotation(O, V1, 360*5/k)`, V1 courbe paramétrée de l'espace, tourne bien
+autour de (Oz), mais `Séquence(Rotation(O, V1, 360*u/k), u, 0, k-1)` est
+refusée. Et : « une rotation 3D comme il y a un cercle 3D ». La première
+tenait à la suite, qui ne répétait pas les courbes. La seconde existait au
+clavier (`Rotation(d, P, a)`, `Rotation(A, d, P, a)`), pas à l'outil.
