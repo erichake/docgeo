@@ -111,9 +111,11 @@ const de: Texts = {
             "Die Datei „%“ wurde nicht gefunden: Sie wurde vielleicht verschoben, umbenannt oder gelöscht.",
         unsaved_figures: "Nicht gespeicherte Figuren",
         delete: "Löschen",
+        copy: "Kopieren",
+        copied: "Kopierte Objekte: %",
         paste: "Einfügen",
         paste_none:
-            "Die Zwischenablage enthält weder eine DocGeo-Figur (den Code oder Link, den „In eine Webseite einbetten“ kopiert) noch ein YouTube- oder Vimeo-Video",
+            "Die Zwischenablage enthält weder kopierte Objekte noch eine DocGeo-Figur (den Code oder Link, den „In eine Webseite einbetten“ kopiert) noch ein YouTube- oder Vimeo-Video",
         paste_denied:
             "Der Browser erlaubt das Lesen der Zwischenablage nicht: verwenden Sie %",
         paste_figure:

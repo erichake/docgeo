@@ -2243,6 +2243,33 @@ déplace et se redimensionne comme les autres, en place (`render` replace le
 cadre, aucun rechargement). Les marques de survol et de sélection retirent
 le HTML de leur copie de l'objet, qui chargerait sinon ses cadres.
 
+### Copier et coller des objets
+
+Décidé avec l'auteur le 2026-12-02 (`src/editor/copy.ts`) : **Édition ›
+Copier** ou ⌘C hors d'un champ et sans texte sélectionné met dans le
+presse-papiers (`ClipboardItem`, la description étant asynchrone) les objets
+sélectionnés (sélection d'outil, du panneau de propriétés, ou objet
+désigné), ou à défaut ceux que dessine la vue dernièrement pressée (une
+seule vue), avec tout ce dont ils dépendent (parents, cibles d'un
+programme, condition, couleur dynamique, vitesse d'animation, aimants) :
+un `.dgo` en JSON (`describeDgo` d'une partie des objets, sans classeur),
+reconnu par son début `{"dgo":`. Coller l'ajoute à la figure, quelle
+qu'elle soit (autre onglet, autre fenêtre), en une étape d'annulation :
+- mêmes coordonnées, dans la vue où l'on colle (`vw` et `vws` retirés) ;
+- un nom pris reçoit le premier nombre libre, à la place de ses chiffres
+  finaux, ses primes gardées (`A` → `A1`, `A1` → `A2`, `A'` → `A1'`) ;
+  seule l'entrée change, les formules nommant leurs objets par indice ;
+- les macros appliquées (et celles qu'appliquent leurs corps) rejoignent
+  celles de la figure, sauf si elle en a une du même nom, qui sert alors ;
+- les réponses de Giac copiées rejoignent le cache ;
+- dans une figure plane, des objets hors du plan z = 0 sont refusés
+  (`off_plane`), comme une ligne tapée ;
+- ni réglages de la figure (repère, fond, unité d'angle), ni vues tableur
+  ou CAS ; panneau de propriétés ouvert, les objets collés y sont
+  sélectionnés.
+Moteur : deux paramètres facultatifs (`describeDgo` et `addDgoEntries`
+prennent une liste d'objets), 0 octet ; éditeur +2,2 Ko.
+
 ## Impression
 
 Décidée avec l'auteur le 2026-11-11 (`src/editor/print.ts`), sur le modèle

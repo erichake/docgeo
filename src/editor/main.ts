@@ -176,6 +176,7 @@ import { toolsMenu as applicationToolsMenu } from "./about";
 import { hideGhosts, showGhosts, toggleGhost, withHidden } from "./eraser";
 import { message, type MessageKey } from "./messages";
 import { frameHtml, pastedFrame } from "./paste";
+import { copiedFigure, COPIED, pasteFigure } from "./copy";
 import { ACTION_ICONS } from "./icons";
 import { casText as casSyntax } from "./cas_copy";
 import { turtleLayer } from "./turtle";
@@ -1446,6 +1447,7 @@ const menus: Menu[] = [
                 enabled: () => !redoButton.dom().hasAttribute("disabled"),
             },
             null,
+            { label: message("copy"), shortcut: shortcut("C"), run: copy },
             {
                 label: message("paste"),
                 shortcut: shortcut("V"),
@@ -4625,9 +4627,40 @@ function placeControl({ command: { name } }: Tool, at: Vec2): void {
     showPlaced(control);
 }
 
-// The frame the clipboard holds, a DocGeo figure being linked to its file
-// or embedded, as chosen.
+// The view where objects are copied from and pasted in: the one last
+// pressed, unless it shows no figure.
+const copyView = (c: construction): number =>
+    isGraphic(c.views[c.active]) ? c.active : c.views.findIndex(isGraphic);
+
+// The objects selected, or else those of the view, on the clipboard with
+// all they are built from.
+function copy(): void {
+    const c = scene();
+    const chosen = selection.length
+        ? selection.map(({ object }) => object)
+        : propertiesOpen
+          ? properties.selection
+          : [target()].filter((object) => object !== null);
+    const figure = copiedFigure(c, chosen.length ? chosen : null, copyView(c));
+    navigator.clipboard
+        .write([
+            new ClipboardItem({
+                "text/plain": figure.then(
+                    (copied) =>
+                        new Blob([JSON.stringify(copied)], {
+                            type: "text/plain",
+                        }),
+                ),
+            }),
+        ])
+        .then(() => figure)
+        .then(({ o }) => showHint(message("copied", String(o.length))), failed);
+}
+
+// Objects copied, added to the figure; else the frame the clipboard
+// holds, a DocGeo figure being linked to its file or embedded, as chosen.
 async function paste(text: string): Promise<void> {
+    if (text.startsWith(COPIED)) return pasteObjects(text);
     const pasted = pastedFrame(text);
     if (!pasted) return showHint(message("paste_none"), true);
     if (!pasted.figure)
@@ -4653,6 +4686,21 @@ async function paste(text: string): Promise<void> {
         choice("paste_link", false),
         choice("paste_embed", true),
     ]);
+}
+
+async function pasteObjects(text: string): Promise<void> {
+    cancel();
+    const c = scene();
+    let added: construction_object[];
+    try {
+        added = pasteFigure(c, text, copyView(c));
+    } catch {
+        await reframe({}, history[position]);
+        return showHint(message("paste_none"), true);
+    }
+    if (await refusedOffPlane()) return showHint(message("off_plane"), true);
+    if (propertiesOpen) properties.select(added);
+    changed();
 }
 
 // In the middle of what the panels leave visible, at most this wide.
@@ -7602,6 +7650,13 @@ $("body").on(
         } else if (command && event.key.toLowerCase() === "y") {
             event.preventDefault();
             travel(1);
+        } else if (
+            command &&
+            event.key.toLowerCase() === "c" &&
+            document.getSelection()!.isCollapsed
+        ) {
+            event.preventDefault();
+            copy();
         } else if (
             (event.key === "Delete" || event.key === "Backspace") &&
             (target() || selection.length)

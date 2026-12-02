@@ -108,9 +108,11 @@ const zh_TW: Texts = {
         recent_missing: "找不到檔案「%」：它可能已被移動、重新命名或刪除。",
         unsaved_figures: "未儲存的圖形",
         delete: "刪除",
+        copy: "複製",
+        copied: "已複製物件：%",
         paste: "貼上",
         paste_none:
-            "剪貼簿中既沒有 DocGeo 圖形（「嵌入網頁」複製的程式碼或連結），也沒有 YouTube 或 Vimeo 影片",
+            "剪貼簿中既沒有複製的物件，也沒有 DocGeo 圖形（「嵌入網頁」複製的程式碼或連結），也沒有 YouTube 或 Vimeo 影片",
         paste_denied: "瀏覽器不允許讀取剪貼簿：請使用 %",
         paste_figure: "DocGeo 圖形：連結到其檔案，還是嵌入到本圖形中？",
         paste_link: "連結到檔案",

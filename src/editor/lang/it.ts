@@ -110,9 +110,11 @@ const it: Texts = {
             "Il file «%» non si trova: forse è stato spostato, rinominato o eliminato.",
         unsaved_figures: "Figure non salvate",
         delete: "Elimina",
+        copy: "Copia",
+        copied: "Oggetti copiati: %",
         paste: "Incolla",
         paste_none:
-            "Gli appunti non contengono né una figura DocGeo (il codice o il link che copia «Incorpora in una pagina web») né un video YouTube o Vimeo",
+            "Gli appunti non contengono né oggetti copiati, né una figura DocGeo (il codice o il link che copia «Incorpora in una pagina web»), né un video YouTube o Vimeo",
         paste_denied: "Il browser non consente di leggere gli appunti: usa %",
         paste_figure:
             "Figura DocGeo: collegarla al suo file o incorporarla in questa?",

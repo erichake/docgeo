@@ -890,7 +890,7 @@ function describe(
         if (
             property.valid(value) &&
             JSON.stringify(value) !==
-            JSON.stringify(initial(property, tag, settings))
+                JSON.stringify(initial(property, tag, settings))
         )
             settings[key] = value;
     });
@@ -958,17 +958,18 @@ export const gzipped = (figure: unknown): Promise<Blob> =>
     ).blob();
 
 // Saved as the given region of the window shows it, the whole window when
-// the figure has several views.
+// the figure has several views; `objects`, a part of the figure's that
+// names only earlier ones, for a copy.
 export async function describeDgo(
     c: construction,
     region?: Region,
+    objects = figureObjects(c),
 ): Promise<DgoFigure> {
     const [width, height] = c.windowSize;
     const { x, y, w, h } =
         region && c.views.length === 1
             ? region
             : { x: 0, y: 0, w: width, h: height };
-    const objects = figureObjects(c);
     const indices = new Map(objects.map((object, index) => [object, index]));
     const images: Record<string, string> = {};
     const keys = new Map<string, string>();
@@ -1385,16 +1386,16 @@ export function readDgo(c: construction, figure: Json, centered = false): void {
     c.invalidateProjection();
 }
 
-// Adds the objects of these entries after the figure's own, which their
-// indices go on from: see readDgo.
+// Adds the objects of these entries after `objects`, the figure's own by
+// default, which their indices go on from: see readDgo.
 export function addDgoEntries(
     c: construction,
     entries: Json[],
     styles: Json[] = [],
     images: Record<string, Json> = {},
     offset: Vec2 = [0, 0],
+    objects = figureObjects(c),
 ): void {
-    const objects = figureObjects(c);
     const at = objectAt(objects);
     const styled = readEntries(
         { c, root: c, macros: c.macros, images, offset },

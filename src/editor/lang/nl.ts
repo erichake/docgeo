@@ -111,9 +111,11 @@ const nl: Texts = {
             "Het bestand ‘%’ is niet gevonden: het is misschien verplaatst, hernoemd of verwijderd.",
         unsaved_figures: "Niet-opgeslagen figuren",
         delete: "Verwijderen",
+        copy: "Kopiëren",
+        copied: "Gekopieerde objecten: %",
         paste: "Plakken",
         paste_none:
-            "Het klembord bevat geen DocGeo-figuur (de code of link die „In een webpagina insluiten” kopieert) en geen YouTube- of Vimeo-video",
+            "Het klembord bevat geen gekopieerde objecten, geen DocGeo-figuur (de code of link die „In een webpagina insluiten” kopieert) en geen YouTube- of Vimeo-video",
         paste_denied:
             "De browser staat het lezen van het klembord niet toe: gebruik %",
         paste_figure:
