@@ -112,8 +112,7 @@ const ar: Texts = {
         copy: "نسخ",
         copied: "الكائنات المنسوخة: %",
         paste: "لصق",
-        paste_none:
-            "لا تحتوي الحافظة على كائنات منسوخة ولا على شكل DocGeo (الرمز أو الرابط الذي ينسخه «تضمين في صفحة ويب») ولا على فيديو YouTube أو Vimeo",
+        paste_none: "لا تحتوي الحافظة على شيء يستطيع DocGeo لصقه",
         paste_denied: "لا يسمح المتصفح بقراءة الحافظة: استخدم %",
         paste_figure: "شكل DocGeo: ربطه بملفه أم تضمينه في هذا الشكل؟",
         paste_link: "رابط إلى الملف",
@@ -283,6 +282,7 @@ const ar: Texts = {
         fixed_object: "عنصر ثابت",
         fixed_radius: "نصف قطر ثابت",
         inert_object: "عنصر خامل",
+        text_shadow: "ظل النص",
         hide_name: "إخفاء الاسم",
         show_object: "إظهار الكائن",
         hide_object: "إخفاء الكائن",

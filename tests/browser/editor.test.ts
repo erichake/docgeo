@@ -76,6 +76,7 @@ import {
     springy,
 } from "../../src/editor/spring";
 import type { point_on_object } from "../../src/objects/point_on_object";
+import type { panel_object } from "../../src/objects/panel_object";
 import { labelAt, labelCenter, placeLabel } from "../../src/editor/labels";
 import {
     arcAt,
@@ -2077,6 +2078,19 @@ STL(E4,"p:-1");`,
             "q = Image(50, 60)",
         ];
         expect(lines(c).slice(3)).toEqual(text);
+        // DGPad's text shadow kept by a redefinition, not given to a new frame.
+        const shadow = (name: string) =>
+            (c.getObj(name) as panel_object).shadow;
+        expect(shadow("h")).toBe(true);
+        add(c, resolve(c, parseLine('k = Html("y")', isCommand)));
+        expect(shadow("k")).toBe(false);
+        c.flush();
+        expect(
+            [...c.getObj("k")!.dom.dom().querySelectorAll("div")].map(
+                (div) => (div as HTMLElement).style.textShadow,
+            ),
+        ).toContain("none");
+        c.removeObject(c.getObj("k")!);
         const entries = ["t", "h", "p", "q"].map(
             (name) => entryOf(c.getObj(name)!, figureIndex(c))[1],
         );

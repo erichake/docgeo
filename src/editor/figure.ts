@@ -2916,6 +2916,8 @@ export function add(
     // Its points as large as a point, not hidden by a line.
     if (styled && object instanceof list_object && object.nature === "point")
         object.size = c.prefs.point.size;
+    // Without DGPad's text shadow, the rest of its look its type's.
+    if (styled && object instanceof panel_object) object.shadow = false;
     c.endBatch();
     return object;
 }

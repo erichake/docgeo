@@ -200,7 +200,12 @@ import { createNetVertex, type net_turn } from "./objects/net_vertex_object";
 import { createNet } from "./objects/net_object";
 import { symmetry_object } from "./objects/symmetry_object";
 import { createText, text_object } from "./objects/text_object";
-import { createPanel, panelNames, parsePanel } from "./objects/panel_object";
+import {
+    createPanel,
+    panelNames,
+    parsePanel,
+    panel_object,
+} from "./objects/panel_object";
 import { createEvent, runInits } from "./objects/event_object";
 import { button_object, createButton } from "./objects/button_object";
 import { createLine } from "./objects/two_points_line_object";
@@ -700,6 +705,7 @@ const STYLE: Record<string, Property> = {
         [expression_object, text_object],
         "bold",
     ),
+    ts: flag(panel_object, "shadow", 1),
     bg: field<expression_object | text_object>(
         [expression_object, text_object],
         "background",

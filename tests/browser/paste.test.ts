@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { frameHtml, pastedFrame } from "../../src/editor/paste";
+import { pastedImage } from "../../src/editor/image_file";
+import {
+    frameHtml,
+    imageText,
+    pastedFrame,
+    pastedText,
+    textSize,
+} from "../../src/editor/paste";
 
 describe("Pasted frames", () => {
     it("read DocGeo's code and links, keeping the reader's parameters", async () => {
@@ -91,5 +98,62 @@ describe("Pasted frames", () => {
         expect(
             pastedFrame('<iframe src="https://evil.org/x"></iframe>'),
         ).toBeNull();
+    });
+
+    it("keep a text's safe HTML and TeX, else show it as written", () => {
+        expect(pastedText(" <b>50 %</b> of $\\sqrt{2}$\n")).toBe(
+            "<b>50 %%</b> of $\\sqrt{2}$",
+        );
+        expect(pastedText("Amusant : <b>x<y</b>, a < b && c > d")).toBe(
+            "Amusant : <b>x&lt;y</b>, a < b && c > d",
+        );
+        expect(
+            pastedText(
+                '<span style="color:red;width:50%" onclick="f()">a</span><script>alert(1)</script>',
+            ),
+        ).toBe(
+            '&lt;span style="color:red;width:50%%" onclick="f()">a</span>&lt;script>alert(1)&lt;/script>',
+        );
+        expect(pastedText('<span style="color:red">50%</span>')).toBe(
+            '<span style="color:red">50%%</span>',
+        );
+        const [width, height] = textSize("a<br>b", 480);
+        expect(width).toBeGreaterThan(0);
+        expect(width).toBeLessThan(40);
+        expect(height).toBeGreaterThan(0);
+        expect(textSize("word ".repeat(200), 480)[0]).toBeLessThanOrEqual(481);
+    });
+
+    it("prefer an image to its link or its file's name only", () => {
+        expect(imageText("")).toBe(true);
+        expect(imageText("https://x.org/a.png?b=1")).toBe(true);
+        expect(imageText("Capture d’écran 2026.png")).toBe(true);
+        expect(imageText("Bonjour")).toBe(false);
+        expect(imageText("see https://x.org")).toBe(false);
+    });
+
+    it("reduce a pasted capture, the lighter the better", async () => {
+        const canvas = document.createElement("canvas");
+        [canvas.width, canvas.height] = [3200, 400];
+        const context = canvas.getContext("2d")!;
+        context.fillStyle = "#fff";
+        context.fillRect(0, 0, 3200, 400);
+        context.fillStyle = "#c00";
+        context.fillRect(100, 100, 1000, 200);
+        const blob = await new Promise<Blob>((resolve) =>
+            canvas.toBlob((file) => resolve(file!)),
+        );
+        const { url, image } = (await pastedImage(blob))!;
+        expect([image.naturalWidth, image.naturalHeight]).toEqual([1600, 200]);
+        expect(url).toMatch(/^data:image\/(?:png|jpeg);base64,/);
+        const small = await pastedImage(
+            new Blob([await (await fetch(url)).arrayBuffer()], {
+                type: "image/png",
+            }),
+        );
+        expect(small!.image.naturalWidth).toBe(1600);
+        expect(await pastedImage(new Blob(["x"], { type: "image/png" }))).toBe(
+            null,
+        );
     });
 });

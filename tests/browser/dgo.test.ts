@@ -34,6 +34,7 @@ import {
     expression_object,
     setValue,
 } from "../../src/objects/expression_object";
+import type { panel_object } from "../../src/objects/panel_object";
 import { point_on_object } from "../../src/objects/point_on_object";
 import { point_object } from "../../src/objects/point_object";
 import type { plane_object } from "../../src/objects/plane_object";
@@ -573,6 +574,29 @@ describe(".dgo region", () => {
 });
 
 describe(".dgo reader", () => {
+    it("keeps DGPad's text shadow of frames unless told not to", async () => {
+        const c = createConstruction();
+        readDgo(c, {
+            dgo: 1,
+            v: { o: [400, 300], u: 40, w: 800, h: 600 },
+            o: [
+                ["Html", "a", [[0, 0, 100, 50], 0, "a"]],
+                ["Html", "b", [[0, 60, 100, 50], 0, "b"]],
+            ],
+        });
+        c.flush();
+        (c.getObj("b") as panel_object).shadow = false;
+        const saved = await describeDgo(c);
+        const reopened = createConstruction();
+        readDgo(reopened, saved);
+        reopened.flush();
+        expect(
+            ["a", "b"].map(
+                (name) => (reopened.getObj(name) as panel_object).shadow,
+            ),
+        ).toEqual([true, false]);
+    });
+
     it("reads the three coordinates of points in a 3D figure's formulas", () => {
         const c = createConstruction();
         readDgo(c, {

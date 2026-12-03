@@ -111,8 +111,7 @@ export default {
     copy: "Copy",
     copied: "Objects copied: %",
     paste: "Paste",
-    paste_none:
-        "The clipboard holds neither copied objects, nor a DocGeo figure (the code or link “Embed in a web page” copies), nor a YouTube or Vimeo video",
+    paste_none: "The clipboard holds nothing DocGeo can paste",
     paste_denied: "The browser doesn't let the clipboard be read: use %",
     paste_figure:
         "DocGeo figure: link it to its file, or embed it in this one?",
@@ -286,6 +285,7 @@ export default {
     fixed_object: "Fixed object",
     fixed_radius: "Fixed radius",
     inert_object: "Inert object",
+    text_shadow: "Text shadow",
     hide_name: "Hide name",
     show_object: "Show object",
     hide_object: "Hide object",

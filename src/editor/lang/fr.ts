@@ -114,7 +114,7 @@ const fr: Texts = {
         copied: "Objets copiés : %",
         paste: "Coller",
         paste_none:
-            "Le presse-papiers ne contient ni des objets copiés, ni une figure DocGeo (le code ou le lien que copie « Intégrer dans une page web »), ni une vidéo YouTube ou Vimeo",
+            "Le presse-papiers ne contient rien que DocGeo sache coller",
         paste_denied:
             "Le navigateur ne laisse pas lire le presse-papiers : utilisez %",
         paste_figure:
@@ -291,6 +291,7 @@ const fr: Texts = {
         fixed_object: "Objet fixe",
         fixed_radius: "Rayon fixé",
         inert_object: "Objet inerte",
+        text_shadow: "Ombre du texte",
         hide_name: "Masquer le nom",
         show_object: "Montrer l’objet",
         hide_object: "Masquer l’objet",

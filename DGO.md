@@ -1516,6 +1516,7 @@ pour leurs valeurs, trait et remplissage.
 | `iB` | `Ex`                     | champ de saisie (largeur)                                                                  | 0                                 |
 | `tx` | `Ex`                     | LaTeX                                                                                      | 0                                 |
 | `bf` | `Txt`, `Ex`              | gras                                                                                       | 0                                 |
+| `ts` | `Html`                   | ombre du texte, celle de DGPad (2026-12-03)                                                | 1 (l'éditeur crée à 0)            |
 | `bg` | `Txt`, `Ex`              | couleur du fond                                                                            | `null` (sans fond)                |
 | `cc` | `Ex`                     | couleur du bouton du curseur                                                               | `null` (celle du curseur)         |
 | `cf` | `Ex`                     | remplissage du bouton, si `co` > 0                                                         | `null` (celle du bouton)          |

@@ -2249,6 +2249,33 @@ déplace et se redimensionne comme les autres, en place (`render` replace le
 cadre, aucun rechargement). Les marques de survol et de sélection retirent
 le HTML de leur copie de l'objet, qui chargerait sinon ses cadres.
 
+Ajout du 2026-12-03, décidé avec l'auteur : quand le presse-papiers ne
+contient ni objets copiés, ni figure, ni vidéo, **Coller** y prend une
+image, si son texte est vide, un lien ou un nom de fichier d'image (une
+capture, « Copier l'image » d'un navigateur, un fichier copié dans le
+Finder ; le texte copié depuis Word, qui joint son image, reste un texte).
+Elle devient un objet `Image`, comme par l'outil, au milieu de ce que les
+panneaux laissent voir, réduite à 1600 pixels de côté au plus et gardée
+dans le format le plus léger (PNG, JPEG si elle est opaque, ou son
+fichier s'il n'est pas réduit ; un SVG tel quel). Sinon, le texte devient
+un cadre `Html` à la taille de son texte (480 pixels de large au plus) :
+chacune de ses balises est jugée seule par le filtre des cadres et gardée
+s'il l'accepte (une balise fermante si son ouvrante l'est) ; ailleurs,
+seul un `<` qui ouvrirait une balise est échappé (`x<y`, `<script>`, mais
+pas `a < b`), et les `%` sont doublés (un texte venu d'ailleurs ne contient
+pas de formules DocGeo), pas ceux des attributs des balises gardées. Les
+`$…$` (TeX) restent. Un texte n'est jamais refusé. Le HTML mis en forme du presse-papiers
+(copie d'une page web, de Word) n'est pas lu : seul son texte brut l'est.
+
+Ajout du 2026-12-03, décidé avec l'auteur : l'ombre du texte d'un cadre
+`Html`, celle de DGPad, est une propriété (`ts` du `.dgo`, présente par
+défaut, ce qui garde l'aspect des figures importées et déjà enregistrées).
+Un cadre créé dans l'éditeur (ligne `Html(…)`, collage) en est privé
+par `add`, après sa création (un style qui ne dirait que `ts` lui
+donnerait, pour le reste, l'aspect noir du type dans le `.dgo`, au lieu de
+celui des préférences) ; la case **Ombre du texte** du panneau de propriétés
+(section Apparence) la donne ou l'ôte. Une redéfinition la garde.
+
 ### Copier et coller des objets
 
 Décidé avec l'auteur le 2026-12-02 (`src/editor/copy.ts`) : **Édition ›

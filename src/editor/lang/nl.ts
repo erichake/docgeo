@@ -114,8 +114,7 @@ const nl: Texts = {
         copy: "Kopiëren",
         copied: "Gekopieerde objecten: %",
         paste: "Plakken",
-        paste_none:
-            "Het klembord bevat geen gekopieerde objecten, geen DocGeo-figuur (de code of link die „In een webpagina insluiten” kopieert) en geen YouTube- of Vimeo-video",
+        paste_none: "Het klembord bevat niets wat DocGeo kan plakken",
         paste_denied:
             "De browser staat het lezen van het klembord niet toe: gebruik %",
         paste_figure:
@@ -295,6 +294,7 @@ const nl: Texts = {
         fixed_object: "Object vast",
         fixed_radius: "Straal vast",
         inert_object: "Object inert",
+        text_shadow: "Tekstschaduw",
         hide_name: "Naam verbergen",
         show_object: "Object tonen",
         hide_object: "Object verbergen",

@@ -854,6 +854,18 @@ export function propertiesPanel(options: {
             },
         );
         check(
+            appearance,
+            "text_shadow",
+            objects.filter(
+                (object): object is panel_object =>
+                    object instanceof panel_object,
+            ),
+            (object) => object.shadow,
+            (object, value) => {
+                object.shadow = value;
+            },
+        );
+        check(
             lines,
             "dashed",
             unpaneled.filter(

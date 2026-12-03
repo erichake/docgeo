@@ -111,8 +111,7 @@ const zh: Texts = {
         copy: "复制",
         copied: "已复制对象：%",
         paste: "粘贴",
-        paste_none:
-            "剪贴板中既没有复制的对象，也没有 DocGeo 图形（“嵌入网页”复制的代码或链接），也没有 YouTube 或 Vimeo 视频",
+        paste_none: "剪贴板中没有 DocGeo 可以粘贴的内容",
         paste_denied: "浏览器不允许读取剪贴板：请使用 %",
         paste_figure: "DocGeo 图形：链接到其文件，还是嵌入到本图形中？",
         paste_link: "链接到文件",
@@ -278,6 +277,7 @@ const zh: Texts = {
         fixed_object: "固定对象",
         fixed_radius: "固定半径",
         inert_object: "惰性对象",
+        text_shadow: "文字阴影",
         hide_name: "隐藏名称",
         show_object: "显示对象",
         hide_object: "隐藏对象",

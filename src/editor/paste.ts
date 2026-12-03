@@ -1,4 +1,6 @@
+import { $ } from "../dom";
 import { fetchFigure } from "../figure_url";
+import { PANEL_TEXT, parsePanel } from "../objects/panel_object";
 import type { Vec2 } from "../vec";
 
 // What the clipboard holds that a frame of the figure shows (see the
@@ -120,3 +122,54 @@ export async function frameHtml(
     );
     return `<iframe src="${escaped(pasted.query)}" data-figure="${btoa(binary)}"></iframe>`;
 }
+
+// A pasted text, its tags the frames' filter accepts kept, one by one,
+// and its $…$ shown as TeX; its other "<" that would open a tag written
+// as they are, and its % doubled, a text from elsewhere not meaning
+// formulas.
+const TAG = /<(\/?)([a-z][\w-]*)\b[^<>]*>/gi;
+const plain = (text: string): string =>
+    text.replace(/%/g, "%%").replace(/<(?=[a-z/!?])/gi, "&lt;");
+const accepted = (tag: string): boolean => {
+    try {
+        parsePanel(tag);
+        return true;
+    } catch {
+        return false;
+    }
+};
+export function pastedText(text: string): string {
+    const source = text.trim();
+    let html = "";
+    let from = 0;
+    for (const match of source.matchAll(TAG)) {
+        const [tag, closing, name] = match;
+        html +=
+            plain(source.slice(from, match.index)) +
+            (accepted(closing ? `<${name}>` : tag) ? tag : plain(tag));
+        from = match.index + tag.length;
+    }
+    return html + plain(source.slice(from));
+}
+
+// The size of its frame: its words', at most this wide.
+export function textSize(html: string, widest: number): Vec2 {
+    const box = $.create("div")
+        .stl(
+            `${PANEL_TEXT};position:absolute;visibility:hidden;width:max-content;max-width:${widest}px`,
+        )
+        .text(
+            new DOMParser().parseFromString(html, "text/html").body
+                .textContent!,
+        );
+    $("body").add(box);
+    const size: Vec2 = [Math.ceil(box.width()) + 1, Math.ceil(box.height())];
+    box.remove();
+    return size;
+}
+
+// An image rather than the text beside it: none, its link, or its file's name.
+export const imageText = (text: string): boolean =>
+    /^(?:|https?:\/\/\S+|[^\n/\\]+\.(?:png|jpe?g|gif|webp|svg))$/i.test(
+        text.trim(),
+    );

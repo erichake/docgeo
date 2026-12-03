@@ -18,8 +18,8 @@ import { expression_object, formatValue, loadKaTeX } from "./expression_object";
 
 // DGPad's panel inside the frame, and its text.
 export const PANEL_MARGIN = 10;
-const PANEL_TEXT =
-    "font-size:16px;font-family:Helvetica,Arial,sans-serif;text-shadow:1px 1px 5px #777;white-space:pre-wrap;text-align:center";
+export const PANEL_TEXT =
+    "font-size:16px;font-family:Helvetica,Arial,sans-serif;white-space:pre-wrap;text-align:center";
 
 // A panel's content, once sanitized: texts, whose "%formula%" parts show
 // their value ("%%" is a "%") and "$TeX$" parts are drawn by KaTeX, and
@@ -216,6 +216,8 @@ export function panelNames(nodes: PanelNode[]): Set<string> {
 export class panel_object extends construction_object {
     box: [number, number, number, number];
     radius: number;
+    // DGPad's text shadow, which DocGeo's new frames don't have.
+    shadow = true;
     content: string;
     nodes: PanelNode[];
     formulas: Map<string, FormulaNode>;
@@ -491,6 +493,7 @@ export class panel_object extends construction_object {
             `color-mix(in srgb, ${color} ${opacity}%, transparent)`;
         const text = $.create("div")
             .stl(PANEL_TEXT)
+            .stl("text-shadow", t.shadow ? "1px 1px 5px #777" : "none")
             .stl("position", "absolute")
             .stl("left", `${PANEL_MARGIN}px`)
             .stl("top", `${PANEL_MARGIN}px`)

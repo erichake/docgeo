@@ -115,7 +115,7 @@ const de: Texts = {
         copied: "Kopierte Objekte: %",
         paste: "Einfügen",
         paste_none:
-            "Die Zwischenablage enthält weder kopierte Objekte noch eine DocGeo-Figur (den Code oder Link, den „In eine Webseite einbetten“ kopiert) noch ein YouTube- oder Vimeo-Video",
+            "Die Zwischenablage enthält nichts, was DocGeo einfügen kann",
         paste_denied:
             "Der Browser erlaubt das Lesen der Zwischenablage nicht: verwenden Sie %",
         paste_figure:
@@ -298,6 +298,7 @@ const de: Texts = {
         fixed_object: "Objekt fixiert",
         fixed_radius: "Radius fixiert",
         inert_object: "Objekt inaktiv",
+        text_shadow: "Textschatten",
         hide_name: "Name ausblenden",
         show_object: "Objekt anzeigen",
         hide_object: "Objekt ausblenden",

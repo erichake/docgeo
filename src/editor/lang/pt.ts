@@ -114,7 +114,7 @@ const pt: Texts = {
         copied: "Objetos copiados: %",
         paste: "Colar",
         paste_none:
-            "A área de transferência não contém nem objetos copiados, nem uma figura DocGeo (o código ou o link que «Incorporar em uma página web» copia), nem um vídeo do YouTube ou Vimeo",
+            "A área de transferência não contém nada que o DocGeo possa colar",
         paste_denied:
             "O navegador não permite ler a área de transferência: use %",
         paste_figure:
@@ -292,6 +292,7 @@ const pt: Texts = {
         fixed_object: "Objeto fixo",
         fixed_radius: "Raio fixo",
         inert_object: "Objeto inerte",
+        text_shadow: "Sombra do texto",
         hide_name: "Ocultar o nome",
         show_object: "Exibir o objeto",
         hide_object: "Ocultar o objeto",

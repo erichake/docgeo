@@ -111,8 +111,7 @@ const zh_TW: Texts = {
         copy: "複製",
         copied: "已複製物件：%",
         paste: "貼上",
-        paste_none:
-            "剪貼簿中既沒有複製的物件，也沒有 DocGeo 圖形（「嵌入網頁」複製的程式碼或連結），也沒有 YouTube 或 Vimeo 影片",
+        paste_none: "剪貼簿中沒有 DocGeo 可以貼上的內容",
         paste_denied: "瀏覽器不允許讀取剪貼簿：請使用 %",
         paste_figure: "DocGeo 圖形：連結到其檔案，還是嵌入到本圖形中？",
         paste_link: "連結到檔案",
@@ -278,6 +277,7 @@ const zh_TW: Texts = {
         fixed_object: "固定物件",
         fixed_radius: "固定半徑",
         inert_object: "惰性物件",
+        text_shadow: "文字陰影",
         hide_name: "隱藏名稱",
         show_object: "顯示物件",
         hide_object: "隱藏物件",

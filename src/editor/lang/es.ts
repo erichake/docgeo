@@ -113,8 +113,7 @@ const es: Texts = {
         copy: "Copiar",
         copied: "Objetos copiados: %",
         paste: "Pegar",
-        paste_none:
-            "El portapapeles no contiene ni objetos copiados, ni una figura DocGeo (el código o el enlace que copia «Insertar en una página web»), ni un vídeo de YouTube o Vimeo",
+        paste_none: "El portapapeles no contiene nada que DocGeo pueda pegar",
         paste_denied: "El navegador no permite leer el portapapeles: use %",
         paste_figure:
             "Figura DocGeo: ¿enlazarla a su archivo o incorporarla en esta?",
@@ -291,6 +290,7 @@ const es: Texts = {
         fixed_object: "Objeto fijo",
         fixed_radius: "Radio fijo",
         inert_object: "Objeto inerte",
+        text_shadow: "Sombra del texto",
         hide_name: "Ocultar el nombre",
         show_object: "Mostrar el objeto",
         hide_object: "Ocultar el objeto",

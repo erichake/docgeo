@@ -114,7 +114,7 @@ const it: Texts = {
         copied: "Oggetti copiati: %",
         paste: "Incolla",
         paste_none:
-            "Gli appunti non contengono né oggetti copiati, né una figura DocGeo (il codice o il link che copia «Incorpora in una pagina web»), né un video YouTube o Vimeo",
+            "Gli appunti non contengono nulla che DocGeo possa incollare",
         paste_denied: "Il browser non consente di leggere gli appunti: usa %",
         paste_figure:
             "Figura DocGeo: collegarla al suo file o incorporarla in questa?",
@@ -292,6 +292,7 @@ const it: Texts = {
         fixed_object: "Oggetto fisso",
         fixed_radius: "Raggio fisso",
         inert_object: "Oggetto inerte",
+        text_shadow: "Ombra del testo",
         hide_name: "Nascondi il nome",
         show_object: "Mostra l’oggetto",
         hide_object: "Nascondi l’oggetto",

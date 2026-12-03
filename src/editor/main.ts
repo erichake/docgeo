@@ -31,7 +31,7 @@ import {
     type Workbook,
 } from "../dgo";
 import { $, type DOMElement } from "../dom";
-import { imageFileInput } from "./image_file";
+import { imageFileInput, pastedImage, type Picture } from "./image_file";
 import { droppedFigures, dropFigures, hasFiles } from "../drop";
 import { FIGURE_URL, fetchFigure } from "../figure_url";
 import { DIR, LANG } from "../i18n";
@@ -175,7 +175,13 @@ import { embedded, embedEditor, requestSave } from "./embed";
 import { toolsMenu as applicationToolsMenu } from "./about";
 import { hideGhosts, showGhosts, toggleGhost, withHidden } from "./eraser";
 import { message, type MessageKey } from "./messages";
-import { frameHtml, pastedFrame } from "./paste";
+import {
+    frameHtml,
+    imageText,
+    pastedFrame,
+    pastedText,
+    textSize,
+} from "./paste";
 import { copiedFigure, COPIED, pasteFigure } from "./copy";
 import { ACTION_ICONS } from "./icons";
 import { casText as casSyntax } from "./cas_copy";
@@ -1452,14 +1458,37 @@ const menus: Menu[] = [
                 label: message("paste"),
                 shortcut: shortcut("V"),
                 run: () =>
-                    void navigator.clipboard
-                        .readText()
-                        .then(paste, () =>
+                    void navigator.clipboard.read().then(
+                        async (items) => {
+                            const typed = (image: boolean) =>
+                                items
+                                    .flatMap((item) =>
+                                        item.types.map(
+                                            (type) => [item, type] as const,
+                                        ),
+                                    )
+                                    .find(([, type]) =>
+                                        image
+                                            ? type.startsWith("image/")
+                                            : type === "text/plain",
+                                    );
+                            const [text, image] = await Promise.all(
+                                [false, true].map((image) => {
+                                    const found = typed(image);
+                                    return found && found[0].getType(found[1]);
+                                }),
+                            );
+                            void paste(
+                                (await text?.text()) ?? "",
+                                image ?? null,
+                            );
+                        },
+                        () =>
                             showHint(
                                 message("paste_denied", shortcut("V")),
                                 true,
                             ),
-                        ),
+                    ),
             },
             {
                 label: message("delete"),
@@ -4658,11 +4687,18 @@ function copy(): void {
 }
 
 // Objects copied, added to the figure; else the frame the clipboard
-// holds, a DocGeo figure being linked to its file or embedded, as chosen.
-async function paste(text: string): Promise<void> {
+// holds, a DocGeo figure being linked to its file or embedded, as chosen;
+// else its image, or its text, in a frame.
+async function paste(text: string, image: Blob | null): Promise<void> {
     if (text.startsWith(COPIED)) return pasteObjects(text);
     const pasted = pastedFrame(text);
-    if (!pasted) return showHint(message("paste_none"), true);
+    if (!pasted) {
+        if (image && imageText(text))
+            return placeImage(await pastedImage(image), true);
+        if (!text.trim()) return showHint(message("paste_none"), true);
+        const html = pastedText(text);
+        return placeFrame(html, textSize(html, FRAME_WIDTH));
+    }
     if (!pasted.figure)
         return placeFrame(await frameHtml(pasted, false), pasted.size);
     const choice = (key: MessageKey, embedded: boolean) => {
@@ -4747,7 +4783,12 @@ function showPlaced(object: construction_object): void {
 let imageSpot: Vec2 = [0, 0];
 let imageCorner: point_object | null = null;
 const IMAGE_SIZE = 400;
-const imageInput = imageFileInput(async (picture) => {
+const imageInput = imageFileInput((picture) => void placeImage(picture));
+// A pasted one in the middle of what the panels leave visible.
+async function placeImage(
+    picture: Picture | null,
+    pasted = false,
+): Promise<void> {
     if (!picture) return showHint(message("image_unreadable"), true);
     const { url, image } = picture;
     const [width, height] = [
@@ -4757,6 +4798,12 @@ const imageInput = imageFileInput(async (picture) => {
     const scale = Math.min(1, IMAGE_SIZE / Math.max(width, height));
     const size: Vec2 = [width * scale, height * scale];
     const key = await imageKey(url);
+    if (pasted) {
+        cancel();
+        const { x, y, w, h } = uncovered();
+        imageCorner = null;
+        imageSpot = [x + (w - size[0]) / 2, y + (h + size[1]) / 2];
+    }
     const c = scene();
     const first = (imageCorner ?? addFreePoint(imageSpot)) as point_object;
     // Seen along the ground, where no point can be made.
@@ -4772,7 +4819,7 @@ const imageInput = imageFileInput(async (picture) => {
         ? [first, anchor(wide, 0), anchor(0, (wide * size[1]) / size[0])]
         : [first, addFreePoint(vAdd(first.screen, [size[0], 0]))!];
     showPlaced(addImage(c, url, key, size, corners));
-});
+}
 
 function drawFrom(as: Exclude<Choice, "expression">): void {
     const source = target() as expression_object;
@@ -7600,7 +7647,13 @@ $("body").on(
         )
             return;
         event.preventDefault();
-        void paste(event.clipboardData!.getData("text/plain"));
+        const clipboard = event.clipboardData!;
+        void paste(
+            clipboard.getData("text/plain"),
+            [...clipboard.files].find((file) =>
+                file.type.startsWith("image/"),
+            ) ?? null,
+        );
     },
     false,
 );
