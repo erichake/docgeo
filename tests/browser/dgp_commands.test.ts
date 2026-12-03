@@ -572,18 +572,23 @@ Text("OK",0,0,10,10);`,
         ).toHaveLength(1);
     });
 
-    it("frame only DocGeo's reader, and YouTube and Vimeo videos", () => {
+    it("frame only DocGeo's reader, and YouTube, Vimeo, education PeerTube and Canal-U videos", () => {
         const frame = (html: string) => () => parsePanel(html);
         [
             '<iframe src="index.html?fit=1,2&amp;nobar&amp;url=https://x.org/a.dgo"></iframe>',
             '<iframe src="index.html?fit" data-figure="H4sIAA=="></iframe>',
             '<iframe src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?start=90"></iframe>',
             '<iframe src="https://player.vimeo.com/video/76979871?h=8272103f6e&amp;dnt=1"></iframe>',
+            '<iframe src="https://tube-sciences-technologies.apps.education.fr/videos/embed/6h4hQ9qNCgAuo7v1Vruc8a?start=90&amp;p2p=0"></iframe>',
+            '<iframe src="https://www.canal-u.tv/embed/177362?t=120"></iframe>',
         ].forEach((html) => expect(frame(html)).not.toThrow());
         [
             '<iframe src="https://x.org/index.html?fit"></iframe>',
             '<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ"></iframe>',
             '<iframe src="https://player.vimeo.com/video/76979871"></iframe>',
+            '<iframe src="https://tube-cycle-3.apps.education.fr/videos/embed/6h4hQ9qNCgAuo7v1Vruc8a"></iframe>',
+            '<iframe src="https://tube.evil.org/videos/embed/6h4hQ9qNCgAuo7v1Vruc8a?p2p=0"></iframe>',
+            '<iframe src="https://www.canal-u.tv/chaines/fmsh/embed/177362"></iframe>',
             '<iframe src="index.html?fit" data-figure="H4sIA"></iframe>',
             '<iframe srcdoc="<script>alert(1)</script>"></iframe>',
             '<iframe src="index.html?fit" onload="alert(1)"></iframe>',

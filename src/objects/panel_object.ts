@@ -70,9 +70,11 @@ const INPUT_TYPES = [
 ];
 const LINK = /^https?:\/\//i;
 // The only frames shown, a closed list: DocGeo's reader, beside the page, a
-// YouTube video, without its cookies, or a Vimeo one, without tracking.
+// YouTube video, without its cookies, a Vimeo one, without tracking, one of
+// the French national education's PeerTube sites, without peer to peer, or a
+// Canal-U one.
 const FRAME =
-    /^(?:index\.html\?.*|https:\/\/www\.youtube-nocookie\.com\/embed\/[\w-]{11}(?:\?start=\d+)?|https:\/\/player\.vimeo\.com\/video\/\d+\?(?:h=\w+&)?dnt=1)$/;
+    /^(?:index\.html\?.*|https:\/\/www\.youtube-nocookie\.com\/embed\/[\w-]{11}(?:\?start=\d+)?|https:\/\/player\.vimeo\.com\/video\/\d+\?(?:h=\w+&)?dnt=1|https:\/\/tube-[a-z\d-]+\.apps\.education\.fr\/videos\/embed\/[\w-]{20,36}\?(?:start=\d+&)?p2p=0|https:\/\/www\.canal-u\.tv\/embed\/\d+(?:\?t=\d+)?)$/;
 const BASE64 = /^(?:[\dA-Za-z+/]{4})*(?:[\dA-Za-z+/]{2}==|[\dA-Za-z+/]{3}=)?$/;
 // A resource other than an embedded image.
 const EXTERNAL = /image-set\(|url\(\s*(?!["']?data:image\/)/i;

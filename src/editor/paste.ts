@@ -4,7 +4,7 @@ import type { Vec2 } from "../vec";
 // What the clipboard holds that a frame of the figure shows (see the
 // closed list of panel_object.ts): a DocGeo figure, by the code "Embed in
 // a web page…" copies or its link, its reader's parameters before `url=`
-// kept, or a YouTube or Vimeo video, by its link or its site's code, its
+// kept, or a YouTube, Vimeo, apps.education.fr PeerTube or Canal-U video, by its link or its site's code, its
 // address rebuilt from what it shows. Its size is its frame's.
 export type Pasted =
     | { figure: true; query: string; url: string; size: Vec2 }
@@ -16,6 +16,11 @@ const YOUTUBE =
 const START = /[?&](?:t|start)=(\d+h)?(\d+m)?(\d+)?s?(?:&|$)/;
 const VIMEO =
     /^https:\/\/(?:player\.)?vimeo\.com\/(?:video\/)?(\d+)(?:\/(\w+))?(?:.*[?&]h=(\w+))?/;
+const TUBE =
+    /^(https:\/\/tube-[a-z\d-]+\.apps\.education\.fr)\/(?:w|videos\/(?:watch|embed))\/([\w-]{20,36})(.*)$/;
+// Canal-U's pages don't name their video's number: only its player does.
+const CANAL =
+    /^https:\/\/(?:www\.)?canal-u\.tv\/(?:chaines\/[^/?#]+\/)?embed\/(\d+)(.*)$/;
 const VIDEO: Vec2 = [560, 315];
 
 export function pastedFrame(text: string): Pasted | null {
@@ -51,15 +56,36 @@ export function pastedFrame(text: string): Pasted | null {
               Number(frame!.getAttribute("height")),
           ]
         : VIDEO;
+    const seconds = (query: string): number => {
+        const [, h, m, s] = START.exec(query) ?? [];
+        return (
+            (parseInt(h ?? "0") * 60 + parseInt(m ?? "0")) * 60 + Number(s ?? 0)
+        );
+    };
     const youtube = YOUTUBE.exec(address);
     if (youtube) {
-        const [, h, m, s] = START.exec(youtube[2]) ?? [];
-        const start =
-            (parseInt(h ?? "0") * 60 + parseInt(m ?? "0")) * 60 +
-            Number(s ?? 0);
+        const start = seconds(youtube[2]);
         return {
             figure: false,
             src: `https://www.youtube-nocookie.com/embed/${youtube[1]}${start ? `?start=${start}` : ""}`,
+            size,
+        };
+    }
+    const tube = TUBE.exec(address);
+    if (tube) {
+        const start = seconds(tube[3]);
+        return {
+            figure: false,
+            src: `${tube[1]}/videos/embed/${tube[2]}?${start ? `start=${start}&` : ""}p2p=0`,
+            size,
+        };
+    }
+    const canal = CANAL.exec(address);
+    if (canal) {
+        const start = seconds(canal[2]);
+        return {
+            figure: false,
+            src: `https://www.canal-u.tv/embed/${canal[1]}${start ? `?t=${start}` : ""}`,
             size,
         };
     }

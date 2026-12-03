@@ -839,7 +839,12 @@ pour une seule valeur (2026-11-17).
     d'imbrication au plus ; une vidéo YouTube
     (`https://www.youtube-nocookie.com/embed/<id>`, `?start=<s>` facultatif)
     ou Vimeo (`https://player.vimeo.com/video/<id>?h=<hash>&dnt=1`, `h=`
-    facultatif), en `sandbox="allow-scripts allow-same-origin"`. Toute autre
+    facultatif) ou d'un des sites PeerTube de l'Éducation nationale
+    (`https://tube-<nom>.apps.education.fr/videos/embed/<id>?p2p=0`,
+    `start=<s>&` facultatif avant `p2p=0`, ajout du 2026-12-03), ou une
+    vidéo Canal-U (`https://www.canal-u.tv/embed/<n>`, `?t=<s>` facultatif,
+    ajout du 2026-12-03), en
+    `sandbox="allow-scripts allow-same-origin"`. Toute autre
     `iframe` fait refuser le texte. L'import `.dgp` traduit ainsi le cadre
     de DGPad qui montre une figure (`<form action="https://www.dgpad.net/…">`
     à `file_content`) en `<iframe src="index.html?fit" data-figure="…">`.

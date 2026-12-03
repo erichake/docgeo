@@ -2228,12 +2228,18 @@ Coller** (lu au clic seulement, `navigator.clipboard.readText`) ou ⌘V hors
 d'un champ (événement `paste`, sans autorisation) reconnaissent le code ou
 le lien d'une figure DocGeo (celui de la commande ci-dessus, ou un lien
 `index.html` / `editor.html` avec `url=`), ou le lien ou le code d'une vidéo
-YouTube ou Vimeo, et en font un cadre HTML (`Html`) au milieu de ce que les
+YouTube, Vimeo ou d'un « tube » de l'Éducation nationale (PeerTube,
+`tube-….apps.education.fr`, liens `/w/<id>`, `/videos/watch/<id>`,
+`/videos/embed/<id>`, ajout du 2026-12-03) ou de Canal-U (son code
+d'intégration seulement, `/embed/<n>` : ses pages ne donnent pas le
+numéro de leur vidéo), et en font un cadre HTML (`Html`) au milieu de ce que les
 panneaux laissent voir (480 pixels de large au plus), dont l'`iframe` est
 celle de la liste fermée du moteur (`DGO.md`, note 11). L'adresse n'est
 jamais recopiée : seuls les paramètres du lecteur (`fit`, `nobar`, `noedit`)
 et l'identifiant de la vidéo sont gardés, et l'adresse est reconstruite
-(`youtube-nocookie.com`, `dnt=1` de Vimeo, `t=` en `start=`). Pour une
+(`youtube-nocookie.com`, `dnt=1` de Vimeo, `p2p=0` de PeerTube, qui ne
+montre pas l'adresse IP du spectateur aux autres, `t=` en `start=` en
+secondes, sauf pour Canal-U, qui garde `t=`). Pour une
 figure, la consigne propose **Lien vers le fichier** (la figure publiée,
 dont une republication met le cadre à jour) ou **Incorporer la figure**
 (téléchargée par `fetchFigure`, gardée en base 64 dans le cadre : figée,
