@@ -1,5 +1,9 @@
 # Règles de code
 
+Les mémos de conception et de suivi des chantiers (`EDITOR.md`, `DGO.md`,
+`CAS.md`…) sont dans le dossier `MDs/` ; le code et les mémos entre eux les
+citent par leur seul nom. Un nouveau mémo va dans ce dossier.
+
 ## Objectif actuel du projet
 
 DocGeo est actuellement un **lecteur interactif de figures `.dgo`, `.dgp` et
@@ -12,13 +16,13 @@ des constructions complexes, ne pas développer d'outils de création, de barre
 d'outils de construction ni de fonctions d'édition ou d'export, à l'exception
 de l'enregistrement au format `.dgo` et du mode intégré décrit plus bas.
 
-Exception : l'éditeur de constructions décrit dans `EDITOR.md` (page
+Exception : l'éditeur de constructions décrit dans `MDs/EDITOR.md` (page
 `editor.html`, code dans `src/editor/`) est un chantier ouvert.
 Le lire avant d'y toucher. Le lecteur n'importe jamais `src/editor/` et ne
 s'alourdit pas de plus de 2 Ko pour lui ; les classes d'objets ne reçoivent
 aucune méthode propre à l'éditeur.
 
-Exception : les macro-constructions décrites dans `MACROS.md` sont un
+Exception : les macro-constructions décrites dans `MDs/MACROS.md` sont un
 chantier ouvert. Leur définition et leur application relèvent de l'éditeur
 (`src/editor/`, mêmes règles). Leur calcul (nœud d'application) va dans le
 moteur, puisque le lecteur doit ouvrir les `.dgo` qui en contiennent : il
@@ -26,19 +30,19 @@ reste léger, et le poids du lecteur est mesuré à chaque étape. Lire ce mémo
 avant d'y toucher.
 
 Exception : l'image d'un objet par une transformation (outils standards et
-macros), décrite dans `TRANSFORMATIONS.md`, est un chantier ouvert, aux
+macros), décrite dans `MDs/TRANSFORMATIONS.md`, est un chantier ouvert, aux
 mêmes règles : outils et commandes dans l'éditeur, calcul des images dans
 le moteur, léger. Lire ce mémo avant d'y toucher.
 
 Exception : les vues multiples d'une figure (une seule construction,
 plusieurs vues côte à côte, comme les graphiques de GeoGebra), décrites
-dans `VUES.md`, sont un chantier ouvert : leur affichage et leur lecture
+dans `MDs/VUES.md`, sont un chantier ouvert : leur affichage et leur lecture
 vont dans le moteur, puisque le lecteur doit ouvrir les figures qui en
 ont ; leur création et leur suppression relèvent de l'éditeur. Le poids du
 lecteur est mesuré à chaque étape. Lire ce mémo avant d'y toucher.
 
 Exception : les feuilles du tableur DocCells dans une page (vue tableur,
-liens entre cellules et figure), décrites dans `TABLEUR.md`, sont un
+liens entre cellules et figure), décrites dans `MDs/TABLEUR.md`, sont un
 chantier ouvert : DocCells est montré dans une iframe, jamais embarqué ;
 son affichage et les liens vont dans le moteur, puisque le lecteur doit
 ouvrir les figures qui en ont, et la saisie dans ses cellules vaut
@@ -48,7 +52,7 @@ ce mémo avant d'y toucher.
 
 Exception : le calcul formel (commandes de calcul formel dans les
 formules, vue CAS, courbes algébriques, `LocusEquation`, `Envelope`,
-`Prove`), décrit dans `CAS.md`, est en place (chantier terminé le
+`Prove`), décrit dans `MDs/CAS.md`, est en place (chantier terminé le
 2026-11-22). Giac, sous GPL, est un module séparé (sa copie compilée dans
 `giac_MAIN`, installée dans `public/apps/giac` de DocTools par
 `giac_MAIN/install_doctools.sh`, depuis un commit publié),
@@ -61,7 +65,7 @@ la vue CAS relève de l'éditeur. Aucun texte de la figure n'est passé tel
 quel à Giac : chaque appel est construit depuis un arbre validé, avec une
 liste fermée de commandes. Lire ce mémo avant d'y toucher.
 
-Exception : les courbes paramétrées, décrites dans `PARAMETRIQUES.md`, sont
+Exception : les courbes paramétrées, décrites dans `MDs/PARAMETRIQUES.md`, sont
 un chantier ouvert : leur calcul et leur lecture vont dans le moteur, léger,
 poids mesuré ; leur création (commande et outil) relève de l'éditeur. Lire
 ce mémo avant d'y toucher.
@@ -72,7 +76,7 @@ ce mémo avant d'y toucher.
 (JSON compressé en gzip). `.dgp` et `.ggb` ne sont plus que des imports.
 L'enregistrement d'une figure au format `.dgo` (Cmd-S / Ctrl-S) est autorisé.
 Les décisions de conception et les règles d'évolution du format (purement
-additive une fois diffusé) sont dans `DGO.md` : le lire avant toute
+additive une fois diffusé) sont dans `MDs/DGO.md` : le lire avant toute
 modification de l'enregistrement ou de la lecture des figures.
 
 Les développements doivent servir en priorité :
@@ -109,7 +113,7 @@ Les développements doivent servir en priorité :
   dont la réponse saisie se lit par `ANSWER()`)) sont lus par le
   même interpréteur. Les globales Blockly (`GLOBAL_GET`, `GLOBAL_SET`,
   `GLOBAL_INC`) sont des expressions cachées de la figure, partagées par ses
-  programmes et ses boutons (voir `DGO.md`). Le programme « onchange » d'une expression,
+  programmes et ses boutons (voir `MDs/DGO.md`). Le programme « onchange » d'une expression,
   lancé quand sa valeur change, et les programmes « ondrag », « onmousedown »
   et « onmouseup » d'un point, lancés quand on le glisse (ou qu'il est
   animé), l'appuie et le relâche, ont les mêmes droits que celui d'un
@@ -149,7 +153,7 @@ aucune ligne `nom = …` (objet en lecture seule, que l'éditeur ne sait ni
 sans ligne (listes de formules, expressions cachées à script) ; il emploie
 un objet que l'éditeur écrit, quitte à en ajouter un au moteur avec sa
 commande et sa balise `.dgo`. Le corpus GeoGebra compte une figure qui a
-de telles lignes comme un échec (voir `GGB_IMPORT.md`, « Mesure »).
+de telles lignes comme un échec (voir `MDs/GGB_IMPORT.md`, « Mesure »).
 
 ### Intégration dans DocTools
 
@@ -180,7 +184,7 @@ Le mode intégré (`index.html?embed`), son protocole `postMessage`, le cadre
 d'enregistrement, la lecture de la valeur d'un objet et l'état élève (lecture
 et application des valeurs des objets modifiables) sont autorisés : ils
 servent à intégrer le lecteur dans une page hôte, pas à construire. Ils sont
-décrits dans `EMBED.md` et `DGO.md` (section « État élève »), à lire avant de
+décrits dans `MDs/EMBED.md` et `MDs/DGO.md` (section « État élève »), à lire avant de
 les modifier.
 
 Ils ne doivent pas devenir des outils de création ou d'édition : ni créer, ni
@@ -190,7 +194,7 @@ cocher). Le protocole reste générique et versionné, sans hypothèse propre à
 DocTools ni à une autre application hôte.
 
 L'éditeur dispose aussi de son mode intégré `editor.html?embed`, décrit
-dans `EMBED.md` et `EDITOR.md`, pour DocShare et toute page hôte conservant
+dans `MDs/EMBED.md` et `MDs/EDITOR.md`, pour DocShare et toute page hôte conservant
 des figures complètes. Sa passerelle reste dans `src/editor/` et ne change
 pas les droits ni le poids du lecteur intégré.
 
@@ -241,7 +245,7 @@ traduction relève de l'importeur, chargé à la demande ; ce qu'il faut ajouter
 au moteur (instruction de l'interpréteur, événement sans équivalent) reste
 léger et son poids est mesuré.
 
-`GGB_IMPORT.md` est la feuille de route de la couverture de cet import,
+`MDs/GGB_IMPORT.md` est la feuille de route de la couverture de cet import,
 mesurée sur un corpus de figures réelles de geogebra.org : la lire avant
 d'étendre la traduction, et la mettre à jour (item coché, gain mesuré, taille
 du build) à chaque implémentation. Le build doit rester très léger.

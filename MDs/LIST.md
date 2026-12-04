@@ -4,7 +4,7 @@ Notes sur la commande `.dgp` `List`, propre à DocGeo (n'existe pas dans
 DGPad — voir la discussion qui a mené à son ajout, commits `aa0fe03` et
 suivants). Remplace les scripts Blockly dynamiques de DGPad (exécution
 arbitraire, exclue pour des raisons de sécurité) par le moteur de formules
-existant, déjà sandboxé ([dgp_formula.ts](src/import/dgp_formula.ts)).
+existant, déjà sandboxé ([dgp_formula.ts](../src/import/dgp_formula.ts)).
 
 ## Syntaxe
 
@@ -25,8 +25,8 @@ List(name, nature, countFormula, formula1 [, formula2]);
       un point indéfini sépare deux polygones).
     - `"circle"` : 2 formules → centre, puis rayon (cercle du plan xOy).
 
-Implémentation : [list_object.ts](src/objects/list_object.ts), commande
-enregistrée dans [dgp_commands.ts](src/import/dgp_commands.ts).
+Implémentation : [list_object.ts](../src/objects/list_object.ts), commande
+enregistrée dans [dgp_commands.ts](../src/import/dgp_commands.ts).
 
 ## Identifiants réservés : `k` et `count`
 
@@ -112,6 +112,6 @@ voisin que `PointOn`, pas de projection continue).
 
 ## Exemple complet
 
-Voir [tests/partage.dgp](tests/partage.dgp) : graduations
+Voir [tests/partage.dgp](../tests/partage.dgp) : graduations
 primaires/secondaires d'un segment, labels numériques, point `PointOn` une
 liste de points, et aimantation sur cette même liste.
