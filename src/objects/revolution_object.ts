@@ -282,19 +282,7 @@ export class revolution_object extends solid_object {
         const stops = Array.from({ length: STOPS }, (_, k) => {
             const t = (2 * Math.PI * k) / STOPS;
             const p = this.C.pt3D(this.rim(false, t));
-            // Outward, tilted for a cone.
-            const normal = vNormalize(
-                vAdd(
-                    vScale(
-                        vAdd(
-                            vScale(this.U, Math.cos(t)),
-                            vScale(this.V, Math.sin(t)),
-                        ),
-                        this.HEIGHT,
-                    ),
-                    vScale(this.AXIS, this.R0 - this.R1),
-                ),
-            )!;
+            const normal = vNormalize(this.sideNormal(t))!;
             return {
                 offset: (vDot(vSub(p, a), across) - low) / (high - low || 1),
                 factor: lighting(this.C, normal),
@@ -324,22 +312,70 @@ export class revolution_object extends solid_object {
         this.path.att("d", pathData(this.nearPart));
     }
 
+    // Outward from its side at angle t, tilted for a cone.
+    sideNormal(t: number): Vec3 {
+        return vAdd(
+            vScale(
+                vAdd(vScale(this.U, Math.cos(t)), vScale(this.V, Math.sin(t))),
+                this.HEIGHT,
+            ),
+            vScale(this.AXIS, this.R0 - this.R1),
+        );
+    }
+
     // The rims of its disks and the generators of its outline, between a
     // rim and the other or the apex, dashed where it, a face or the floor
-    // hides them.
+    // hides them. Its sampled edges cut slightly through it: convex, it
+    // hides them exactly where neither surface along them faces the camera,
+    // its outline never.
     private renderEdges(): void {
         const paths = ["", ""];
-        const add = (points: Vec3[]) =>
-            polylineSplit(this.C, points).forEach(
-                (path, hidden) => (paths[hidden] += path),
+        const frame = this.C.projectionFrame;
+        const add = (points: Vec3[], behind = false) =>
+            polylineSplit(this.C, points, this).forEach((path, hidden) => {
+                if (!behind || (this.opacity ?? 0) < 1)
+                    paths[behind ? 1 : hidden] += path;
+            });
+        const facing = (point: Vec3, normal: Vec3) =>
+            vDot(
+                normal,
+                viewRay(this.C.pt3D(point), point, frame)?.[1] ??
+                    viewDirection(frame),
+            ) < 0;
+        const seen = (top: boolean, t: number) => {
+            const point = this.rim(top, t);
+            return (
+                facing(point, this.sideNormal(t)) ||
+                facing(point, vScale(this.AXIS, top ? 1 : -1))
             );
+        };
+        const step = (2 * Math.PI) / SAMPLES;
+        [false, true].slice(0, this.cone ? 1 : 2).forEach((top) => {
+            let shown = seen(top, 0);
+            let run = [this.rim(top, 0)];
+            for (let k = 1; k <= SAMPLES; k++) {
+                if (seen(top, k * step) !== shown) {
+                    let [a, b] = [(k - 1) * step, k * step];
+                    for (let i = 0; i < 20; i++) {
+                        const m = (a + b) / 2;
+                        if (seen(top, m) === shown) a = m;
+                        else b = m;
+                    }
+                    run.push(this.rim(top, a));
+                    add(run, !shown);
+                    run = [this.rim(top, a)];
+                    shown = !shown;
+                }
+                run.push(this.rim(top, k * step));
+            }
+            add(run, !shown);
+        });
         const at = ([x, y]: Vec2) => `${x} ${y}`;
         const rims = [false, true].map((top) =>
             Array.from({ length: SAMPLES + 1 }, (_, k) =>
                 this.rim(top, (2 * Math.PI * k) / SAMPLES),
             ),
         );
-        rims.slice(0, this.cone ? 1 : 2).forEach(add);
         const points = new Map(
             rims.flat().map((point) => [at(this.C.pt3D(point)), point]),
         );

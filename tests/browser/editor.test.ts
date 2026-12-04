@@ -702,6 +702,33 @@ describe("Editor", () => {
         expect(cube.hides([1, 1, 1])).toBe(true);
     });
 
+    it.each([false, true])(
+        "dashes only the far half of a cylinder's bottom rim (perspective=%s)",
+        async (perspective) => {
+            const { scene: c } = studio(true);
+            c.GRID.THETA = 0.5;
+            c.GRID.PERSPECTIVE = perspective;
+            c.invalidateProjection();
+            [
+                "A = (0, 0, 0.5)",
+                "B = (0, 0, 3)",
+                "a = Cylinder(A, B, 1.5)",
+            ].forEach((line) => type(c, line));
+            c.flush();
+            await new Promise((resolve) => requestAnimationFrame(resolve));
+            const [, edges, hidden] = c
+                .getObj("a")!
+                .dom.dom()
+                .querySelectorAll("path");
+            const count = (path: Element) =>
+                path.getAttribute("d")!.match(/L/g)?.length;
+            // Its outline's generators and the near half of its bottom
+            // rim, sampled, cut slightly through it: it doesn't hide them.
+            expect(count(edges)).toBeGreaterThanOrEqual(72);
+            expect(count(hidden)).toBeLessThanOrEqual(27);
+        },
+    );
+
     it("writes and reads surfaces, their points on a line, slider loci and disks", async () => {
         const { scene: c } = studio(true);
         const text = [
