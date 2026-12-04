@@ -400,6 +400,7 @@ const ar: Texts = {
         tool_central: "تماثل مركزي",
         tool_axial: "تماثل محوري",
         tool_point_on: "نقطة على عنصر",
+        tool_solid_intersection: "تقاطع (3D)",
         designate_place: "عيّن موضعًا أو عنصرًا أو تقاطع عنصرين",
         selection_hint:
             "⌘-نقر أو Ctrl-نقر أو ضغط مطوّل: إضافة عنصر · تأخذها قائمة الأدوات بهذا الترتيب",

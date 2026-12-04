@@ -284,7 +284,10 @@
                                 genommen, nur durch diese beiden Punkte
                                 nummeriert; schneiden sie sich in vier Punkten,
                                 übernehmen die beiden zuerst erzeugten diese
-                                Rolle für die beiden anderen.</span
+                                Rolle für die beiden anderen. In 3D liefert es
+                                auch den Schnitt eines Körpers mit einer Ebene
+                                und die Kurve, in der sich zwei Körper treffen
+                                (siehe Schnitt (3D)).</span
                             ><span><code>Schnittpunkt(a, b)</code></span>
                         </div>
                     </li>
@@ -1044,14 +1047,25 @@
                         </div>
                     </li>
                     <li>
-                        <i data-t="Section"></i>
+                        <i data-t="Intersection (3D)"></i>
                         <div>
                             <strong
-                                >Schnitt<span class="badge d3">3D</span></strong
+                                >Schnitt (3D)<span class="badge d3"
+                                    >3D</span
+                                ></strong
                             ><span
-                                >Ein Körper (Kugel, Zylinder, Kegel, Polyeder)
-                                und eine Ebene, in beliebiger Reihenfolge.</span
-                            ><span><code>Schnitt(s, p)</code></span>
+                                >Zwei Objekte im Raum, in beliebiger
+                                Reihenfolge: ein Körper und eine Ebene, ihr
+                                Schnitt; zwei Ebenen, ihre Schnittgerade; zwei
+                                Kugeln, ihr Schnittkreis; ein Zylinder, ein
+                                Kegel oder ein Polyeder und eine Kugel, ein
+                                Zylinder oder ein Kegel, ihre Schnittkurve (wie
+                                die Viviani-Kurve), gestrichelt, wo ein Körper
+                                sie verdeckt.</span
+                            ><span
+                                ><code>Schnitt(s, p)</code>,
+                                <code>Schnittpunkt(c, s)</code></span
+                            >
                         </div>
                     </li>
                     <li>

@@ -276,7 +276,10 @@
                                 <code>AltraIntersezione(a, b, n, P, Q)</code>,
                                 numerati solo da quei due punti; se si tagliano
                                 in quattro punti, i primi due creati svolgono
-                                questo ruolo per gli altri due.</span
+                                questo ruolo per gli altri due. In 3D, dà anche
+                                la sezione di un solido con un piano e la curva
+                                in cui si incontrano due solidi (vedi
+                                Intersezione (3D)).</span
                             ><span><code>Intersezione(a, b)</code></span>
                         </div>
                     </li>
@@ -1001,14 +1004,25 @@
                         </div>
                     </li>
                     <li>
-                        <i data-t="Section"></i>
+                        <i data-t="Intersection (3D)"></i>
                         <div>
                             <strong
-                                >Sezione<span class="badge d3">3D</span></strong
+                                >Intersezione (3D)<span class="badge d3"
+                                    >3D</span
+                                ></strong
                             ><span
-                                >Un solido (sfera, cilindro, cono, poliedro) e
-                                un piano, nell’ordine che si preferisce.</span
-                            ><span><code>Sezione(s, p)</code></span>
+                                >Due oggetti dello spazio, in qualsiasi ordine:
+                                un solido e un piano, la loro sezione; due
+                                piani, la loro retta; due sfere, la loro
+                                circonferenza; un cilindro, un cono o un
+                                poliedro e una sfera, un cilindro o un cono, la
+                                loro curva di intersezione (come la curva di
+                                Viviani), tratteggiata dove un solido la
+                                nasconde.</span
+                            ><span
+                                ><code>Sezione(s, p)</code>,
+                                <code>Intersezione(c, s)</code></span
+                            >
                         </div>
                     </li>
                     <li>

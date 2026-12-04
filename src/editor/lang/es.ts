@@ -408,6 +408,7 @@ const es: Texts = {
         tool_central: "Simetría central",
         tool_axial: "Simetría axial",
         tool_point_on: "Punto en objeto",
+        tool_solid_intersection: "Intersección (3D)",
         designate_place:
             "Designa un lugar, un objeto o el cruce de dos objetos",
         selection_hint:

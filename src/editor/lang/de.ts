@@ -417,6 +417,7 @@ const de: Texts = {
         tool_central: "Punktspiegelung",
         tool_axial: "Achsenspiegelung",
         tool_point_on: "Punkt auf Objekt",
+        tool_solid_intersection: "Schnitt (3D)",
         designate_place:
             "Tippen Sie auf eine Stelle, ein Objekt oder den Schnitt zweier Objekte",
         selection_hint:

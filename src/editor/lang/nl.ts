@@ -413,6 +413,7 @@ const nl: Texts = {
         tool_central: "Puntspiegeling",
         tool_axial: "Lijnspiegeling",
         tool_point_on: "Punt op object",
+        tool_solid_intersection: "Doorsnijding (3D)",
         designate_place:
             "Wijs een plek, een object of het snijpunt van twee objecten aan",
         selection_hint:

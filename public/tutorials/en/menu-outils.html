@@ -263,7 +263,10 @@
                                 <code>OtherIntersection(a, b, n, P, Q)</code>,
                                 numbered by those two points only; if they meet
                                 at four points, the first two made play that
-                                part for the other two.</span
+                                part for the other two. In 3D, it also gives the
+                                section of a solid by a plane and the curve
+                                where two solids meet (see Intersection
+                                (3D)).</span
                             ><span><code>Intersection(a, b)</code></span>
                         </div>
                     </li>
@@ -980,14 +983,23 @@
                         </div>
                     </li>
                     <li>
-                        <i data-t="Section"></i>
+                        <i data-t="Intersection (3D)"></i>
                         <div>
                             <strong
-                                >Section<span class="badge d3">3D</span></strong
+                                >Intersection (3D)<span class="badge d3"
+                                    >3D</span
+                                ></strong
                             ><span
-                                >A solid (sphere, cylinder, cone, polyhedron)
-                                and a plane, in any order.</span
-                            ><span><code>Section(s, p)</code></span>
+                                >Two objects in space, in any order: a solid and
+                                a plane, their section; two planes, their line;
+                                two spheres, their circle; a cylinder, a cone or
+                                a polyhedron and a sphere, a cylinder or a cone,
+                                their intersection curve (such as Viviani’s
+                                curve), dashed where a solid hides it.</span
+                            ><span
+                                ><code>Section(s, p)</code>,
+                                <code>Intersection(c, s)</code></span
+                            >
                         </div>
                     </li>
                     <li>

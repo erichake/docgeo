@@ -410,6 +410,7 @@ const it: Texts = {
         tool_central: "Simmetria centrale",
         tool_axial: "Simmetria assiale",
         tool_point_on: "Punto su oggetto",
+        tool_solid_intersection: "Intersezione (3D)",
         designate_place:
             "Indica un posto, un oggetto o l'incrocio di due oggetti",
         selection_hint:

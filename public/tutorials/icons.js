@@ -351,10 +351,10 @@ window.DG_ICONS = {
             1,
             '<g class="dge-construction-icon" transform="scale(.75)"><path d="M16 3 4 24l12 6Z" stroke="var(--dge-icon-blue, #3574e8)" stroke-width="1.15" fill="var(--dge-icon-blue, #3574e8)" fill-opacity="0.2"/><path d="M16 3v27l12-6Z" stroke="var(--dge-icon-blue, #3574e8)" stroke-width="1.15" fill="var(--dge-icon-blue, #3574e8)" fill-opacity="0.37"/><path d="M4 24 16 18 28 24M16 18V3" stroke="var(--dge-icon-guide, #7d8795)" stroke-width="0.9" stroke-dasharray="1.7 2.1"/><circle cx="16" cy="3" r="2.25" stroke="var(--dge-icon-ink, #202d40)" stroke-width="1.05" fill="var(--dge-icon-blue, #3574e8)"/></g>',
         ],
-        Section: [
+        "Intersection (3D)": [
             265,
             1,
-            '<g class="dge-construction-icon" transform="scale(.75)"><path d="M5 9v14l11 6 11-6V9L16 3ZM5 9l11 6 11-6M16 15v14" stroke="var(--dge-icon-guide, #7d8795)" stroke-width="1" /><path d="m5 16 11 6 11-6-11-6Z" stroke="var(--dge-icon-red, #e3473c)" stroke-width="1.3" fill="var(--dge-icon-red, #e3473c)" fill-opacity="0.35"/></g>',
+            '<g class="dge-construction-icon" transform="scale(.75)"><circle cx="16" cy="14.3" r="10" stroke="none" stroke-width="0" fill="var(--dge-icon-blue, #3574e8)" fill-opacity=".12"/><ellipse cx="9" cy="9.6" rx="2" ry="1.3" transform="rotate(-40 9 9.6)" fill="#fff" fill-opacity=".9"/><path d="M11.9 4.3v23.4a4.95 1.7 0 0 0 9.9 0V4.3" stroke="var(--dge-icon-blue, #3574e8)" stroke-width="1.25" fill="var(--dge-icon-blue, #3574e8)" fill-opacity="0.2"/><path d="M11.9 27.7a4.95 1.7 0 0 1 9.9 0" stroke="var(--dge-icon-guide, #7d8795)" stroke-width="0.85" stroke-dasharray="1.5 2"/><path d="M11.9 5.2A10 10 0 0 0 11.9 23.4M21.8 6.3A10 10 0 0 1 21.8 22.4" stroke="var(--dge-icon-ink, #202d40)" stroke-width="1.25" /><ellipse cx="16.85" cy="4.3" rx="4.95" ry="1.7" stroke="var(--dge-icon-ink, #202d40)" stroke-width="1.25" fill="var(--dge-icon-blue, #3574e8)" fill-opacity=".28"/><path d="M11.9 8.8C11.9 3.6 21.8 3.6 21.8 10M11.9 23.2C12.5 24 20.5 23.6 21.8 22" stroke="var(--dge-icon-red, #e3473c)" stroke-width="1" stroke-opacity=".6" stroke-dasharray="1.3 1.6"/><path d="M11.9 8.8Q13.25 14.6 17.65 17.65L11.9 23.2M21.8 10Q21.05 14.95 17.65 17.65Q20.05 19.35 21.8 22" stroke="var(--dge-icon-red, #e3473c)" stroke-width="1.7" /></g>',
         ],
         Net: [
             265,

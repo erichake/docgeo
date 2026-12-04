@@ -378,6 +378,41 @@ export const CONSTRUCTION_ICONS = {
             ) +
             dots([16, 3.5], [16, 25]),
     ),
+    // Viviani's curve, where a sphere meets a cylinder of half its radius
+    // through its center: the intersection tool, listed with the solids.
+    SolidIntersection: icon(
+        circle(16, 14.3, 10, "none", 0, `fill="${blue}" fill-opacity=".12"`) +
+            '<ellipse cx="9" cy="9.6" rx="2" ry="1.3" transform="rotate(-40 9 9.6)" fill="#fff" fill-opacity=".9"/>' +
+            fill("M11.9 4.3v23.4a4.95 1.7 0 0 0 9.9 0V4.3", blue, 0.2, 1.25) +
+            p(
+                "M11.9 27.7a4.95 1.7 0 0 1 9.9 0",
+                guide,
+                0.85,
+                'stroke-dasharray="1.5 2"',
+            ) +
+            p(
+                "M11.9 5.2A10 10 0 0 0 11.9 23.4M21.8 6.3A10 10 0 0 1 21.8 22.4",
+            ) +
+            ellipse(
+                16.85,
+                4.3,
+                4.95,
+                1.7,
+                ink,
+                `fill="${blue}" fill-opacity=".28"`,
+            ) +
+            p(
+                "M11.9 8.8C11.9 3.6 21.8 3.6 21.8 10M11.9 23.2C12.5 24 20.5 23.6 21.8 22",
+                red,
+                1,
+                'stroke-opacity=".6" stroke-dasharray="1.3 1.6"',
+            ) +
+            p(
+                "M11.9 8.8Q13.25 14.6 17.65 17.65L11.9 23.2M21.8 10Q21.05 14.95 17.65 17.65Q20.05 19.35 21.8 22",
+                red,
+                1.7,
+            ),
+    ),
     Cube: icon(
         fill("m5 9 11-6 11 6-11 6Z", blue, 0.13, 1.15) +
             fill("M5 9v14l11 6V15Z", blue, 0.23, 1.15) +

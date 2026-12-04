@@ -1254,7 +1254,7 @@ describe("Editor", () => {
         // not two polyhedra, nor points where a line meets a sphere.
         const [meeting] = TOOL_FAMILIES.find(
             ({ name }) => name === "family_solids",
-        )!.items.find((item) => itemLabel(item) === "Intersection")!.tools;
+        )!.items.find((item) => itemLabel(item) === "Intersection (3D)")!.tools;
         expect([false, true].map((space) => usable(meeting, space))).toEqual([
             false,
             true,
@@ -3111,7 +3111,7 @@ STL(E4,"p:-1");`,
                 ["Icosahedron", "Icos"],
                 ["Prism", "Prsm"],
                 ["Pyramid", "Pyr"],
-                ["Intersection", "Int"],
+                ["Intersection (3D)", "Int"],
                 ["Net", "Net"],
             ],
             [

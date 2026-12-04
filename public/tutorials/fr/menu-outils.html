@@ -268,7 +268,10 @@
                                 <code>AutreIntersection(a, b, n, P, Q)</code>,
                                 numérotés par ces deux points seuls ; s’ils se
                                 coupent en quatre points, les deux premiers
-                                créés jouent ce rôle pour les deux autres.</span
+                                créés jouent ce rôle pour les deux autres. En
+                                3D, il donne aussi la section d’un solide par un
+                                plan et la courbe où deux solides se rencontrent
+                                (voir Intersection (3D)).</span
                             ><span><code>Intersection(a, b)</code></span>
                         </div>
                     </li>
@@ -994,14 +997,24 @@
                         </div>
                     </li>
                     <li>
-                        <i data-t="Section"></i>
+                        <i data-t="Intersection (3D)"></i>
                         <div>
                             <strong
-                                >Section<span class="badge d3">3D</span></strong
+                                >Intersection (3D)<span class="badge d3"
+                                    >3D</span
+                                ></strong
                             ><span
-                                >Un solide (sphère, cylindre, cône, polyèdre) et
-                                un plan, dans l’ordre que l’on veut.</span
-                            ><span><code>Section(s, p)</code></span>
+                                >Deux objets de l’espace, dans l’ordre que l’on
+                                veut : un solide et un plan, leur section ; deux
+                                plans, leur droite ; deux sphères, leur cercle ;
+                                un cylindre, un cône ou un polyèdre et une
+                                sphère, un cylindre ou un cône, leur courbe
+                                d’intersection (comme la courbe de Viviani), en
+                                pointillés là où un solide la cache.</span
+                            ><span
+                                ><code>Section(s, p)</code>,
+                                <code>Intersection(c, s)</code></span
+                            >
                         </div>
                     </li>
                     <li>

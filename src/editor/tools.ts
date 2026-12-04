@@ -331,11 +331,14 @@ const FAMILIES: [
             tool("Pyramid", 0, CONSTRUCTION_ICONS.Pyramid),
             // Also listed with the solids: sections by a plane, the curve
             // where two meet.
-            tool(
-                "Intersection",
-                1,
-                CONSTRUCTION_ICONS.Intersection,
-                "intersection",
+            labelled(
+                "tool_solid_intersection",
+                tool(
+                    "Intersection",
+                    1,
+                    CONSTRUCTION_ICONS.SolidIntersection,
+                    "intersection",
+                ),
             ),
             // Flat, the number then unfolding it.
             tool("Net", 0, CONSTRUCTION_ICONS.Net),

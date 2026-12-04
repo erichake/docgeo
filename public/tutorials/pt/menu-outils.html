@@ -273,8 +273,10 @@
                                 <code>OutraInterseção(a, b, n, P, Q)</code>,
                                 numerados apenas por esses dois pontos; se se
                                 cortam em quatro pontos, os dois primeiros
-                                criados fazem esse papel para os outros
-                                dois.</span
+                                criados fazem esse papel para os outros dois. Em
+                                3D, também dá a seção de um sólido por um plano
+                                e a curva onde dois sólidos se encontram (ver
+                                Interseção (3D)).</span
                             ><span><code>Interseção(a, b)</code></span>
                         </div>
                     </li>
@@ -993,14 +995,24 @@
                         </div>
                     </li>
                     <li>
-                        <i data-t="Section"></i>
+                        <i data-t="Intersection (3D)"></i>
                         <div>
                             <strong
-                                >Seção<span class="badge d3">3D</span></strong
+                                >Interseção (3D)<span class="badge d3"
+                                    >3D</span
+                                ></strong
                             ><span
-                                >Um sólido (esfera, cilindro, cone, poliedro) e
-                                um plano, na ordem que se quiser.</span
-                            ><span><code>Seção(s, p)</code></span>
+                                >Dois objetos do espaço, em qualquer ordem: um
+                                sólido e um plano, sua seção; dois planos, sua
+                                reta; duas esferas, sua circunferência; um
+                                cilindro, um cone ou um poliedro e uma esfera,
+                                um cilindro ou um cone, sua curva de interseção
+                                (como a curva de Viviani), tracejada onde um
+                                sólido a esconde.</span
+                            ><span
+                                ><code>Seção(s, p)</code>,
+                                <code>Interseção(c, s)</code></span
+                            >
                         </div>
                     </li>
                     <li>

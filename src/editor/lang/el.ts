@@ -419,6 +419,7 @@ const el: Texts = {
         tool_central: "Κεντρική συμμετρία",
         tool_axial: "Αξονική συμμετρία",
         tool_point_on: "Σημείο σε αντικείμενο",
+        tool_solid_intersection: "Τομή (3D)",
         designate_place:
             "Υποδείξτε μια θέση, ένα αντικείμενο ή τη διασταύρωση δύο αντικειμένων",
         selection_hint:
