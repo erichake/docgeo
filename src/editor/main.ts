@@ -219,6 +219,7 @@ import {
     formatName,
     parseLine,
     pointFormulaText,
+    hasBrackets,
     quoteText,
     renameExternals,
     renameFormula,
@@ -2877,7 +2878,9 @@ function offerChoice(field: LineField): void {
             point &&
             (target
                 ? entryOf(target, figureIndex(c))[0] === "Fp"
-                : /^\p{Lu}/u.test(line.name ?? ""))
+                : line.name
+                  ? /^\p{Lu}/u.test(line.name)
+                  : madeOfPoints(field.value, spec))
                 ? "point"
                 : "expression",
     };
@@ -2897,6 +2900,19 @@ function offerChoice(field: LineField): void {
         `${choice.dom().getBoundingClientRect().width + 14}px`,
     );
 }
+
+// `A + (0, 0, 1)`, `(A + B)/2`: points, coordinates and numbers only.
+const madeOfPoints = (text: string, spec: Spec) =>
+    !hasBrackets(text) &&
+    spec.args.every(
+        (arg) =>
+            !(arg instanceof FormulaArg) ||
+            [...arg.refs.values()].every(
+                (object) =>
+                    object instanceof point_object ||
+                    typeof object.scriptValue(false) === "number",
+            ),
+    );
 
 function hideChoice(): void {
     if (choosing) $(choosing.field).stl("padding-inline-end", "");

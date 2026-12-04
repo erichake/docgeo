@@ -101,12 +101,22 @@ describe("Editor text", () => {
             ["M = Point(B)", "B"],
             ["M = Point(var u=A[0];[u, 0])", "var u=A[0];[u, 0]"],
             ["M = (r + 1; 60°)", "[(r + 1)*cos(60°), (r + 1)*sin(60°)]"],
+            ["M = Point(A + (0, 0, 4))", "A + [0, 0, 4]"],
         ])
             expect(read(text), text).toEqual({
                 name: "M",
                 definition: { kind: "pointFormula", source },
             });
         expect(read("M = Point(c, 0.5)").definition!.kind).toBe("call");
+        // Coordinates in a formula, but a call's brackets.
+        expect(read("A + (0, 0, 4)").definition).toEqual({
+            kind: "formula",
+            source: "A + [0, 0, 4]",
+        });
+        expect(read("f(1, 2)*(3 + 1, b)").definition).toEqual({
+            kind: "formula",
+            source: "f(1, 2)*[3 + 1, b]",
+        });
         expect(() => read("M = (a, b, c, d)")).toThrow(TextError);
         expect(pointFormulaText("[x(B) + 1, y(A)]")).toBe("(x(B) + 1, y(A))");
         expect(pointFormulaText("2*B-A")).toBe("Point(2*B-A)");

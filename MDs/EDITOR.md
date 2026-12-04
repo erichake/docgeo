@@ -2663,7 +2663,10 @@ Fait (2026-10-11) :
   segments », et « Expression » (calculatrice) ; leur survol montre les
   lignes que chacun écrit. Entrée choisit celui qui est allumé : un point
   pour un nom à majuscule (comme l'éditeur nomme les points) ou un point
-  redéfini, une expression sinon ; pas de raccourci pour l'autre choix
+  redéfini, une expression sinon ; sans nom, un point si la formule ne
+  combine que des points, des coordonnées entre parenthèses et des
+  nombres (`A+(0,0,1)`, `(A+B)/2`, 2026-12-04), les crochets pouvant
+  désigner une liste (`A+[0,0,1]` reste une expression) ; pas de raccourci pour l'autre choix
   (décidé avec l'auteur). Une nouvelle ligne choisie « Point » est un
   point qui porte la formule ; une liste, ou un point tiré d'une expression
   existante, s'ajoute en gardant l'expression, cachée, comme les actions de

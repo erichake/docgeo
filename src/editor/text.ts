@@ -117,6 +117,32 @@ function group(
     return null;
 }
 
+// Coordinates in a formula, `A + (0, 0, 4)`, as the formulas write them:
+// `A + [0, 0, 4]`. A call's brackets are kept.
+function tuples(source: string): string {
+    const { tokens, starts } = lex(source);
+    const text = source.split("");
+    tokens.forEach(({ type }, index) => {
+        const before = tokens[index - 1]?.type;
+        if (
+            type !== "(" ||
+            before === "identifier" ||
+            before === ")" ||
+            before === "]"
+        )
+            return;
+        const found = group(tokens, index);
+        if (!found?.commas.length || found.semicolons.length) return;
+        text[starts[index]] = "[";
+        text[starts[found.end]] = "]";
+    });
+    return text.join("");
+}
+
+// Brackets or braces, whose values may be lists, not points.
+export const hasBrackets = (text: string): boolean =>
+    lex(text).tokens.some(({ type }) => type === "[" || type === "{");
+
 // The source of a point of polar coordinates, which its line reads back.
 const polar = (radius: string, angle: string) =>
     `[(${radius})*cos(${angle}), (${radius})*sin(${angle})]`;
@@ -241,7 +267,7 @@ export function parseLine(
                 name,
                 definition: {
                     kind: "pointFormula",
-                    source: between(position + 1, inner.end),
+                    source: tuples(between(position + 1, inner.end)),
                 },
             };
         return { name, definition: call(head.value as string) };
@@ -269,11 +295,11 @@ export function parseLine(
             name,
             definition: {
                 kind: "pointFormula",
-                source: `[${between(position, pair.end)}]`,
+                source: tuples(`[${between(position, pair.end)}]`),
             },
         };
     }
-    return { name, definition: { kind: "formula", source } };
+    return { name, definition: { kind: "formula", source: tuples(source) } };
 
     // `O, c =`: two names or more, separated by commas, before "=".
     function finals(): string[] | null {
@@ -402,7 +428,7 @@ export function parseLine(
             };
         const value = signed(arg);
         return value === null
-            ? { kind: "formula", source: between(start - 1, position) }
+            ? { kind: "formula", source: tuples(between(start - 1, position)) }
             : { kind: "number", value };
     }
 
