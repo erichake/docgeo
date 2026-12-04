@@ -436,10 +436,6 @@ export const CONSTRUCTION_ICONS = {
             dash("M4 24 16 18 28 24M16 18V3") +
             dot(16, 3),
     ),
-    Section: icon(
-        p("M5 9v14l11 6 11-6V9L16 3ZM5 9l11 6 11-6M16 15v14", guide, 1) +
-            fill("m5 16 11 6 11-6-11-6Z", red, 0.35, 1.3),
-    ),
     Net: icon(
         fill("M12 2h7v28h-7ZM5 9h21v7H5Z", blue, 0.18, 1.2) +
             p(

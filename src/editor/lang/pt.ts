@@ -459,7 +459,7 @@ const pt: Texts = {
             "Selecione um círculo, uma cônica ou o gráfico de uma função",
         designate_circle: "Selecione um círculo",
         designate_crossable:
-            "Selecione uma reta, um círculo, uma cônica, uma curva, uma esfera, um cilindro, um cone, um plano ou um polígono",
+            "Selecione uma reta, um círculo, uma cônica, uma curva, um plano, um polígono ou um sólido",
         designate_intersectable:
             "Selecione uma reta, um círculo, uma cônica ou uma curva",
         designate_curved: "Selecione um círculo, uma cônica ou uma curva",
@@ -467,6 +467,10 @@ const pt: Texts = {
         designate_path: "Selecione uma reta, um círculo ou uma curva",
         designate_outline: "Selecione um polígono ou uma cônica",
         designate_plane: "Selecione um plano ou um polígono",
+        designate_cutting:
+            "Selecione um plano, um polígono, uma esfera, um cilindro ou um cone",
+        designate_meeting:
+            "Selecione uma reta, um plano, um polígono ou um sólido",
         designate_planar: "Selecione um plano ou um polígono",
         designate_traced: "Selecione um ponto ou uma reta",
         designate_linear: "Selecione uma reta, um plano ou um polígono",

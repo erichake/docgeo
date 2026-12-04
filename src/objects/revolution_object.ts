@@ -332,7 +332,7 @@ export class revolution_object extends solid_object {
         const paths = ["", ""];
         const frame = this.C.projectionFrame;
         const add = (points: Vec3[], behind = false) =>
-            polylineSplit(this.C, points, this).forEach((path, hidden) => {
+            polylineSplit(this.C, points, [this]).forEach((path, hidden) => {
                 if (!behind || (this.opacity ?? 0) < 1)
                     paths[behind ? 1 : hidden] += path;
             });

@@ -356,7 +356,7 @@ export function hiddenIntervalsBetween(
     point3D1: Vec3,
     point3D2: Vec3,
     isOwnFace: (polygon: polygon_object) => boolean,
-    own?: solid_object,
+    own: readonly solid_object[] = [],
 ): Split {
     const frame = c.projectionFrame;
     // Normalized so depth differences are in world units: a polygon
@@ -431,7 +431,7 @@ export function hiddenIntervalsBetween(
     (c.OBJS.solids as solid_object[]).forEach((solid) => {
         const screenPoly = solid.outline;
         if (
-            solid === own ||
+            own.includes(solid) ||
             !solid.isVisible ||
             !solid.projectionDefined ||
             solid.view !== c.view ||
@@ -755,11 +755,12 @@ function mergeIntervals(intervals: Interval[]): Interval[] {
 
 // The visible and the hidden runs of a 3D polyline, as SVG paths, a run
 // crossing its vertices drawn in one piece so that its dashes flow along.
-// That of a solid's edge leaves out the solid itself (see revolution_object).
+// That of a solid's edge, or of a curve on solids, leaves them out (see
+// revolution_object and arcs_object).
 export function polylineSplit(
     c: construction,
     points: Vec3[],
-    own?: solid_object,
+    own: readonly solid_object[] = [],
 ): [string, string] {
     const paths = ["", ""];
     const open = [false, false];

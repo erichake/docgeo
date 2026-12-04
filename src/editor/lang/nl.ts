@@ -461,7 +461,7 @@ const nl: Texts = {
             "Selecteer een cirkel, een kegelsnede of de grafiek van een functie",
         designate_circle: "Selecteer een cirkel",
         designate_crossable:
-            "Selecteer een rechte, een cirkel, een kegelsnede, een kromme, een bol, een cilinder, een kegel, een vlak of een veelhoek",
+            "Selecteer een rechte, een cirkel, een kegelsnede, een kromme, een vlak, een veelhoek of een ruimtefiguur",
         designate_intersectable:
             "Selecteer een rechte, een cirkel, een kegelsnede of een kromme",
         designate_curved: "Selecteer een cirkel, een kegelsnede of een kromme",
@@ -469,6 +469,10 @@ const nl: Texts = {
         designate_path: "Selecteer een rechte, een cirkel of een kromme",
         designate_outline: "Selecteer een veelhoek of een kegelsnede",
         designate_plane: "Selecteer een vlak of een veelhoek",
+        designate_cutting:
+            "Selecteer een vlak, een veelhoek, een bol, een cilinder of een kegel",
+        designate_meeting:
+            "Selecteer een rechte, een vlak, een veelhoek of een ruimtefiguur",
         designate_planar: "Selecteer een vlak of een veelhoek",
         designate_traced: "Selecteer een punt of een rechte",
         designate_linear: "Selecteer een rechte, een vlak of een veelhoek",

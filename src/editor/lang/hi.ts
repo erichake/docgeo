@@ -457,13 +457,16 @@ const hi: Texts = {
         designate_touchable: "एक वृत्त, शांकव या किसी फलन का वक्र चुनें",
         designate_circle: "एक वृत्त चुनें",
         designate_crossable:
-            "एक रेखा, वृत्त, शांकव, वक्र, गोला, बेलन, शंकु, समतल या बहुभुज चुनें",
+            "एक रेखा, वृत्त, शांकव, वक्र, समतल, बहुभुज या ठोस चुनें",
         designate_intersectable: "एक रेखा, वृत्त, शांकव या वक्र चुनें",
         designate_curved: "एक वृत्त, शांकव या वक्र चुनें",
         designate_support: "एक ऑब्जेक्ट चुनें",
         designate_path: "एक रेखा, वृत्त या वक्र चुनें",
         designate_outline: "एक बहुभुज या शांकव चुनें",
         designate_plane: "एक समतल या एक बहुभुज चुनें",
+        designate_cutting:
+            "एक समतल, एक बहुभुज, एक गोला, एक बेलन या एक शंकु चुनें",
+        designate_meeting: "एक रेखा, समतल, बहुभुज या ठोस चुनें",
         designate_planar: "एक समतल या एक बहुभुज चुनें",
         designate_traced: "एक बिंदु या एक रेखा चुनें",
         designate_linear: "एक रेखा, एक समतल या एक बहुभुज चुनें",

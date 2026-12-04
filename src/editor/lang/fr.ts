@@ -458,7 +458,7 @@ const fr: Texts = {
             "Désignez un cercle, une conique ou la courbe d'une fonction",
         designate_circle: "Désignez un cercle",
         designate_crossable:
-            "Désignez une droite, un cercle, une conique, une courbe, une sphère, un cylindre, un cône, un plan ou un polygone",
+            "Désignez une droite, un cercle, une conique, une courbe, un plan, un polygone ou un solide",
         designate_intersectable:
             "Désignez une droite, un cercle, une conique ou une courbe",
         designate_curved: "Désignez un cercle, une conique ou une courbe",
@@ -466,6 +466,10 @@ const fr: Texts = {
         designate_path: "Désignez une droite, un cercle ou une courbe",
         designate_outline: "Désignez un polygone ou une conique",
         designate_plane: "Désignez un plan ou un polygone",
+        designate_cutting:
+            "Désignez un plan, un polygone, une sphère, un cylindre ou un cône",
+        designate_meeting:
+            "Désignez une droite, un plan, un polygone ou un solide",
         designate_planar: "Désignez un plan ou un polygone",
         designate_traced: "Désignez un point ou une droite",
         designate_linear: "Désignez une droite, un plan ou un polygone",

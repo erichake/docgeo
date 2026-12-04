@@ -1,5 +1,6 @@
 import type { construction } from "../construction";
 import type { DOMElement } from "../dom";
+import { viewDirection, viewRay } from "../projection";
 import {
     GEOMETRY_EPSILON,
     vAdd,
@@ -15,22 +16,139 @@ import {
 } from "../vec";
 import type { ConicCoeffs } from "./conic_algebra";
 import { construction_object, type DgoContext } from "./construction_object";
+import { polylineSplit } from "./hidden_line";
+import type { solid_object } from "./solid_object";
 import type { polygon_object } from "./polygon_object";
 import type { revolution_object } from "./revolution_object";
 
 // Points per turn.
 const SAMPLES = 96;
 
+// A solid a curve lies on, and its outward normal at a point.
+export type Carrier = [solid_object, (point: Vec3) => Vec3];
+
+// A curve in space drawn as arcs, each sampled, dashed where faces and
+// solids hide it (see hidden_line.ts).
+export abstract class arcs_object extends construction_object {
+    arcs: Vec3[][] = [];
+    // The solids each arc lies on.
+    carriers: Carrier[][] = [];
+    projectionDefined = true;
+    private screens: Vec2[][] = [];
+    path!: DOMElement;
+    private edge!: DOMElement;
+    private hiddenEdge!: DOMElement;
+
+    project(): void {
+        this.screens = this.arcs.map((arc) =>
+            arc.map((point) => this.C.pt3D(point)),
+        );
+        this.projectionDefined =
+            this.defined && this.screens.flat().every(vIsFinite);
+    }
+
+    render(): void {
+        this.dom.stl(
+            "display",
+            this.isVisible && this.projectionDefined ? "block" : "none",
+        );
+        if (!this.defined || !this.projectionDefined) return;
+        this.path.att(
+            "d",
+            this.screens
+                .map(
+                    (arc) =>
+                        `M${arc.map((point) => point.join(" ")).join(" L")}`,
+                )
+                .join(" "),
+        );
+        const frame = this.C.projectionFrame;
+        const paths = ["", ""];
+        this.arcs.forEach((arc, i) => {
+            // Its chords cut slightly through the convex solids it lies on,
+            // whose depths would flicker: those shown hide it exactly where
+            // one of them faces away from the camera. 0 seen, 1 hidden, 2
+            // hidden by an opaque one, not drawn.
+            const carriers = this.carriers[i].filter(
+                ([solid]) =>
+                    solid.isVisible &&
+                    solid.projectionDefined &&
+                    solid.view === this.C.view,
+            );
+            const state = (point: Vec3) => {
+                const ray =
+                    viewRay(this.C.pt3D(point), point, frame)?.[1] ??
+                    viewDirection(frame);
+                const behind = carriers.filter(
+                    ([, normal]) => vDot(normal(point), ray) > 0,
+                );
+                return !behind.length
+                    ? 0
+                    : behind.some(([solid]) => (solid.opacity ?? 0) >= 1)
+                      ? 2
+                      : 1;
+            };
+            const own = carriers.map(([solid]) => solid);
+            const add = (run: Vec3[], kind: number) => {
+                if (kind < 2)
+                    polylineSplit(this.C, run, own).forEach(
+                        (path, hidden) => (paths[kind || hidden] += path),
+                    );
+            };
+            let kind = state(arc[0]);
+            let run = [arc[0]];
+            for (let k = 1; k < arc.length; k++) {
+                const next = state(arc[k]);
+                if (next !== kind) {
+                    let [a, b] = [arc[k - 1], arc[k]];
+                    for (let n = 0; n < 20; n++) {
+                        const m = vScale(vAdd(a, b), 0.5);
+                        if (state(m) === kind) a = m;
+                        else b = m;
+                    }
+                    run.push(a);
+                    add(run, kind);
+                    [run, kind] = [[a], next];
+                }
+                run.push(arc[k]);
+            }
+            add(run, kind);
+        });
+        this.edge.att("d", paths[0]);
+        this.hiddenEdge.att("d", paths[1]);
+    }
+
+    static createSVG(_this: construction_object): DOMElement {
+        const t = _this as arcs_object;
+        t.path = t.svg
+            .shape("path")
+            .stl("fill", t.fill_color)
+            .stl("fill-opacity", t.opacity ?? 0)
+            .stl("stroke", "none")
+            .stl("pointer-events", "none");
+        const edge = (dash: string) =>
+            t.svg
+                .shape("path")
+                .stl("fill", "none")
+                .stl("stroke", t.stroke_color)
+                .stl("stroke-width", t.size)
+                .stl("stroke-dasharray", dash)
+                .stl("stroke-linejoin", "round")
+                .stl("pointer-events", "none");
+        t.edge = edge(t.strokeDashArray);
+        t.hiddenEdge = edge(`${t.size * 3} ${t.size * 2}`);
+        return t.svg.shape("g").add(t.path, t.edge, t.hiddenEdge);
+    }
+}
+
 // Where a plane cuts the side of a cylinder or a cone, like GeoGebra's
 // IntersectPath(plane, solid): on the generator at angle t, from the rim
 // of A's disk at t to that of B's (the apex), the point at s(t) of it in
 // the plane, kept where 0 ≤ s ≤ 1, between the disks: arcs of an ellipse
 // for a cylinder, of a conic for a cone.
-export class cylinder_section_object extends construction_object {
+export class cylinder_section_object extends arcs_object {
     SOLID: revolution_object;
     PLANE: polygon_object;
-    // Each kept arc, sampled.
-    arcs: Vec3[][] = [];
     // The whole conic where the plane cuts the extended surface, whose foci
     // or vertices GeoGebra gives: a·x² + b·xy + c·y² + d·x + e·y + f = 0
     // along the plane's AXES from its ORIGIN.
@@ -40,9 +158,6 @@ export class cylinder_section_object extends construction_object {
         [1, 0, 0],
         [0, 1, 0],
     ];
-    projectionDefined = true;
-    private screens: Vec2[][] = [];
-    path!: DOMElement;
 
     constructor(
         c: construction,
@@ -107,6 +222,8 @@ export class cylinder_section_object extends construction_object {
                         [phi + inner, phi + outer],
                         [phi - outer, phi - inner],
                     ];
+        const carriers: Carrier[] = [[solid, (point) => solid.normal(point)]];
+        this.carriers = ranges.map(() => carriers);
         this.arcs = ranges.map(([start, end]) => {
             const count = Math.ceil((SAMPLES * (end - start)) / (2 * Math.PI));
             return Array.from({ length: count + 1 }, (_, k) => {
@@ -128,44 +245,6 @@ export class cylinder_section_object extends construction_object {
     fromPlane([x, y]: readonly number[]): Vec3 {
         const [u, v] = this.AXES;
         return vAdd(this.ORIGIN, vAdd(vScale(u, x), vScale(v, y)));
-    }
-
-    project(): void {
-        this.screens = this.arcs.map((arc) =>
-            arc.map((point) => this.C.pt3D(point)),
-        );
-        this.projectionDefined =
-            this.defined && this.screens.flat().every(vIsFinite);
-    }
-
-    render(): void {
-        this.dom.stl(
-            "display",
-            this.isVisible && this.projectionDefined ? "block" : "none",
-        );
-        if (!this.defined || !this.projectionDefined) return;
-        this.path.att(
-            "d",
-            this.screens
-                .map(
-                    (arc) =>
-                        `M${arc.map((point) => point.join(" ")).join(" L")}`,
-                )
-                .join(" "),
-        );
-    }
-
-    static createSVG(_this: construction_object): DOMElement {
-        const t = _this as cylinder_section_object;
-        t.path = t.svg
-            .shape("path")
-            .stl("fill", t.fill_color)
-            .stl("fill-opacity", t.opacity ?? 0)
-            .stl("stroke", t.stroke_color)
-            .stl("stroke-width", t.size)
-            .stl("stroke-linejoin", "round")
-            .stl("pointer-events", "none");
-        return t.svg.shape("g").add(t.path);
     }
 }
 

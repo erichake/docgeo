@@ -684,6 +684,7 @@ pour une seule valeur (2026-11-17).
 | `NetV`  | sommet du patron d'un polyèdre                                              | `[P, f, O1, E1, C1, Q1, …]` (20)                         |
 | `Net`   | patron d'un polyèdre, déplié de f                                           | `[polyèdre, f]` (5, 21)                                  |
 | `CyS`   | section d'un cylindre ou d'un cône                                          | `[solide, plan]` (4)                                     |
+| `CyC`   | courbe où un cylindre, un cône ou un polyèdre rencontre un autre solide     | `[solide, autre]` (42)                                   |
 | `Poly`  | polygone                                                                    | `[A, B, C, …]`                                           |
 | `PolyL` | polygone sur les points d'une liste, autant qu'elle en a                    | `[liste]` (29)                                           |
 | `RegP`  | polygone régulier de n côtés sur [AB]                                       | `[A, B, n]`, `[A, B, n, plan]` (18)                      |
@@ -763,7 +764,8 @@ pour une seule valeur (2026-11-17).
    disques sont celui de A (0) et celui de B (1, cylindre seulement), leur
    bord en pointillé là où le solide le cache. La section d'un cylindre
    ou d'un cône par un plan ne garde que la partie entre ses disques (une
-   conique pour le cône), un point par génératrice. D'une épaisseur de
+   conique pour le cône), un point par génératrice, en pointillé là où un
+   solide la cache (depuis le 2026-12-04). D'une épaisseur de
    trait non nulle, le cylindre ou le cône trace lui-même le bord de ses
    disques et les génératrices de sa silhouette (l'import de GeoGebra lui
    donne une épaisseur nulle : ses disques le font).
@@ -1203,6 +1205,15 @@ n)` et `UpperSum(f, a, b, n)` de GeoGebra : a, b et n sont des nombres
     `Seq` (22), ses éléments à la suite, et au plus 10 000 éléments environ
     (100 000 sommets). `Mac` peut aussi donner, dans une `Seq`, l'image d'un
     objet (quatrième paramètre : son type à la première valeur).
+42. Ajouté le 2026-12-04. Courbe où un cylindre, un cône ou un polyèdre
+    (`solide`) rencontre une sphère, un cylindre ou un cône (`autre`) : sur
+    chaque génératrice du premier, ou chaque parallèle d'une de ses faces,
+    les deux racines de l'équation du second, les deux branches se
+    rejoignant là où son discriminant s'annule. Elle ne garde que ce qui est
+    sur les deux solides : entre les disques d'un cylindre ou d'un cône,
+    dans les faces d'un polyèdre. Comme `CyS`, en pointillé là où un solide
+    la cache. La courbe de Viviani est faite de deux boucles qui se touchent
+    en son point double.
 
 ### Macro-constructions
 
@@ -1601,7 +1612,7 @@ non définie).
 | `Seg`, `Vec`, `VecF`                                                                      | `rgb(35,141,227)`, `rgb(180,80,80)`, 4    |
 | `FA`                                                                                      | `#006633`, `#006633`, 1, 0                |
 | `Ang`                                                                                     | `#006633`, `#006633`, 4, 0                |
-| `Cir`, `C1`, `CAx`, `C3`, `C3p`, `C3s`, `Arc`, `Sec`, `CyS`, `EqC`                        | `#CC66CC`, `#CC66CC`, 2, 0                |
+| `Cir`, `C1`, `CAx`, `C3`, `C3p`, `C3s`, `Arc`, `Sec`, `CyS`, `CyC`, `EqC`                 | `#CC66CC`, `#CC66CC`, 2, 0                |
 | `CArc`, `CSec`, `Semi`, `SphC`, `Disk`                                                    | `#CC66CC`, `#CC66CC`, 2, 0                |
 | `Arcs`, `Secs`, `CArcs`, `CSecs`, `QArc`, `QSec`                                          | `#CC66CC`, `#CC66CC`, 2, 0                |
 | `Quad`, `Ell`, `Ell1`, `Hyp`, `Hyp1`, `Prb`, `EqQ`, `EqA`                                 | `#CC66CC`, `#CC66CC`, 2, 0                |

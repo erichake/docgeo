@@ -32,6 +32,7 @@ import { showStep, stepOf } from "../../src/editor/steps";
 import {
     accepts,
     COMMANDS,
+    cuts,
     findCommand,
     isCommand,
     overloadFor,
@@ -107,6 +108,7 @@ import type { polyhedron_object } from "../../src/objects/polyhedron_object";
 import type { sphere_object } from "../../src/objects/sphere_object";
 import type { net_object } from "../../src/objects/net_object";
 import type { cylinder_section_object } from "../../src/objects/cylinder_section_object";
+import type { solid_curve_object } from "../../src/objects/solid_curve_object";
 import type { polygon_object } from "../../src/objects/polygon_object";
 import { circle3pts_object } from "../../src/objects/circle3pts_object";
 import { two_points_line_object } from "../../src/objects/two_points_line_object";
@@ -1247,19 +1249,32 @@ describe("Editor", () => {
         expect((type(c, "j = Net(a, 0)") as net_object).faces).toEqual(
             cube.faces.map((face) => face.map((i) => cube.vertices[i].coords)),
         );
-        // The menu's section takes the plane first, then any solid.
-        const [section] = TOOL_FAMILIES.flatMap(({ items }) => items).find(
-            (item) => itemLabel(item) === "Section",
-        )!.tools;
-        const args = assign(section, [c.getObj("p")!, c.getObj("a")!]);
-        expect(args).toEqual([c.getObj("a"), c.getObj("p")]);
-        expect(overloadFor(section.command, args as Arg[], true)!.tag).toBe(
-            "PlS",
-        );
-        expect([false, true].map((space) => usable(section, space))).toEqual([
+        // The solids list the intersection tool, in space only: a section by
+        // a plane, where two planes or two solids meet, in either order;
+        // not two polyhedra, nor points where a line meets a sphere.
+        const [meeting] = TOOL_FAMILIES.find(
+            ({ name }) => name === "family_solids",
+        )!.items.find((item) => itemLabel(item) === "Intersection")!.tools;
+        expect([false, true].map((space) => usable(meeting, space))).toEqual([
             false,
             true,
         ]);
+        for (const pair of [
+            ["p", "a"],
+            ["p", "q"],
+            ["b", "c"],
+            ["e", "c"],
+            ["a", "b"],
+            ["b", "S"],
+        ]) {
+            const objects = pair.map((name) => c.getObj(name)!);
+            for (const order of [objects, [...objects].reverse()]) {
+                expect(assign(meeting, order)).toEqual(order);
+                expect(cuts(order[0], order[1])).toBe(true);
+            }
+        }
+        expect(assign(meeting, [c.getObj("a")!, c.getObj("a")!])).toBeNull();
+        expect(cuts(c.getObj("d")!, c.getObj("b")!)).toBe(false);
         // In space, the menu's perpendicular to a line or a plane.
         const perpendicular = TOOL_FAMILIES.flatMap(({ items }) => items)
             .find((item) => itemLabel(item) === "Perpendicular")!
@@ -1290,6 +1305,139 @@ describe("Editor", () => {
         expect(() => resolve(c, parseLine("u = x*z = 1", isCommand))).toThrow(
             expect.objectContaining({ key: "degree" }),
         );
+    });
+
+    it("meets two solids along their curve", async () => {
+        const { scene: c } = studio(true);
+        const text = [
+            "O = (0, 0, 0)",
+            "b = Sphere(O, 2)",
+            "A = (1, 0, -3)",
+            "B = (1, 0, 3)",
+            "c = Cylinder(A, B, 1)",
+            "k = Intersection(c, b)",
+            "C = (0, 0, -3)",
+            "D = (0, 0, 3)",
+            "d = Cylinder(C, D, 1)",
+            "l = Intersection(d, b)",
+            "E = (-3, 0, 0)",
+            "F = (3, 0, 0)",
+            "e = Cylinder(E, F, 1)",
+            "m = Intersection(d, e)",
+            "f = Cone(C, D, 3)",
+            "n = Intersection(e, f)",
+            "G = (-1, -1, -1)",
+            "H = (1, -1, -1)",
+            "I = (1, 1, -1)",
+            "a = Cube(G, H, I)",
+            "g = Sphere(O, 1.2)",
+            "o = Intersection(a, g)",
+            "h = Cone(C, D, 4)",
+            "q = Intersection(a, h)",
+        ];
+        text.forEach((line) => type(c, line));
+        c.flush();
+        expect(lines(c)).toEqual(text);
+        const other = createConstruction([800, 600]);
+        readDgo(other, await describeDgo(c));
+        expect(lines(other)).toEqual(text);
+        const curve = (name: string) => c.getObj(name) as solid_curve_object;
+        // On both, without gaps.
+        const check = (
+            name: string,
+            count: number,
+            ...on: ((point: Vec3) => number)[]
+        ) => {
+            const { arcs } = curve(name);
+            expect(arcs, name).toHaveLength(count);
+            arcs.forEach((arc) =>
+                arc.forEach((point, k) => {
+                    // Where it is cut, interpolated.
+                    on.forEach((f) => expect(f(point)).toBeCloseTo(0, 4));
+                    if (k)
+                        expect(vNorm(vSub(point, arc[k - 1]))).toBeLessThan(
+                            0.2,
+                        );
+                }),
+            );
+        };
+        const sphere = (r: number) => (p: Vec3) => vNorm(p) - r;
+        const around =
+            (i: number, j: number, x = 0) =>
+            (p: Vec3) =>
+                Math.hypot(p[i] - x, p[j]) - 1;
+        // Viviani's curve, two closed loops through its double point.
+        check("k", 2, sphere(2), around(0, 1, 1));
+        curve("k").arcs.forEach((loop) => {
+            expectClose(loop[0], loop.at(-1)!);
+            expect(
+                Math.min(...loop.map((p) => vNorm(vSub(p, [2, 0, 0])))),
+            ).toBeLessThan(1e-6);
+        });
+        // Two circles, at z = ±√3.
+        check("l", 2, sphere(2), around(0, 1));
+        curve("l").arcs.forEach((arc) =>
+            expect(Math.abs(arc[0][2])).toBeCloseTo(Math.sqrt(3), 6),
+        );
+        // Steinmetz's two ellipses, crossing.
+        check("m", 2, around(0, 1), around(1, 2));
+        // Within the cone, its radius 2 at z = -3, 0 at z = 3.
+        check(
+            "n",
+            2,
+            around(1, 2),
+            (p) => Math.hypot(p[0], p[1]) - (3 - p[2]) / 2,
+        );
+        // A circle on each face of the cube, of radius √0.44.
+        check("o", 6, sphere(1.2));
+        curve("o").arcs.forEach((arc) =>
+            arc.forEach((p) =>
+                expect(Math.max(...p.map(Math.abs))).toBeCloseTo(1, 6),
+            ),
+        );
+        // Four arcs on its top face, two on each side, near its corners.
+        check(
+            "q",
+            12,
+            (p) => Math.hypot(p[0], p[1]) - (2 * (3 - p[2])) / 3,
+            (p) => Math.max(...p.map(Math.abs)) - 1,
+        );
+        // As the view turns, its parts that the solids it lies on hide
+        // stay whole: its chords cut through them, at depths that flicker.
+        for (let i = 0; i <= 40; i++) {
+            c.GRID.PHI = 5.6 + i * 0.03;
+            c.GRID.THETA = 0.1 + i * 0.005;
+            c.invalidateProjection();
+            c.flush();
+            const { edge, hiddenEdge } = curve("n") as unknown as Record<
+                string,
+                { getAtt(name: string): string | null }
+            >;
+            const runs = [edge, hiddenEdge].map(
+                (path) => path.getAtt("d")?.split("M").length ?? 0,
+            );
+            expect(runs[0] + runs[1]).toBeLessThan(12);
+        }
+        // Hidden, as by the eraser, the solids hide it no more.
+        for (const solid of c.OBJS.solids) {
+            solid.hidden = 1;
+            solid.updateView();
+        }
+        c.GRID.SHOWFLOOR = false;
+        c.invalidateProjection();
+        c.flush();
+        const { hiddenEdge } = curve("n") as unknown as Record<
+            string,
+            { getAtt(name: string): string | null }
+        >;
+        expect(hiddenEdge.getAtt("d")).toBe("");
+        // Either order.
+        type(c, "r = Intersection(b, c)");
+        type(c, "s = Intersection(g, a)");
+        expect(lines(c).slice(-2)).toEqual([
+            "r = Intersection(c, b)",
+            "s = Intersection(a, g)",
+        ]);
     });
 
     it("takes a plane, a curve or a solid in either order, as GeoGebra", () => {
@@ -2963,7 +3111,7 @@ STL(E4,"p:-1");`,
                 ["Icosahedron", "Icos"],
                 ["Prism", "Prsm"],
                 ["Pyramid", "Pyr"],
-                ["Section", ""],
+                ["Intersection", "Int"],
                 ["Net", "Net"],
             ],
             [

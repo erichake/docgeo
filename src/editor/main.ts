@@ -83,7 +83,8 @@ import {
     FUNCTIONS,
     isCommand,
     mappedSlot,
-    meet,
+    cuts,
+    joins,
     otherView,
     overloadFor,
     paramAt,
@@ -3453,6 +3454,14 @@ function intersections(
     b: construction_object,
 ): Built[] {
     if (conics(a, b)) return conicIntersections(a, b);
+    // A section by a plane, or where two planes or two solids meet.
+    if (cuts(a, b)) {
+        const section = accepts(a, "plane") !== accepts(b, "plane");
+        const command = findCommand(section ? "Section" : "Intersection")!;
+        return [
+            { overload: overloadFor(command, [a, b], vec3())!, args: [a, b] },
+        ];
+    }
     const both = [a, b];
     const count = both.every(
         (object) => accepts(object, "line") || accepts(object, "plane"),
@@ -3611,14 +3620,21 @@ function describe(tool: Tool, args: (Arg | undefined)[]): string {
             ? line
             : `${line}\n${message(tool.anywhere ? "designate_place" : "designate_support")}`;
     if (tool.mode === "intersection") {
-        // A surface or a plane meets a line only.
+        // A surface z = f(x, y) meets a line only, a polyhedron no line.
         const first = args[0] as construction_object | undefined;
-        const key =
-            first && (accepts(first, "surface") || accepts(first, "plane"))
-                ? "designate_line"
-                : vec3() && (!first || accepts(first, "line"))
-                  ? "designate_crossable"
-                  : "designate_intersectable";
+        const key = !first
+            ? vec3()
+                ? "designate_crossable"
+                : "designate_intersectable"
+            : accepts(first, "polyhedron")
+              ? "designate_cutting"
+              : accepts(first, "surface") || accepts(first, "plane")
+                ? "designate_meeting"
+                : accepts(first, "meetable")
+                  ? "designate_line"
+                  : vec3() && accepts(first, "line")
+                    ? "designate_crossable"
+                    : "designate_intersectable";
         return `${line}\n${message(key)}`;
     }
     if (tool.overload.variadic && args.length >= 3)
@@ -3663,7 +3679,7 @@ function rowTakes(object: construction_object): boolean {
     const { tool, args } = pending!;
     if (tool.mode === "intersection")
         return (
-            object !== args[0] && meet(args[0] as construction_object, object)
+            object !== args[0] && joins(args[0] as construction_object, object)
         );
     return (
         accepts(object, paramAt(tool.overload, nextSlot())!) ||
@@ -6046,7 +6062,7 @@ function designate(screen: Vec2, hits: Hit[], client: Vec2): void {
     if (tool.mode === "intersection") {
         const first = args[0] as construction_object;
         const curves = hits.filter(
-            ({ object }) => object !== first && meet(first, object),
+            ({ object }) => object !== first && joins(first, object),
         );
         if (!curves[0]) return;
         return chooseHit(curves, client, ({ object }) =>

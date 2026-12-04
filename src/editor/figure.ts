@@ -2765,7 +2765,18 @@ for (const [c, tags] of [
     ["#CE6DBD", ["Sec", "Secs", "CSec", "CSecs", "QSec"]],
     [
         "#0E7C7B",
-        ["Quad", "Ell", "Ell1", "Hyp", "Hyp1", "Prb", "EqQ", "EqA", "CyS"],
+        [
+            "Quad",
+            "Ell",
+            "Ell1",
+            "Hyp",
+            "Hyp1",
+            "Prb",
+            "EqQ",
+            "EqA",
+            "CyS",
+            "CyC",
+        ],
     ],
 ] as const)
     for (const tag of tags) CREATED_COLORS[tag] = { c };

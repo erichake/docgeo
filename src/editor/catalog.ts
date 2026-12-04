@@ -359,12 +359,13 @@ export function accepts(arg: Arg, param: Param): boolean {
     }
 }
 
-// What the intersection tool takes: a curve, or a surface or a plane a line
-// meets.
+// What the intersection tool takes: a curve, a surface or a plane a line
+// meets, or a solid.
 export const crossable = (object: construction_object): boolean =>
     accepts(object, "intersectable") ||
     accepts(object, "meetable") ||
-    accepts(object, "plane");
+    accepts(object, "plane") ||
+    accepts(object, "polyhedron");
 
 // Whether the editor makes the points where they meet: two curves, or a
 // line and a sphere, a cylinder, a cone or a plane.
@@ -372,6 +373,22 @@ export const meet = (a: construction_object, b: construction_object) =>
     (accepts(a, "intersectable") && accepts(b, "intersectable")) ||
     (accepts(a, "line") && (accepts(b, "meetable") || accepts(b, "plane"))) ||
     ((accepts(a, "meetable") || accepts(a, "plane")) && accepts(b, "line"));
+
+// Whether the intersection tool makes the line or the curve where they
+// meet: two planes, a plane and a solid, or two solids, not polyhedra both.
+export function cuts(a: construction_object, b: construction_object): boolean {
+    const [planes, solids] = (["plane", "solid"] as const).map(
+        (param) => [a, b].filter((object) => accepts(object, param)).length,
+    );
+    return (
+        planes + solids === 2 &&
+        !(accepts(a, "polyhedron") && accepts(b, "polyhedron"))
+    );
+}
+
+// What the intersection tool takes after a first object.
+export const joins = (a: construction_object, b: construction_object) =>
+    meet(a, b) || cuts(a, b);
 
 // What a formula reads by name (see READABLE in dgp_commands.ts).
 export const readable = (object: construction_object): boolean =>
@@ -1151,6 +1168,15 @@ export const COMMANDS: Command[] = [
             objects("PlI", ["line", "plane"]),
             objects("PlPl", ["plane", "plane"]),
             objects("SphC", ["sphere", "sphere"]),
+            // The curve where a cylinder, a cone or a polyhedron meets a
+            // sphere, a cylinder or a cone.
+            objects("CyC", ["revolution", "sphere"]),
+            objects("CyC", ["revolution", "revolution"]),
+            objects("CyC", ["polyhedron", "sphere"]),
+            objects("CyC", ["polyhedron", "revolution"]),
+            objects("CyC", ["sphere", "revolution"], [1, 0]),
+            objects("CyC", ["sphere", "polyhedron"], [1, 0]),
+            objects("CyC", ["revolution", "polyhedron"], [1, 0]),
             objects("PlI", ["plane", "line"], [1, 0]),
         ],
     },
@@ -1404,15 +1430,14 @@ export const COMMANDS: Command[] = [
         overloads: [objects("PlO", ["point", "line"])],
     },
     // By a plane: a sphere's circle, a cylinder's or a cone's conic, a
-    // polyhedron's polygon. The menu's tool takes any solid, its form being
-    // that of the arguments (see build in main.ts).
+    // polyhedron's polygon. The intersection tool makes them (see
+    // intersections in main.ts).
     {
         name: "Section",
         overloads: [
             objects("SphC", ["sphere", "plane"]),
             objects("CyS", ["revolution", "plane"]),
             objects("PlS", ["polyhedron", "plane"], [1, 0]),
-            { params: ["solid", "plane"], tag: "", encode: () => null },
             objects("SphC", ["plane", "sphere"], [1, 0]),
             objects("CyS", ["plane", "revolution"], [1, 0]),
             objects("PlS", ["plane", "polyhedron"]),

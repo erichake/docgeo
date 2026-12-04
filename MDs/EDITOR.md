@@ -663,12 +663,18 @@ la GeoGebra, l'outil choisi avant les objets.
   trois points du plan ou de l'espace). Deux places d'une même commande
   ont un nom chacune : « Cercle (centre et point) » / « (centre et
   rayon) », « Symétrie centrale » / « axiale ». La sphère, les plans et
-  les solides n'apparaissent qu'en 3D. Exception : « Section » a une seule
-  forme au menu, qui prend n'importe quel solide (sphère, cylindre, cône,
-  polyèdre), avant ou après le plan ; l'objet construit est celui de ses
-  arguments (`formOf` dans `main.ts`). De même, en 3D, « Perpendiculaire »
-  prend une droite ou un plan (`Perp` ou `Nrm`, comme la commande de
-  GeoGebra), la forme à une droite seule restant celle du plan.
+  les solides n'apparaissent qu'en 3D. Depuis le 2026-12-04, il n'y a plus
+  d'outil « Section » : l'outil « Intersection », listé aussi avec les
+  solides (en 3D), donne la section d'un solide par un plan
+  (commande `Section`), la droite de deux plans, le cercle de deux sphères
+  et la courbe `CyC` où un cylindre, un cône ou un polyèdre rencontre une
+  sphère, un cylindre ou un cône (commande `Intersection`), dans les deux
+  ordres, pas deux polyèdres (`cuts` dans `catalog.ts`) ; le clic sur un
+  croisement ne fait toujours que des points (`meet`). En 3D,
+  « Perpendiculaire » a une seule forme au menu, qui prend une droite ou un
+  plan (`Perp` ou `Nrm`, comme la commande de GeoGebra), l'objet construit
+  étant celui de ses arguments (`formOf` dans `main.ts`), la forme à une
+  droite seule restant celle du plan.
 - **Survol** : la ligne que l'outil écrira et ce qu'il faut désigner,
   comme sur l'anneau.
 - **Désignation** : celle de l'anneau, sans clavier virtuel ; la ligne en

@@ -182,6 +182,7 @@ import { createPlane, plane_object } from "./objects/plane_object";
 import { createPlaneLine } from "./objects/plane_line_object";
 import { createNormalLine } from "./objects/normal_line_object";
 import { createSphereSection } from "./objects/sphere_section_object";
+import { createSolidCurve } from "./objects/solid_curve_object";
 import { createPlaneSection } from "./objects/plane_section_object";
 import { createCubeVertex } from "./objects/cube_vertex_object";
 import { createAbove } from "./objects/above_object";
@@ -336,6 +337,7 @@ export const LOOKS: Record<string, Look> = {
     CSecs: CIRCLE,
     Semi: CIRCLE,
     CyS: CIRCLE,
+    CyC: CIRCLE,
     EqC: CIRCLE,
     Quad: CIRCLE,
     Ell: CIRCLE,
@@ -2777,6 +2779,15 @@ const BUILDERS: Record<string, Builder> = {
             name,
             at(solid, revolution_object),
             at(plane, polygon_object),
+        );
+    },
+    CyC: (parameters, { c, name, at }) => {
+        const [solid, other] = list(parameters, 2);
+        return createSolidCurve(
+            c,
+            name,
+            at(solid, revolution_object, polyhedron_object),
+            at(other, sphere_object, revolution_object),
         );
     },
     ...regular("Cube"),

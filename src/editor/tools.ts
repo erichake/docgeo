@@ -9,7 +9,7 @@ import {
     commandName,
     COMMANDS,
     crossable,
-    meet,
+    joins,
     otherView,
     TANGENT_TOOL,
     type Arg,
@@ -329,8 +329,14 @@ const FAMILIES: [
             // The base, then the first top vertex or the apex.
             tool("Prism", 0, CONSTRUCTION_ICONS.Prism),
             tool("Pyramid", 0, CONSTRUCTION_ICONS.Pyramid),
-            // The solid, whichever it is, and the plane.
-            tool("Section", 3, CONSTRUCTION_ICONS.Section),
+            // Also listed with the solids: sections by a plane, the curve
+            // where two meet.
+            tool(
+                "Intersection",
+                1,
+                CONSTRUCTION_ICONS.Intersection,
+                "intersection",
+            ),
             // Flat, the number then unfolding it.
             tool("Net", 0, CONSTRUCTION_ICONS.Net),
         ],
@@ -651,7 +657,7 @@ export function assign(
     if (mode === "intersection")
         return objects.length <= 2 &&
             objects.every(crossable) &&
-            (!objects[1] || meet(objects[0], objects[1]))
+            (!objects[1] || joins(objects[0], objects[1]))
             ? [...objects]
             : null;
     if (overload.tag === "Loc") {

@@ -449,13 +449,16 @@ export default {
     designate_touchable: "Designate a circle, a conic or a function's curve",
     designate_circle: "Designate a circle",
     designate_crossable:
-        "Designate a line, a circle, a conic, a curve, a sphere, a cylinder, a cone, a plane or a polygon",
+        "Designate a line, a circle, a conic, a curve, a plane, a polygon or a solid",
     designate_intersectable: "Designate a line, a circle, a conic or a curve",
     designate_curved: "Designate a circle, a conic or a curve",
     designate_support: "Designate an object",
     designate_path: "Designate a line, a circle or a curve",
     designate_outline: "Designate a polygon or a conic",
     designate_plane: "Designate a plane or a polygon",
+    designate_cutting:
+        "Designate a plane, a polygon, a sphere, a cylinder or a cone",
+    designate_meeting: "Designate a line, a plane, a polygon or a solid",
     designate_planar: "Designate a plane or a polygon",
     designate_traced: "Designate a point or a line",
     designate_linear: "Designate a line, a plane or a polygon",
