@@ -1,10 +1,8 @@
-/* The tool palette, in the properties' place and of their width: see
-   EDITOR.md, « Palette d'outils ». */
+/* The tool palette, in the properties' place: see EDITOR.md, « Palette
+   d'outils ». Its default width holds five columns of buttons and a
+   scrollbar. */
 .dge-editor {
-    --dge-palette-size: min(
-        var(--dge-properties-user, 300px),
-        calc(100vw - 80px)
-    );
+    --dge-palette-size: min(var(--dge-palette-user, 265px), calc(100vw - 80px));
 }
 .dge-editor.dge-palette-open {
     --dge-properties-width: var(--dge-palette-size);
@@ -149,6 +147,7 @@
 .dge-palette-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, 40px);
+    justify-content: space-between;
     gap: 6px;
     padding: 10px 12px 12px;
     background: hsl(var(--dge-hue) calc(70% * var(--dge-tone)) 98.5%);

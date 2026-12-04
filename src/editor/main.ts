@@ -1606,7 +1606,7 @@ $("body").add(
     macros.panel,
     resizeHandle(macros.panel, "right", () => "--dge-properties-user"),
     palette.panel,
-    resizeHandle(palette.panel, "right", () => "--dge-properties-user"),
+    resizeHandle(palette.panel, "right", () => "--dge-palette-user"),
     hint,
     ring,
     complete,
