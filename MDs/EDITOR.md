@@ -816,8 +816,8 @@ l'anneau et du clavier : le menu des outils est retiré.
   un crayon), à côté de
   « Propriétés », et son entrée du menu Affichage, ouvrent à droite un
   panneau de la même place que les propriétés, de sa propre largeur
-  réglable (par défaut, juste celle de cinq colonnes d'outils,
-  2026-12-04). Les deux s'ouvrent alternativement : ouvrir l'un ferme
+  réglable (par défaut, juste celle de cinq colonnes d'outils et d'une
+  barre de défilement fine, 2026-12-04). Les deux s'ouvrent alternativement : ouvrir l'un ferme
   l'autre (et le panneau de définition d'une macro). Passer de l'un à
   l'autre ne lâche pas l'outil en main. À droite, on construit ou on règle.
 - **Ouverture mémorisée** (2026-10-30) : visible au premier lancement, puis
