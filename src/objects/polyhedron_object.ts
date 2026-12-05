@@ -180,24 +180,40 @@ export abstract class faceted_object extends solid_object {
     points: Vec3[] = [];
     faces: number[][] = [];
     smooth: boolean[] = [];
+    // The center of its points, inside it.
+    middle: Vec3 = [0, 0, 0];
     private screens: Vec2[] = [];
     // Their outward unit normals, and whether they face the camera.
-    private normals: Vec3[] = [];
+    protected normals: Vec3[] = [];
     private facing: boolean[] = [];
     private facePaths: DOMElement[] = [];
     private faceGroup!: DOMElement;
     private edges!: DOMElement;
     private hiddenEdges!: DOMElement;
 
+    // Its outward normals, by Newell's sum, sound where the first vertices
+    // of a face nearly line up.
     protected orient(): void {
         const { points } = this;
-        const center = vScale(points.reduce(vAdd), 1 / points.length);
+        const middle = (this.middle = vScale(
+            points.reduce(vAdd),
+            1 / points.length,
+        ));
         this.normals = this.faces.map((face) => {
-            const [p, q, r] = face.map((i) => points[i]);
-            const normal = vNormalize(vCross(vSub(q, p), vSub(r, p))) ?? [
-                0, 0, 1,
-            ];
-            return vDot(normal, vSub(p, center)) < 0
+            const normal = vNormalize(
+                face.reduce<Vec3>(
+                    (sum, i, k) =>
+                        vAdd(
+                            sum,
+                            vCross(
+                                points[i],
+                                points[face[(k + 1) % face.length]],
+                            ),
+                        ),
+                    [0, 0, 0],
+                ),
+            ) ?? [0, 0, 1];
+            return vDot(normal, vSub(points[face[0]], middle)) < 0
                 ? vScale(normal, -1)
                 : normal;
         });

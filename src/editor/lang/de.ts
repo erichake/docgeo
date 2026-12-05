@@ -488,6 +488,8 @@ const de: Texts = {
         designate_revolution: "Wählen Sie einen Zylinder oder einen Kegel",
         designate_surface:
             "Wählen Sie eine Kugel, einen Zylinder oder einen Kegel",
+        designate_shell:
+            "Wählen Sie eine Kugel, einen Zylinder, einen Kegel oder einen Teil eines Körpers",
         designate_meetable:
             "Wählen Sie eine Kugel, einen Zylinder, einen Kegel oder eine Fläche",
         designate_slider: "Wählen Sie einen Schieberegler",

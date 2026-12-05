@@ -453,6 +453,7 @@ const zh_TW: Texts = {
         designate_polyhedron: "選取一個多面體",
         designate_revolution: "選取一個圓柱或圓錐",
         designate_surface: "選取一個球、圓柱或圓錐",
+        designate_shell: "選取一個球、圓柱、圓錐或立體圖形的部分",
         designate_meetable: "選取一個球、圓柱、圓錐或曲面",
         designate_slider: "選取一個滑桿",
         designate_cylinder: "選取一個圓柱",

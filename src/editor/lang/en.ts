@@ -467,6 +467,8 @@ export default {
     designate_polyhedron: "Designate a polyhedron",
     designate_revolution: "Designate a cylinder or a cone",
     designate_surface: "Designate a sphere, a cylinder or a cone",
+    designate_shell:
+        "Designate a sphere, a cylinder, a cone or a part of a solid",
     designate_meetable: "Designate a sphere, a cylinder, a cone or a surface",
     designate_slider: "Designate a slider",
     designate_cylinder: "Designate a cylinder",

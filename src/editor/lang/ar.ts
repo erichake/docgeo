@@ -461,6 +461,7 @@ const ar: Texts = {
         designate_polyhedron: "حدّد متعدد سطوح",
         designate_revolution: "حدّد أسطوانة أو مخروطًا",
         designate_surface: "حدّد كرة أو أسطوانة أو مخروطًا",
+        designate_shell: "حدّد كرة أو أسطوانة أو مخروطًا أو جزءًا من مجسم",
         designate_meetable: "حدّد كرة أو أسطوانة أو مخروطًا أو سطحًا",
         designate_slider: "حدّد منزلقة",
         designate_cylinder: "حدّد أسطوانة",

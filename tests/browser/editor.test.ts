@@ -124,7 +124,15 @@ import type { text_object } from "../../src/objects/text_object";
 import { importDgp } from "../../src/dgp_importer";
 import { importGgb } from "../../src/ggb_importer";
 import { createConstruction, disposeFigures, expectClose } from "./figures";
-import { vAdd, vDot, vNorm, vScale, vSub, type Vec3 } from "../../src/vec";
+import {
+    vAdd,
+    vDot,
+    vNorm,
+    vScale,
+    vSub,
+    type Vec2,
+    type Vec3,
+} from "../../src/vec";
 import { CAS_ARITY } from "../../src/import/cas_formula";
 import { LINE_COMMANDS } from "../../src/import/cas_names";
 
@@ -723,6 +731,10 @@ describe("Editor", () => {
             "g = Cylinder(A, E, 1)",
             "h = Part(g, p, 1)",
             "k = Part(f, Plane(A, D, B), C)",
+            "M = Point(f, 0, 0, 1)",
+            "N = Point(f, 0, 0, -1)",
+            "P = Point(f, 1, 0, 0)",
+            "Q = Point(b, 0, 0, 1)",
         ];
         text.forEach((line) => type(c, line));
         c.flush();
@@ -753,6 +765,33 @@ describe("Editor", () => {
         expect((c.getObj("b") as polyhedron_object).hides([1, 1, -5])).toBe(
             true,
         );
+        // On a part, exactly: the half ball's top, the center of its flat
+        // face, its sphere; the cube's cut face.
+        const at = (name: string) => (c.getObj(name) as point_object).coords;
+        expectClose(at("M"), [0, 0, 1]);
+        expect(at("N")[2]).toBeCloseTo(0, 12);
+        expect(Math.hypot(...at("P"))).toBeCloseTo(1, 12);
+        const [x, , z] = at("Q");
+        expect(z).toBeCloseTo(1 + x / 2, 12);
+        // Dragged, under the pointer (in pixels), on the near side.
+        c.GRID.THETA = 0.5;
+        c.invalidateProjection();
+        c.flush();
+        const dragged = c.getObj("P") as point_object;
+        for (const target of [
+            [0.3, -0.2, 0.9],
+            [0.5, 0.4, 0],
+        ] as Vec3[]) {
+            const screen = c.pt3D(target);
+            (dragged as unknown as { alpha: Vec3 }).alpha = (
+                dragged as unknown as { draggedAlpha(s: Vec2): Vec3 }
+            ).draggedAlpha(screen);
+            c.invalidateGeometry(dragged);
+            c.flush();
+            // Aimed at on its facets, then on its sphere.
+            const [x, y] = c.pt3D(dragged.coords);
+            expect(Math.hypot(x - screen[0], y - screen[1])).toBeLessThan(0.1);
+        }
     });
 
     it.each([false, true])(

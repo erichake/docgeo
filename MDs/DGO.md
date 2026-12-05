@@ -1223,6 +1223,11 @@ n)` et `UpperSum(f, a, b, n)` de GeoGebra : a, b et n sont des nombres
     cône), la section pour nouvelle face. Non définie si elle est vide, ou
     si P est dans le plan. Dessinée comme un polyèdre, sans les arêtes entre
     facettes d'une surface courbe, et son contour en trait plein.
+    Depuis le 2026-12-05 aussi, `On` prend une partie : son paramètre est,
+    comme sur une sphère, un vecteur `[x, y, z]`, la direction du point
+    depuis le centre des sommets de la partie ; le point est là où cette
+    demi-droite sort de la partie, exactement (faces planes et surface
+    courbe d'origine), sur toute sa surface.
 
 ### Macro-constructions
 

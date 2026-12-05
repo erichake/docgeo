@@ -332,6 +332,20 @@ describe("The tool palette", () => {
             ["Part1", [3, 4, 2]],
             ["Part1", [3, 4, 1]],
         ]);
+        // A point on the first part, chosen in the menu.
+        (
+            page.querySelector(
+                `.dge-palette-grid button[aria-label="Point on object"]`,
+            ) as HTMLElement
+        ).click();
+        tap([1.8, 0]);
+        (
+            [...page.querySelectorAll('[role="menuitem"]')].find((item) =>
+                item.textContent!.startsWith("a ="),
+            ) as HTMLElement
+        ).click();
+        await expect.poll(async () => (await parts())[2]?.[0]).toBe("On");
+        expect((await parts())[2][1][0]).toBe(5);
     });
 
     // Without the ring, the palette closed too, a click chooses an object

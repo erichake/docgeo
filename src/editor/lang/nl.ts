@@ -481,6 +481,8 @@ const nl: Texts = {
         designate_polyhedron: "Selecteer een veelvlak",
         designate_revolution: "Selecteer een cilinder of een kegel",
         designate_surface: "Selecteer een bol, een cilinder of een kegel",
+        designate_shell:
+            "Selecteer een bol, een cilinder, een kegel of een deel van een ruimtefiguur",
         designate_meetable:
             "Selecteer een bol, een cilinder, een kegel of een oppervlak",
         designate_slider: "Selecteer een schuifknop",

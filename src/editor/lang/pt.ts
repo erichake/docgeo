@@ -479,6 +479,8 @@ const pt: Texts = {
         designate_polyhedron: "Selecione um poliedro",
         designate_revolution: "Selecione um cilindro ou um cone",
         designate_surface: "Selecione uma esfera, um cilindro ou um cone",
+        designate_shell:
+            "Selecione uma esfera, um cilindro, um cone ou uma parte de um sólido",
         designate_meetable:
             "Selecione uma esfera, um cilindro, um cone ou uma superfície",
         designate_slider: "Selecione um controle deslizante",

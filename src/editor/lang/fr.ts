@@ -478,6 +478,8 @@ const fr: Texts = {
         designate_polyhedron: "Désignez un polyèdre",
         designate_revolution: "Désignez un cylindre ou un cône",
         designate_surface: "Désignez une sphère, un cylindre ou un cône",
+        designate_shell:
+            "Désignez une sphère, un cylindre, un cône ou une partie de solide",
         designate_meetable:
             "Désignez une sphère, un cylindre, un cône ou une surface",
         designate_slider: "Désignez un curseur",

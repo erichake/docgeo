@@ -1868,7 +1868,8 @@ function onParameter(
 ): number | [number, number] | Vec3 {
     if (
         support instanceof sphere_object ||
-        support instanceof revolution_object
+        support instanceof revolution_object ||
+        support instanceof solid_part_object
     ) {
         const [x, y, z] = list(alpha, 3).map(real);
         return [x, y, z];
@@ -2464,6 +2465,7 @@ const BUILDERS: Record<string, Builder> = {
             plotted_object,
             sphere_object,
             revolution_object,
+            solid_part_object,
         );
         return createPointOn(c, name, support, onParameter(support, alpha));
     },

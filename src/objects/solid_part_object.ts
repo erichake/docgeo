@@ -155,6 +155,8 @@ export class solid_part_object extends faceted_object {
     SOLID: cuttable;
     PLANE: polygon_object;
     SIDE: point_object | number;
+    // The curved surface it keeps of a sphere, a cylinder or a cone.
+    private surface: sphere_object | revolution_object | null;
 
     constructor(
         c: construction,
@@ -167,6 +169,8 @@ export class solid_part_object extends faceted_object {
         this.SOLID = solid;
         this.PLANE = plane;
         this.SIDE = side;
+        const root = solid instanceof solid_part_object ? solid.surface : solid;
+        this.surface = root instanceof faceted_object ? null : root;
         this.addParents(
             solid,
             plane,
@@ -197,6 +201,38 @@ export class solid_part_object extends faceted_object {
         if (!part) return;
         Object.assign(this, part);
         this.orient();
+    }
+
+    // A point on it is given by its direction from its middle: there, the
+    // nearest of its plane faces and of its curved surface, exactly.
+    pointAt(u: Vec3): Vec3 | null {
+        const ray = vNormalize(u);
+        if (!ray) return null;
+        const { middle, normals } = this;
+        const exits = this.faces.flatMap((face, k) => {
+            const slope = vDot(normals[k], ray);
+            return this.smooth[k] || slope <= 0
+                ? []
+                : [
+                      vDot(normals[k], vSub(this.points[face[0]], middle)) /
+                          slope,
+                  ];
+        });
+        if (this.surface) {
+            const [a, b, c] = this.surface.quadratic(middle, ray);
+            const root = Math.sqrt(b * b - 4 * a * c);
+            exits.push(
+                ...[-1, 1]
+                    .map((sign) => (-b + sign * root) / (2 * a))
+                    .filter((t) => t > 0),
+            );
+        }
+        const t = Math.min(...exits);
+        return Number.isFinite(t) ? vAdd(middle, vScale(ray, t)) : null;
+    }
+
+    alphaOf(target: Vec3): Vec3 {
+        return vNormalize(vSub(target, this.middle)) ?? [0, 0, 1];
     }
 }
 

@@ -2946,7 +2946,7 @@ export function addPointOn(
     support: construction_object,
     at: Vec3,
 ): point_on_object {
-    const values = accepts(support, "surface")
+    const values = accepts(support, "shell")
         ? [1, 0, 0]
         : accepts(support, "outline")
           ? [0, 0]

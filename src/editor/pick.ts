@@ -35,7 +35,6 @@ import {
     projectPointOnLine,
     projectPointOnPlane,
     viewDirection,
-    viewRay,
 } from "../projection";
 import { accepts, crossable, meet } from "./catalog";
 import {
@@ -78,16 +77,7 @@ export function seenPoint(
         return object.projectionDefined && inside(object.contour, screen)
             ? surfacePoint(object, screen, false)
             : null;
-    const frame = object.C.projectionFrame;
-    const depth = object.projectionDefined ? object.entryDepth(screen) : null;
-    const view = depth !== null && viewRay(screen, [0, 0, 0], frame);
-    if (!view) return null;
-    const dir = vNormalize(viewDirection(frame))!;
-    const [origin, ray] = view;
-    return vAdd(
-        origin,
-        vScale(ray, (depth! - vDot(origin, dir)) / vDot(ray, dir)),
-    );
+    return object.entryPoint(screen);
 }
 
 // The point of the object nearest to `screen`, on the screen.

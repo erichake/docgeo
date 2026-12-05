@@ -104,6 +104,9 @@ export type Param =
     | "outline"
     // A sphere, a cylinder or a cone.
     | "surface"
+    // One of those, or a part of a solid: what a point takes three numbers
+    // on.
+    | "shell"
     // One of those, or a surface z = f(x, y): what a line meets.
     | "meetable"
     | "cylinder"
@@ -310,7 +313,7 @@ export function accepts(arg: Arg, param: Param): boolean {
                 kind === "polygon" ||
                 kind === "plane" ||
                 kind === "curve" ||
-                accepts(arg, "surface")
+                accepts(arg, "shell")
             );
         case "path":
             return kind === "line" || kind === "circle" || kind === "curve";
@@ -321,6 +324,8 @@ export function accepts(arg: Arg, param: Param): boolean {
             );
         case "surface":
             return kind === "sphere" || arg instanceof revolution_object;
+        case "shell":
+            return accepts(arg, "surface") || arg instanceof solid_part_object;
         case "cylinder":
             return arg instanceof revolution_object && !arg.cone;
         case "meetable":
@@ -860,7 +865,7 @@ export const COMMANDS: Command[] = [
                 },
             },
             {
-                params: ["surface", "number", "number", "number"],
+                params: ["shell", "number", "number", "number"],
                 tag: "On",
                 encode: ([support, x, y, z], index) => [
                     index(support as construction_object),

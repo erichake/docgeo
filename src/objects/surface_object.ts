@@ -235,7 +235,10 @@ export class surface_object extends solid_object {
                     // Only the window's cells: near the camera, in
                     // perspective, a triangle may cover far more.
                     for (
-                        let u = Math.max(-1, Math.floor(Math.min(...xs) / CELL));
+                        let u = Math.max(
+                            -1,
+                            Math.floor(Math.min(...xs) / CELL),
+                        );
                         u <=
                         Math.min(
                             Math.floor(C.width / CELL) + 1,

@@ -33,6 +33,7 @@ import { primitive_quadric_object } from "./primitive_quadric_object";
 import { ray_line_object } from "./ray_line_object";
 import { revolution_object } from "./revolution_object";
 import { segment_object } from "./segment_object";
+import { solid_part_object } from "./solid_part_object";
 import { sphere_object } from "./sphere_object";
 import { two_points_line_object } from "./two_points_line_object";
 
@@ -44,7 +45,8 @@ export type point_support_object =
     | locus_object
     | list_object
     | plotted_object
-    | surface_object;
+    | surface_object
+    | solid_part_object;
 
 // A sphere, or the side of a cylinder or of a cone.
 export type surface_object = sphere_object | revolution_object;
@@ -169,7 +171,10 @@ export class point_on_object extends point_object {
             this.coords = this.support.pointAt(
                 this.alpha as readonly [number, number],
             );
-        } else if (isSurface(this.support)) {
+        } else if (
+            isSurface(this.support) ||
+            this.support instanceof solid_part_object
+        ) {
             const coords = this.support.pointAt(this.alpha as Vec3);
             if (!coords) {
                 this.defined = false;
@@ -546,6 +551,17 @@ export class point_on_object extends point_object {
     private dragTarget(screen: Vec2): Vec3 | null {
         if (isSurface(this.support))
             return this.surfaceTarget(this.support, screen);
+        // Off its outline, towards the pointer from its middle.
+        if (this.support instanceof solid_part_object)
+            return (
+                this.support.entryPoint(screen) ??
+                viewRay(
+                    screen,
+                    this.support.middle,
+                    this.C.projectionFrame,
+                )?.[0] ??
+                null
+            );
         if (
             this.support instanceof polygon_object &&
             this.support.points.length >= 3
@@ -636,6 +652,7 @@ export class point_on_object extends point_object {
         }
         if (
             this.support instanceof primitive_quadric_object ||
+            this.support instanceof solid_part_object ||
             isSurface(this.support)
         ) {
             return this.support.alphaOf(target);

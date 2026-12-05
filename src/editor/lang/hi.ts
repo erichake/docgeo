@@ -475,6 +475,7 @@ const hi: Texts = {
         designate_polyhedron: "एक बहुफलक चुनें",
         designate_revolution: "एक बेलन या शंकु चुनें",
         designate_surface: "एक गोला, बेलन या शंकु चुनें",
+        designate_shell: "एक गोला, बेलन, शंकु या किसी ठोस का भाग चुनें",
         designate_meetable: "एक गोला, बेलन, शंकु या पृष्ठ चुनें",
         designate_slider: "एक स्लाइडर चुनें",
         designate_cylinder: "एक बेलन चुनें",
