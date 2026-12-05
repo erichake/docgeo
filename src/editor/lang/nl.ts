@@ -486,6 +486,9 @@ const nl: Texts = {
         designate_slider: "Selecteer een schuifknop",
         designate_cylinder: "Selecteer een cilinder",
         designate_solid: "Selecteer een ruimtefiguur",
+        designate_cuttable: "Selecteer een ruimtefiguur",
+        designate_side:
+            "Selecteer de kant die blijft, op de ruimtefiguur, of een punt",
         designate_readable: "Selecteer een object",
         designate_points: "Selecteer een lijst van punten",
         designate_lists: "Selecteer een lijst van lijsten",
@@ -646,6 +649,7 @@ const nl: Texts = {
         OrthogonalPlane: "LoodrechtVlak",
         Section: "Doorsnede",
         Net: "Uitslag",
+        Part: "Deel",
         NetVertex: "HoekpuntUitslag",
         Curve: "Kromme",
         Locus: "MeetkundigePlaats",

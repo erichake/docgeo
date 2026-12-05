@@ -178,6 +178,15 @@
                             </td>
                         </tr>
                         <tr>
+                            <td>Partie</td>
+                            <td>
+                                <code>Partie(s, p, P)</code> : partie du solide
+                                s du côté du plan p où est P ;
+                                <code>Partie(s, p, 1)</code> du côté de sa
+                                normale, 2 de l’autre
+                            </td>
+                        </tr>
+                        <tr>
                             <td>Intersections</td>
                             <td>
                                 <code>Intersection(d, p)</code> point,
@@ -240,6 +249,13 @@
                     une sphère, un cylindre ou un cône, dans n’importe quel
                     ordre : il crée les deux points où la droite perce la
                     surface. Un clic près de l’un d’eux ne crée que celui-là.
+                </li>
+                <li>
+                    L’outil <strong>Partie</strong> coupe un solide par un plan
+                    et en garde un morceau : désigner le solide et le plan, puis
+                    cliquer sur le solide du côté à garder (ou désigner un
+                    point). Le résultat est un solide, que l’on peut couper à
+                    nouveau : demi-boule, tronc de cône, cube tronqué…
                 </li>
                 <li>
                     Un curseur en second argument de <code>Patron</code> anime

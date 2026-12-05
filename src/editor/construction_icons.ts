@@ -471,6 +471,13 @@ export const CONSTRUCTION_ICONS = {
             dash("M4 24 16 18 28 24M16 18V3") +
             dot(16, 3),
     ),
+    // A knife through a ball, its upper half kept.
+    Part: icon(
+        fill("M1.5 17a11.5 11.5 0 0 1 23 0a11.5 4 0 0 1-23 0Z", blue, 0.2) +
+            dash("M1.5 17a11.5 11.5 0 0 0 23 0") +
+            fill("M6 15.2h18.5v5H14Q9 20.2 6 15.2Z", "#8d96a2", 0.55, 1.1) +
+            fill("M24.5 14.6h6.5v6.2h-6.5Z", ink, 1, 1.1),
+    ),
     Net: icon(
         fill("M12 2h7v28h-7ZM5 9h21v7H5Z", blue, 0.18, 1.2) +
             p(

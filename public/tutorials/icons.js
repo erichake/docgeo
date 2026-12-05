@@ -356,6 +356,11 @@ window.DG_ICONS = {
             1,
             '<g class="dge-construction-icon" transform="scale(.75)"><circle cx="16" cy="14.3" r="10" stroke="none" stroke-width="0" fill="var(--dge-icon-blue, #3574e8)" fill-opacity=".12"/><ellipse cx="9" cy="9.6" rx="2" ry="1.3" transform="rotate(-40 9 9.6)" fill="#fff" fill-opacity=".9"/><path d="M11.9 4.3v23.4a4.95 1.7 0 0 0 9.9 0V4.3" stroke="var(--dge-icon-blue, #3574e8)" stroke-width="1.25" fill="var(--dge-icon-blue, #3574e8)" fill-opacity="0.2"/><path d="M11.9 27.7a4.95 1.7 0 0 1 9.9 0" stroke="var(--dge-icon-guide, #7d8795)" stroke-width="0.85" stroke-dasharray="1.5 2"/><path d="M11.9 5.2A10 10 0 0 0 11.9 23.4M21.8 6.3A10 10 0 0 1 21.8 22.4" stroke="var(--dge-icon-ink, #202d40)" stroke-width="1.25" /><ellipse cx="16.85" cy="4.3" rx="4.95" ry="1.7" stroke="var(--dge-icon-ink, #202d40)" stroke-width="1.25" fill="var(--dge-icon-blue, #3574e8)" fill-opacity=".28"/><path d="M11.9 8.8C11.9 3.6 21.8 3.6 21.8 10M11.9 23.2C12.5 24 20.5 23.6 21.8 22" stroke="var(--dge-icon-red, #e3473c)" stroke-width="1" stroke-opacity=".6" stroke-dasharray="1.3 1.6"/><path d="M11.9 8.8Q13.25 14.6 17.65 17.65L11.9 23.2M21.8 10Q21.05 14.95 17.65 17.65Q20.05 19.35 21.8 22" stroke="var(--dge-icon-red, #e3473c)" stroke-width="1.7" /></g>',
         ],
+        Part: [
+            265,
+            1,
+            '<g class="dge-construction-icon" transform="scale(.75)"><path d="M1.5 17a11.5 11.5 0 0 1 23 0a11.5 4 0 0 1-23 0Z" stroke="var(--dge-icon-blue, #3574e8)" stroke-width="1.25" fill="var(--dge-icon-blue, #3574e8)" fill-opacity="0.2"/><path d="M1.5 17a11.5 11.5 0 0 0 23 0" stroke="var(--dge-icon-guide, #7d8795)" stroke-width="0.9" stroke-dasharray="1.7 2.1"/><path d="M6 15.2h18.5v5H14Q9 20.2 6 15.2Z" stroke="#8d96a2" stroke-width="1.1" fill="#8d96a2" fill-opacity="0.55"/><path d="M24.5 14.6h6.5v6.2h-6.5Z" stroke="var(--dge-icon-ink, #202d40)" stroke-width="1.1" fill="var(--dge-icon-ink, #202d40)" fill-opacity="1"/></g>',
+        ],
         Net: [
             265,
             1,

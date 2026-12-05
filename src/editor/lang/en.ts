@@ -471,6 +471,8 @@ export default {
     designate_slider: "Designate a slider",
     designate_cylinder: "Designate a cylinder",
     designate_solid: "Designate a solid",
+    designate_cuttable: "Designate a solid",
+    designate_side: "Designate the side to keep, on the solid, or a point",
     designate_readable: "Designate an object",
     designate_points: "Designate a list of points",
     designate_lists: "Designate a list of lists",

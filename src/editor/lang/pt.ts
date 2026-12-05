@@ -484,6 +484,9 @@ const pt: Texts = {
         designate_slider: "Selecione um controle deslizante",
         designate_cylinder: "Selecione um cilindro",
         designate_solid: "Selecione um sólido",
+        designate_cuttable: "Selecione um sólido",
+        designate_side:
+            "Selecione o lado a manter, sobre o sólido, ou um ponto",
         designate_readable: "Selecione um objeto",
         designate_points: "Selecione uma lista de pontos",
         designate_lists: "Selecione uma lista de listas",
@@ -639,6 +642,7 @@ const pt: Texts = {
         OrthogonalPlane: "PlanoOrtogonal",
         Section: "Seção",
         Net: "Planificação",
+        Part: "Parte",
         NetVertex: "VérticePlanificação",
         Curve: "Curva",
         Locus: "LugarGeométrico",

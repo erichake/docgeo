@@ -26,6 +26,7 @@ import { polyhedron_object } from "../objects/polyhedron_object";
 import { plane_object } from "../objects/plane_object";
 import { cylinder_section_object } from "../objects/cylinder_section_object";
 import { revolution_object } from "../objects/revolution_object";
+import { solid_part_object } from "../objects/solid_part_object";
 import { straightImage } from "../objects/transformed_object";
 import { STYLE_NUMBER } from "../import/dgp_expression";
 import { formulaSource } from "../import/dgp_formula";
@@ -86,6 +87,8 @@ export type Param =
     | "revolution"
     // A sphere, a cylinder, a cone or a polyhedron.
     | "solid"
+    // One of those, or a part of one.
+    | "cuttable"
     // A circle or a conic, a function's curve, and that or a parametric one.
     | "tangible"
     | "graph"
@@ -287,6 +290,8 @@ export function accepts(arg: Arg, param: Param): boolean {
                 arg instanceof polyhedron_object ||
                 arg instanceof revolution_object
             );
+        case "cuttable":
+            return accepts(arg, "solid") || arg instanceof solid_part_object;
         case "intersectable":
             return (
                 kind === "line" ||
@@ -1454,6 +1459,15 @@ export const COMMANDS: Command[] = [
                         ? (parameters as DgoRef[]).map(at)
                         : null,
             },
+        ],
+    },
+    // On the side of a point, or on that of the plane's normal (1) or the
+    // other (2).
+    {
+        name: "Part",
+        overloads: [
+            objects("Part", ["cuttable", "plane", "point"]),
+            sided("Part1", ["cuttable", "plane"]),
         ],
     },
     // Unfolded by f, from 0 (folded) to 1 (flat).

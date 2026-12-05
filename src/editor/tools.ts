@@ -340,6 +340,9 @@ const FAMILIES: [
                     "intersection",
                 ),
             ),
+            // The solid and the plane, then a click on the side kept, or a
+            // point there.
+            tool("Part", 0, CONSTRUCTION_ICONS.Part),
             // Flat, the number then unfolding it.
             tool("Net", 0, CONSTRUCTION_ICONS.Net),
         ],

@@ -493,6 +493,9 @@ const de: Texts = {
         designate_slider: "Wählen Sie einen Schieberegler",
         designate_cylinder: "Wählen Sie einen Zylinder",
         designate_solid: "Wählen Sie einen Körper",
+        designate_cuttable: "Wählen Sie einen Körper",
+        designate_side:
+            "Wählen Sie die zu behaltende Seite auf dem Körper oder einen Punkt",
         designate_readable: "Wählen Sie ein Objekt",
         designate_points: "Wählen Sie eine Liste von Punkten",
         designate_lists: "Wählen Sie eine Liste von Listen",
@@ -657,6 +660,7 @@ const de: Texts = {
         OrthogonalPlane: "OrthogonalEbene",
         Section: "Schnitt",
         Net: "Netz",
+        Part: "Teil",
         NetVertex: "Netzecke",
         Curve: "Kurve",
         Locus: "Ortslinie",

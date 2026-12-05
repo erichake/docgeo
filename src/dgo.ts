@@ -199,6 +199,10 @@ import {
 } from "./objects/polyhedron_object";
 import { createNetVertex, type net_turn } from "./objects/net_vertex_object";
 import { createNet } from "./objects/net_object";
+import {
+    createSolidPart,
+    solid_part_object,
+} from "./objects/solid_part_object";
 import { symmetry_object } from "./objects/symmetry_object";
 import { createText, text_object } from "./objects/text_object";
 import {
@@ -365,6 +369,8 @@ export const LOOKS: Record<string, Look> = {
     PrsH: SOLID,
     PyrH: SOLID,
     Net: SOLID,
+    Part: SOLID,
+    Part1: SOLID,
     Poly: POLYGON,
     PolyL: POLYGON,
     RegP: POLYGON,
@@ -1949,6 +1955,28 @@ function radius(value: Json, { formula }: Reader): circle1_radius {
     return { formula: node, refs };
 }
 
+// A solid's part on the side of a point, or on that of the plane's normal
+// (1) or the other (2).
+const solidPart =
+    (numbered: boolean): Builder =>
+    (parameters, { c, name, at }) => {
+        const [solid, plane, side] = list(parameters, 3);
+        check(!numbered || side === 1 || side === 2);
+        return createSolidPart(
+            c,
+            name,
+            at(
+                solid,
+                polyhedron_object,
+                sphere_object,
+                revolution_object,
+                solid_part_object,
+            ),
+            at(plane, polygon_object),
+            numbered ? (side as number) : at(side, point_object),
+        );
+    };
+
 // A prism or a pyramid on a polygon, by a point or of a height.
 const onPolygon =
     (tag: "Prsm" | "Pyr" | "PrsH" | "PyrH"): Builder =>
@@ -2808,6 +2836,8 @@ const BUILDERS: Record<string, Builder> = {
             radius(value, reader),
         );
     },
+    Part: solidPart(false),
+    Part1: solidPart(true),
     Cyl: revolution(false),
     Cone: revolution(true),
     Disk: (parameters, { c, name, at }) => {

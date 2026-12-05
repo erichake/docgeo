@@ -492,6 +492,9 @@ const el: Texts = {
         designate_slider: "Επιλέξτε έναν δρομέα",
         designate_cylinder: "Επιλέξτε έναν κύλινδρο",
         designate_solid: "Επιλέξτε ένα στερεό",
+        designate_cuttable: "Επιλέξτε ένα στερεό",
+        designate_side:
+            "Επιλέξτε την πλευρά που κρατάτε, πάνω στο στερεό, ή ένα σημείο",
         designate_readable: "Επιλέξτε ένα αντικείμενο",
         designate_points: "Επιλέξτε μια λίστα σημείων",
         designate_lists: "Επιλέξτε μια λίστα λιστών",
@@ -653,6 +656,7 @@ const el: Texts = {
         OrthogonalPlane: "ΚάθετοΕπίπεδο",
         Section: "Διατομή",
         Net: "Ανάπτυγμα",
+        Part: "Μέρος",
         NetVertex: "ΚορυφήΑναπτύγματος",
         Curve: "Καμπύλη",
         Locus: "ΓεωμετρικόςΤόπος",

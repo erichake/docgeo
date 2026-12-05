@@ -482,6 +482,9 @@ const es: Texts = {
         designate_slider: "Selecciona un deslizador",
         designate_cylinder: "Selecciona un cilindro",
         designate_solid: "Selecciona un sólido",
+        designate_cuttable: "Selecciona un sólido",
+        designate_side:
+            "Selecciona el lado que se conserva, sobre el sólido, o un punto",
         designate_readable: "Selecciona un objeto",
         designate_points: "Selecciona una lista de puntos",
         designate_lists: "Selecciona una lista de listas",
@@ -641,6 +644,7 @@ const es: Texts = {
         OrthogonalPlane: "PlanoOrtogonal",
         Section: "Sección",
         Net: "Desarrollo",
+        Part: "Parte",
         NetVertex: "VérticeDesarrollo",
         Curve: "Curva",
         Locus: "LugarGeométrico",

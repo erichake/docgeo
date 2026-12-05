@@ -172,23 +172,171 @@ export function regularVertices(
     );
 }
 
-// A polyhedron drawn whole: its faces, the far ones first, lit like
-// polygons, and its edges, dashed when only far faces meet there; its
-// vertices are those it is built from and its own.
-export class polyhedron_object extends solid_object {
-    definition: polyhedron_definition;
-    vertices: point_object[];
-    faces: number[][];
-    // Those it computes, outside the figure.
-    private own: point_object[] = [];
-    // Its vertex at height h.
-    private above: above_object | null = null;
+// A convex solid of plane faces, by its points' indices, those of a
+// curved surface smooth, drawn whole: its faces, the far ones first, lit
+// like polygons, and its edges, dashed when only far faces meet there,
+// those between smooth faces never drawn but on its outline.
+export abstract class faceted_object extends solid_object {
+    points: Vec3[] = [];
+    faces: number[][] = [];
+    smooth: boolean[] = [];
+    private screens: Vec2[] = [];
     // Their outward unit normals, and whether they face the camera.
     private normals: Vec3[] = [];
     private facing: boolean[] = [];
     private facePaths: DOMElement[] = [];
+    private faceGroup!: DOMElement;
     private edges!: DOMElement;
     private hiddenEdges!: DOMElement;
+
+    protected orient(): void {
+        const { points } = this;
+        const center = vScale(points.reduce(vAdd), 1 / points.length);
+        this.normals = this.faces.map((face) => {
+            const [p, q, r] = face.map((i) => points[i]);
+            const normal = vNormalize(vCross(vSub(q, p), vSub(r, p))) ?? [
+                0, 0, 1,
+            ];
+            return vDot(normal, vSub(p, center)) < 0
+                ? vScale(normal, -1)
+                : normal;
+        });
+    }
+
+    project(): void {
+        this.projectionDefined = false;
+        if (!this.defined) return;
+        this.screens = this.points.map((p) => this.C.pt3D(p));
+        if (!this.screens.every(vIsFinite)) return;
+        this.outline = convexHull(this.screens);
+        const frame = this.C.projectionFrame;
+        const dir = vNormalize(viewDirection(frame))!;
+        this.facing = this.faces.map((face, k) => {
+            const p = this.points[face[0]];
+            const toward =
+                frame.focal === undefined
+                    ? dir
+                    : vSub(p, vScale(dir, -frame.focal));
+            return vDot(this.normals[k], toward) < 0;
+        });
+        this.projectionDefined = true;
+    }
+
+    entryDepth(screen: Vec2): number | null {
+        if (!pointInPolygon(screen, this.outline)) return null;
+        const frame = this.C.projectionFrame;
+        const dir = vNormalize(viewDirection(frame))!;
+        const depths = this.faces.flatMap((face) => {
+            if (
+                !pointInPolygon(
+                    screen,
+                    face.map((i) => this.screens[i]),
+                )
+            )
+                return [];
+            const [p, q, r] = face.map((i) => this.points[i]);
+            const point = projectPointOnPlane(
+                screen,
+                p,
+                [vSub(q, p), vSub(r, p)],
+                frame,
+            );
+            return point ? [vDot(point, dir)] : [];
+        });
+        return depths.length ? Math.min(...depths) : null;
+    }
+
+    render(): void {
+        this.dom.stl(
+            "display",
+            this.isVisible && this.projectionDefined ? "block" : "none",
+        );
+        if (!this.defined || !this.projectionDefined) return;
+        const screen = (i: number) => this.screens[i];
+        // A part of a solid has more or fewer faces as its plane moves.
+        while (this.facePaths.length < this.faces.length) {
+            const path = this.svg
+                .shape("path")
+                .stl("fill-opacity", this.opacity ?? 0)
+                .stl("stroke", "none")
+                .stl("pointer-events", "none");
+            this.faceGroup.add(path);
+            this.facePaths.push(path);
+        }
+        // The far faces first; smooth ones without antialiasing, which
+        // would show their seams.
+        const order = this.faces
+            .map((_, k) => k)
+            .sort((k, l) => +this.facing[k] - +this.facing[l]);
+        this.facePaths.forEach((path, position) => {
+            const k = order[position];
+            if (k === undefined) path.att("d", "");
+            else
+                path.att("d", pathData(this.faces[k].map(screen)))
+                    .stl(
+                        "fill",
+                        shade(
+                            this.fill_color,
+                            lighting(this.C, this.normals[k]),
+                        ),
+                    )
+                    .stl(
+                        "shape-rendering",
+                        this.smooth[k] ? "crispEdges" : "auto",
+                    );
+        });
+        // Each edge once, dashed when no near face meets there.
+        const edges = new Map<string, [boolean, boolean]>();
+        this.faces.forEach((face, k) =>
+            face.forEach((i, position) => {
+                const j = face[(position + 1) % face.length];
+                const key = i < j ? `${i},${j}` : `${j},${i}`;
+                const [near, smooth] = edges.get(key) ?? [false, true];
+                edges.set(key, [
+                    near || this.facing[k],
+                    smooth && this.smooth[k],
+                ]);
+            }),
+        );
+        const paths = [
+            this.smooth.some(Boolean) ? pathData(this.outline) : "",
+            "",
+        ];
+        edges.forEach(([near, smooth], key) => {
+            if (smooth) return;
+            const [i, j] = key.split(",").map(Number);
+            paths[+!near] += ` M${screen(i).join(" ")} L${screen(j).join(" ")}`;
+        });
+        this.edges.att("d", paths[0]);
+        this.hiddenEdges.att("d", paths[1]);
+    }
+
+    static createSVG(_this: construction_object): DOMElement {
+        const t = _this as faceted_object;
+        t.facePaths = [];
+        t.faceGroup = t.svg.shape("g");
+        const stroke = (dash: string) =>
+            t.svg
+                .shape("path")
+                .stl("fill", "none")
+                .stl("stroke", t.stroke_color)
+                .stl("stroke-width", t.size)
+                .stl("stroke-dasharray", dash)
+                .stl("pointer-events", "none");
+        t.edges = stroke(t.strokeDashArray);
+        t.hiddenEdges = stroke(`${t.size * 3} ${t.size * 2}`);
+        return t.svg.shape("g").add(t.faceGroup, t.edges, t.hiddenEdges);
+    }
+}
+
+// A polyhedron: its vertices are those it is built from and its own.
+export class polyhedron_object extends faceted_object {
+    definition: polyhedron_definition;
+    vertices: point_object[];
+    // Those it computes, outside the figure.
+    private own: point_object[] = [];
+    // Its vertex at height h.
+    private above: above_object | null = null;
 
     constructor(
         c: construction,
@@ -249,6 +397,7 @@ export class polyhedron_object extends solid_object {
                       : definition.height.refs.values()),
             );
         }
+        this.smooth = this.faces.map(() => false);
     }
 
     dgo(context: DgoContext): [string, unknown] {
@@ -310,118 +459,13 @@ export class polyhedron_object extends solid_object {
             vertex.coords = coords[i];
             vertex.computeGeometry();
         });
-        const center = vScale(coords.reduce(vAdd), 1 / coords.length);
-        this.normals = this.faces.map((face) => {
-            const [p, q, r] = face.map((i) => coords[i]);
-            const normal = vNormalize(vCross(vSub(q, p), vSub(r, p))) ?? [
-                0, 0, 1,
-            ];
-            return vDot(normal, vSub(p, center)) < 0
-                ? vScale(normal, -1)
-                : normal;
-        });
+        this.points = coords;
+        this.orient();
     }
 
     project(): void {
-        this.projectionDefined = false;
-        if (!this.defined) return;
         this.vertices.forEach((vertex) => vertex.project());
-        const screens = this.vertices.map((vertex) => vertex.screen);
-        if (!screens.every(vIsFinite)) return;
-        this.outline = convexHull(screens);
-        const frame = this.C.projectionFrame;
-        const dir = vNormalize(viewDirection(frame))!;
-        this.facing = this.faces.map((face, k) => {
-            const p = this.vertices[face[0]].coords;
-            const toward =
-                frame.focal === undefined
-                    ? dir
-                    : vSub(p, vScale(dir, -frame.focal));
-            return vDot(this.normals[k], toward) < 0;
-        });
-        this.projectionDefined = true;
-    }
-
-    entryDepth(screen: Vec2): number | null {
-        const frame = this.C.projectionFrame;
-        const dir = vNormalize(viewDirection(frame))!;
-        const depths = this.faces.flatMap((face) => {
-            const [p, q, r] = face.map((i) => this.vertices[i].coords);
-            if (
-                !pointInPolygon(
-                    screen,
-                    face.map((i) => this.vertices[i].screen),
-                )
-            )
-                return [];
-            const point = projectPointOnPlane(
-                screen,
-                p,
-                [vSub(q, p), vSub(r, p)],
-                frame,
-            );
-            return point ? [vDot(point, dir)] : [];
-        });
-        return depths.length ? Math.min(...depths) : null;
-    }
-
-    render(): void {
-        this.dom.stl(
-            "display",
-            this.isVisible && this.projectionDefined ? "block" : "none",
-        );
-        if (!this.defined || !this.projectionDefined) return;
-        const screen = (i: number) => this.vertices[i].screen;
-        // The far faces first.
-        const order = this.faces
-            .map((_, k) => k)
-            .sort((k, l) => +this.facing[k] - +this.facing[l]);
-        order.forEach((k, position) =>
-            this.facePaths[position]
-                .att("d", pathData(this.faces[k].map(screen)))
-                .stl(
-                    "fill",
-                    shade(this.fill_color, lighting(this.C, this.normals[k])),
-                ),
-        );
-        // Each edge once, dashed when no near face meets there.
-        const edges = new Map<string, boolean>();
-        this.faces.forEach((face, k) =>
-            face.forEach((i, position) => {
-                const j = face[(position + 1) % face.length];
-                const key = i < j ? `${i},${j}` : `${j},${i}`;
-                edges.set(key, (edges.get(key) ?? false) || this.facing[k]);
-            }),
-        );
-        const paths = ["", ""];
-        edges.forEach((near, key) => {
-            const [i, j] = key.split(",").map(Number);
-            paths[+!near] += ` M${screen(i).join(" ")} L${screen(j).join(" ")}`;
-        });
-        this.edges.att("d", paths[0]);
-        this.hiddenEdges.att("d", paths[1]);
-    }
-
-    static createSVG(_this: construction_object): DOMElement {
-        const t = _this as polyhedron_object;
-        t.facePaths = t.faces.map(() =>
-            t.svg
-                .shape("path")
-                .stl("fill-opacity", t.opacity ?? 0)
-                .stl("stroke", "none")
-                .stl("pointer-events", "none"),
-        );
-        const stroke = (dash: string) =>
-            t.svg
-                .shape("path")
-                .stl("fill", "none")
-                .stl("stroke", t.stroke_color)
-                .stl("stroke-width", t.size)
-                .stl("stroke-dasharray", dash)
-                .stl("pointer-events", "none");
-        t.edges = stroke(t.strokeDashArray);
-        t.hiddenEdges = stroke(`${t.size * 3} ${t.size * 2}`);
-        return t.svg.shape("g").add(...t.facePaths, t.edges, t.hiddenEdges);
+        super.project();
     }
 }
 

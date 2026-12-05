@@ -176,6 +176,15 @@
                             </td>
                         </tr>
                         <tr>
+                            <td>Part</td>
+                            <td>
+                                <code>Part(s, p, P)</code>: part of the solid s
+                                on the side of the plane p where P is;
+                                <code>Part(s, p, 1)</code> on the side of its
+                                normal, 2 the other
+                            </td>
+                        </tr>
+                        <tr>
                             <td>Intersections</td>
                             <td>
                                 <code>Intersection(d, p)</code> point,
@@ -236,6 +245,13 @@
                     sphere, a cylinder or a cone, in any order: it creates the
                     two points where the line pierces the surface. A click near
                     one of them creates only that one.
+                </li>
+                <li>
+                    The <strong>Part</strong> tool cuts a solid by a plane and
+                    keeps one piece: designate the solid and the plane, then
+                    click on the solid on the side to keep (or designate a
+                    point). The result is a solid, which can be cut again: half
+                    ball, frustum, truncated cube…
                 </li>
                 <li>
                     A slider as the second argument of <code>Net</code> animates

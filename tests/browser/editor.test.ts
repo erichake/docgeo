@@ -704,6 +704,57 @@ describe("Editor", () => {
         expect(cube.hides([1, 1, 1])).toBe(true);
     });
 
+    it("cuts a solid by a plane, keeping the part on one side", async () => {
+        const { scene: c } = studio(true);
+        const text = [
+            "A = (0, 0, 0)",
+            "B = (2, 0, 0)",
+            "C = (2, 2, 0)",
+            "D = (0, 0, 1)",
+            "E = (0, 0, 3)",
+            "F = (2, 0, 2)",
+            "G = (0, 2, 1)",
+            "a = Cube(A, B, C)",
+            "p = Plane(D, F, G)",
+            "b = Part(a, p, A)",
+            "d = Part(a, p, 1)",
+            "e = Sphere(A, 1)",
+            "f = Part(e, Plane(A, B, C), E)",
+            "g = Cylinder(A, E, 1)",
+            "h = Part(g, p, 1)",
+            "k = Part(f, Plane(A, D, B), C)",
+        ];
+        text.forEach((line) => type(c, line));
+        c.flush();
+        expect(lines(c)).toEqual(text);
+        const other = createConstruction([800, 600]);
+        readDgo(other, await describeDgo(c));
+        expect(lines(other)).toEqual(text);
+        const part = (name: string) =>
+            c.getObj(name) as unknown as {
+                defined: boolean;
+                points: number[][];
+                faces: number[][];
+            };
+        // The cube's bottom, under the plane z = 1 + x / 2: a prism of 6
+        // faces with the section; above it, on the side of its normal, its
+        // top part.
+        expect(part("b").faces.length).toBe(6);
+        expect(part("d").faces.length).toBe(5);
+        expect(
+            Math.max(...part("b").points.map((point) => point[2])),
+        ).toBeCloseTo(2);
+        // The upper half ball, then its quarter on the side of C.
+        expect(
+            Math.min(...part("f").points.map((point) => point[2])),
+        ).toBeCloseTo(0);
+        expect(part("k").points.every((point) => point[1] >= -1e-9)).toBe(true);
+        expect(part("h").defined).toBe(true);
+        expect((c.getObj("b") as polyhedron_object).hides([1, 1, -5])).toBe(
+            true,
+        );
+    });
+
     it.each([false, true])(
         "dashes only the far half of a cylinder's bottom rim (perspective=%s)",
         async (perspective) => {
@@ -3112,6 +3163,7 @@ STL(E4,"p:-1");`,
                 ["Prism", "Prsm"],
                 ["Pyramid", "Pyr"],
                 ["Intersection (3D)", "Int"],
+                ["Part", "Part"],
                 ["Net", "Net"],
             ],
             [

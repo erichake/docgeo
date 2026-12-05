@@ -1221,6 +1221,25 @@
                             </td>
                         </tr>
                         <tr>
+                            <td rowspan="2">
+                                <i data-t="Part"></i> <strong>Part</strong>
+                            </td>
+                            <td class="syntax"><code>Part(s, p, P)</code></td>
+                            <td>
+                                part of the solid s (sphere, cylinder, cone,
+                                polyhedron or part) on the side of the plane p
+                                where the point P is, the section as a new face;
+                                its curved surfaces are made of fine facets
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="syntax"><code>Part(s, p, n)</code></td>
+                            <td>
+                                the same, on the side of the normal of the plane
+                                p (n = 1) or the other (n = 2)
+                            </td>
+                        </tr>
+                        <tr>
                             <td rowspan="1"><strong>NetVertex</strong></td>
                             <td class="syntax">
                                 <code>NetVertex(A, f, O, E, C, Q, …)</code>

@@ -249,6 +249,91 @@ describe("The tool palette", () => {
         await expect.poll(types).toEqual(["On", "Pt", "Int"]);
     });
 
+    it("cuts a solid by a plane, keeping the side clicked on it", async () => {
+        const { page, request } = await editor();
+        // Seen from above: a ball of radius 2 and the plane z = x.
+        await request("load", {
+            data: new TextEncoder().encode(
+                JSON.stringify({
+                    dgo: 1,
+                    v: {
+                        o: [400, 300],
+                        u: 40,
+                        w: 800,
+                        h: 600,
+                        "3d": 1,
+                        th: Math.PI / 2,
+                        ph: Math.PI / 2,
+                    },
+                    o: [
+                        ["Pt", "O", [0, 0, 0]],
+                        ["Pt", "E", [1, 0, 1]],
+                        ["Pt", "F", [0, 1, 0]],
+                        ["Sph1", "s", [0, 2]],
+                        ["Pl", "p", [0, 1, 2]],
+                    ],
+                }),
+            ).buffer,
+            format: "dgo",
+        });
+        (
+            page.querySelector(
+                `.dge-bar [aria-controls="dge-palette"]`,
+            ) as HTMLElement
+        ).click();
+        const figure = page.querySelector("body > svg:has([data-layer])")!;
+        // By the ball's outline, the origin at its center.
+        const ball = figure
+            .querySelector('path[style*="sphere-gradient"]')!
+            .getBoundingClientRect();
+        const unit = ball.width / 4;
+        const Pointer = (page.defaultView as typeof window).PointerEvent;
+        const tap = ([x, y]: number[]) => {
+            const at = {
+                clientX: ball.left + ball.width / 2 + x * unit,
+                clientY: ball.top + ball.height / 2 - y * unit,
+                bubbles: true,
+                isPrimary: true,
+                pointerType: "mouse",
+            };
+            figure.dispatchEvent(new Pointer("pointerdown", at));
+            figure.dispatchEvent(new Pointer("pointerup", at));
+        };
+        const parts = async () =>
+            (await saved(request)).o
+                .slice(5)
+                .map(([type, , args]: unknown[]) => [type, args]);
+        const part = () =>
+            (
+                page.querySelector(
+                    `.dge-palette-grid button[aria-label="Part"]`,
+                ) as HTMLElement
+            ).click();
+        // The plane, outside the ball it covers, then the ball, chosen in
+        // the menu once a part covers it too.
+        const ballAndPlane = () => {
+            tap([4, 3]);
+            tap([1, -1]);
+            (
+                [...page.querySelectorAll('[role="menuitem"]')].find((item) =>
+                    item.textContent!.startsWith("s ="),
+                ) as HTMLElement | undefined
+            )?.click();
+        };
+        // On the ball's top, under the plane at x = 1.8, over it at x = -1.
+        part();
+        ballAndPlane();
+        tap([1.8, 0]);
+        await expect.poll(parts).toEqual([["Part1", [3, 4, 2]]]);
+        // The tool kept.
+        ballAndPlane();
+        tap([-1, 0.5]);
+        await expect.poll(parts).toEqual([
+            ["Part1", [3, 4, 2]],
+            ["Part1", [3, 4, 1]],
+        ]);
+    });
+
     // Without the ring, the palette closed too, a click chooses an object
     // and makes no point; with it, the void and crossings make points, the
     // palette open too.

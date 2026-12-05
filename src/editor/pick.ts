@@ -25,7 +25,10 @@ import { segment_object } from "../objects/segment_object";
 import { sphere_object } from "../objects/sphere_object";
 import { solid_object } from "../objects/solid_object";
 import { surface_object } from "../objects/surface_object";
-import { polyhedron_object } from "../objects/polyhedron_object";
+import {
+    faceted_object,
+    polyhedron_object,
+} from "../objects/polyhedron_object";
 import type { revolution_object } from "../objects/revolution_object";
 import { two_points_line_object } from "../objects/two_points_line_object";
 import {
@@ -65,6 +68,27 @@ export interface Hit {
 
 const screenDistance = ([x, y]: Vec2, [u, v]: Vec2): number =>
     Math.hypot(x - u, y - v);
+
+// The point of a solid seen at `screen`, where the view ray enters it.
+export function seenPoint(
+    object: sphere_object | solid_object,
+    screen: Vec2,
+): Vec3 | null {
+    if (object instanceof sphere_object)
+        return object.projectionDefined && inside(object.contour, screen)
+            ? surfacePoint(object, screen, false)
+            : null;
+    const frame = object.C.projectionFrame;
+    const depth = object.projectionDefined ? object.entryDepth(screen) : null;
+    const view = depth !== null && viewRay(screen, [0, 0, 0], frame);
+    if (!view) return null;
+    const dir = vNormalize(viewDirection(frame))!;
+    const [origin, ray] = view;
+    return vAdd(
+        origin,
+        vScale(ray, (depth! - vDot(origin, dir)) / vDot(ray, dir)),
+    );
+}
 
 // The point of the object nearest to `screen`, on the screen.
 export function nearest(
@@ -132,27 +156,18 @@ export function nearest(
             ? (surfacePoint(object, screen, false) ?? object.CENTER)
             : null;
     // The point of a surface seen there.
-    if (object instanceof surface_object) {
-        const depth = object.projectionDefined
-            ? object.entryDepth(screen)
-            : null;
-        const view = depth !== null && viewRay(screen, [0, 0, 0], frame);
-        if (!view) return null;
-        const dir = vNormalize(viewDirection(frame))!;
-        const [origin, ray] = view;
-        return vAdd(
-            origin,
-            vScale(ray, (depth! - vDot(origin, dir)) / vDot(ray, dir)),
-        );
-    }
+    if (object instanceof surface_object) return seenPoint(object, screen);
     // A polyhedron's first point: the ring opens at the middle of its
-    // outline. The point of a cylinder's or a cone's side seen there.
+    // outline. The point of a part of a solid, or of a cylinder's or a
+    // cone's side, seen there.
     if (object instanceof solid_object)
         return object.projectionDefined && inside(object.outline, screen)
             ? object instanceof polyhedron_object
                 ? object.vertices[0].coords
-                : (surfacePoint(object as revolution_object, screen, false) ??
-                  (object as revolution_object).A.coords)
+                : object instanceof faceted_object
+                  ? seenPoint(object, screen)
+                  : (surfacePoint(object as revolution_object, screen, false) ??
+                    (object as revolution_object).A.coords)
             : null;
     if (object instanceof polygon_object && object.points.length >= 3) {
         const [p, q, r] = object.points.map(({ coords }) => coords);

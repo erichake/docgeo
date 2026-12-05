@@ -63,6 +63,7 @@ import { finishSplash } from "../splash";
 import { cycles, restoreSheet, sheetArchive, type DocCells } from "../sheet";
 import {
     vAdd,
+    vDot,
     vIsFinite,
     vNorm,
     vScale,
@@ -208,6 +209,7 @@ import {
     onList,
     pick as pickObjects,
     PICK_RADIUS,
+    seenPoint,
     supportsOf,
     vertexOf,
     type Angle,
@@ -1819,13 +1821,16 @@ let keeping = false;
 // What the next argument would build, followed by the pointer.
 let preview: {
     // A tool hovered in the menu or the palette, built from the selection.
-    candidate: construction_object | "pointer" | "floor" | "tool";
+    candidate: construction_object | "pointer" | "floor" | "tool" | Side;
     objects: construction_object[];
     pointer?: point_object;
     standIns: point_object[];
     // The figure's, a library's macro hovered copied in meanwhile.
     macros?: Macro[];
 } | null = null;
+// The side of a plane where a part of a solid is: that of its normal, or the
+// other.
+type Side = 1 | 2;
 let hovered: construction_object[] = [];
 let refused: construction_object[] = [];
 // The definition the properties show as a line, after its head.
@@ -3656,7 +3661,9 @@ function describe(tool: Tool, args: (Arg | undefined)[]): string {
             ? tool.overload.tag === "Rot"
                 ? "designate_angle_first"
                 : "designate_ratio_first"
-            : `designate_${param}`,
+            : tool.overload.tag === "Part" && param === "point"
+              ? "designate_side"
+              : `designate_${param}`,
     )}`;
 }
 
@@ -6056,8 +6063,29 @@ function aimed(hits: Hit[]): Hit[] {
         : hits;
 }
 
+// With the part tool, after the solid and the plane, the side where the
+// solid is seen there, unless a point is.
+function partSide(screen: Vec2, hits: Hit[]): Side | null {
+    if (
+        pending?.tool.overload.tag !== "Part" ||
+        nextSlot() !== 2 ||
+        hits[0]?.object instanceof point_object
+    )
+        return null;
+    const [solid, plane] = pending.args as [solid_object, polygon_object];
+    const seen = seenPoint(solid, screen);
+    return seen && (vDot(plane.NORMAL, vSub(seen, plane.CENTER)) < 0 ? 2 : 1);
+}
+
+const partOn = (side: Side): Made => ({
+    overload: pending!.tool.command.overloads[1],
+    args: [...pending!.args.slice(0, 2), side] as Arg[],
+});
+
 function designate(screen: Vec2, hits: Hit[], client: Vec2): void {
     if (fresh()) return designateFirst(screen, hits, client);
+    const side = partSide(screen, hits);
+    if (side) return buildAll([partOn(side)]);
     const { tool, args } = pending!;
     if (tool.mode === "intersection") {
         const first = args[0] as construction_object;
@@ -6189,6 +6217,15 @@ function typedPending(
 // What the tool, or the line typed, would build, its next argument being
 // under the pointer.
 function updatePreview(screen: Vec2, hits: Hit[]): void {
+    const side = partSide(screen, hits);
+    if (side) {
+        if (preview?.candidate === side) return;
+        clearPreview();
+        const result = add(scene(), { name: "‧r", ...partOn(side) });
+        ghostResult(result);
+        preview = { candidate: side, objects: [result], standIns: [] };
+        return;
+    }
     const field = editing();
     const call = pending
         ? pending.tool.mode === "command" && {

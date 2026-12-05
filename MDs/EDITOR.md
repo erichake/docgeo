@@ -675,6 +675,12 @@ la GeoGebra, l'outil choisi avant les objets.
   plan (`Perp` ou `Nrm`, comme la commande de GeoGebra), l'objet construit
   étant celui de ses arguments (`formOf` dans `main.ts`), la forme à une
   droite seule restant celle du plan.
+  Depuis le 2026-12-05, la commande `Partie` (`Part`) donne la partie
+  d'un solide (ou d'une partie) du côté d'un plan où est un point, ou du
+  côté de sa normale (1) ou de l'autre (2). Son outil, avec les solides
+  (icône du couteau), prend le solide et le plan, puis un clic sur le
+  solide du côté à garder, qui écrit la forme à 1 ou 2 (`partSide` dans
+  `main.ts`, point vu par `seenPoint` de `pick.ts`), ou un point.
 - **Survol** : la ligne que l'outil écrira et ce qu'il faut désigner,
   comme sur l'anneau.
 - **Désignation** : celle de l'anneau, sans clavier virtuel ; la ligne en

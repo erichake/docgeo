@@ -685,6 +685,8 @@ pour une seule valeur (2026-11-17).
 | `Net`   | patron d'un polyèdre, déplié de f                                           | `[polyèdre, f]` (5, 21)                                  |
 | `CyS`   | section d'un cylindre ou d'un cône                                          | `[solide, plan]` (4)                                     |
 | `CyC`   | courbe où un cylindre, un cône ou un polyèdre rencontre un autre solide     | `[solide, autre]` (42)                                   |
+| `Part`  | partie d'un solide du côté d'un point P                                     | `[solide, plan, P]` (43)                                 |
+| `Part1` | partie d'un solide du côté de la normale du plan (1) ou de l'autre (2)      | `[solide, plan, 1 ou 2]` (43)                            |
 | `Poly`  | polygone                                                                    | `[A, B, C, …]`                                           |
 | `PolyL` | polygone sur les points d'une liste, autant qu'elle en a                    | `[liste]` (29)                                           |
 | `RegP`  | polygone régulier de n côtés sur [AB]                                       | `[A, B, n]`, `[A, B, n, plan]` (18)                      |
@@ -1214,6 +1216,13 @@ n)` et `UpperSum(f, a, b, n)` de GeoGebra : a, b et n sont des nombres
     dans les faces d'un polyèdre. Comme `CyS`, en pointillé là où un solide
     la cache. La courbe de Viviani est faite de deux boucles qui se touchent
     en son point double.
+43. Ajoutés le 2026-12-05. Partie d'une sphère, d'un cylindre, d'un cône,
+    d'un polyèdre ou d'une partie (`solide`, convexe) du côté d'un plan :
+    un polyèdre, ses surfaces courbes à facettes fines (48 méridiens, 24
+    parallèles pour la sphère, 48 génératrices pour le cylindre et le
+    cône), la section pour nouvelle face. Non définie si elle est vide, ou
+    si P est dans le plan. Dessinée comme un polyèdre, sans les arêtes entre
+    facettes d'une surface courbe, et son contour en trait plein.
 
 ### Macro-constructions
 
@@ -1621,6 +1630,7 @@ non définie).
 | `Tetr`, `TetP`, `TetZ`, `Octa`, `OctP`, `OctZ` (opacité 0,4)                              | `rgb(35,141,227)`, `rgb(80,80,80)`, 2     |
 | `Dode`, `DodP`, `DodZ`, `Icos`, `IcoP`, `IcoZ` (opacité 0,4)                              | `rgb(35,141,227)`, `rgb(80,80,80)`, 2     |
 | `Surf` (opacité 0,4)                                                                      | `rgb(35,141,227)`, `rgb(80,80,80)`, 2     |
+| `Part`, `Part1` (opacité 0,4)                                                             | `rgb(35,141,227)`, `rgb(80,80,80)`, 2     |
 | `Box`, `Itg`, `LSum`, `USum`                                                              | `rgb(35,141,227)`, `rgb(80,80,80)`, 2, 0  |
 | `Pl`, `PlP`, `PlL`, `PlO`, `PlE` (`pl` : 1)                                               | `rgb(35,141,227)`, `rgb(80,80,80)`, 2, 0  |
 | `Loc`, `LocE`, `Cur`, `PCur`                                                              | `#0b5b94`, `#0b5b94`, 2                   |
