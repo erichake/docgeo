@@ -149,13 +149,19 @@ l'**ouverture des `.dgo`, `.dgp` et `.ggb` par double-clic**.
   fichiers : tout build qui change un fichier change le worker. Enregistré
   par `src/editor/start.ts` (build seulement), de portée `editor` : le
   lecteur, intégré par d'autres pages, reste servi par le réseau.
-- Mises à jour, choix de l'auteur : le cycle par défaut, rien de plus. La
-  nouvelle version, téléchargée à l'ouverture qui suit sa publication, sert
-  au lancement suivant (toutes les fenêtres de l'éditeur fermées) ; hors
-  ligne, l'ancienne continue. Pas de bandeau « nouvelle version », pas de
-  vérification périodique, pas de rechargement forcé. Cela vaut aussi pour
-  l'éditeur ouvert dans un onglet ou intégré (`?embed`) : la portée couvre
-  la page, installée ou non.
+- Mises à jour : la page est demandée au réseau d'abord (10 s au plus,
+  le cache ensuite), si bien qu'en ligne, même lente, l'éditeur ouvre la
+  version publiée. La nouvelle version, téléchargée à l'ouverture qui suit
+  sa publication, prend la place de l'ancienne dès qu'elle est en cache
+  (`skipWaiting`), sans attendre la fermeture des fenêtres (2026-12-05 :
+  avec une mauvaise connexion, l'ancienne restait des dizaines de
+  rechargements). Le cache de la version précédente est gardé, pour qu'une
+  fenêtre encore ouverte dessus y trouve ses modules chargés à la demande ;
+  les plus anciens sont effacés. Hors ligne, la version en cache continue.
+  Pas de bandeau « nouvelle version », pas de vérification périodique, pas
+  de rechargement forcé. Cela vaut aussi pour l'éditeur ouvert dans un
+  onglet ou intégré (`?embed`) : la portée couvre la page, installée ou
+  non.
 
 ### Documents récents et récupération
 

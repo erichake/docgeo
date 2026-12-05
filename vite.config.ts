@@ -69,7 +69,7 @@ export default defineConfig({
 // it installs, are then served from the cache, offline too. Its version,
 // from their contents, changes with any of them, which the browser sees
 // when the editor opens: the new version, cached in its own cache, replaces
-// the old one once all of the editor's windows are closed.
+// the old one as soon as it is, without waiting for its windows to close.
 function editorServiceWorker(): Plugin {
     let outDir = "";
     return {
@@ -115,43 +115,51 @@ function editorServiceWorker(): Plugin {
 // cache of another application of the same site is left alone. The page
 // itself is asked to the network first, so that a launch online opens the
 // published version (with its own hashed files) and not the cached one,
-// which a new worker only replaces at the next launch.
+// even on a slow connection. The previous version's cache is kept: a window
+// still open on it loads its modules on demand from there, as they may no
+// longer be published.
 const serviceWorker = (cache: string, files: string[]): string => `
 const CACHE = ${JSON.stringify(cache)};
 const FILES = ${JSON.stringify(files)};
 const PATHS = new Set(FILES.map((file) => new URL(file, location).pathname));
+const ASSETS = new URL("assets/", location).pathname;
 
 self.addEventListener("install", (event) => {
     event.waitUntil(
         caches.open(CACHE).then((cache) =>
             cache.addAll(FILES.map((file) => new Request(file, { cache: "reload" }))),
-        ),
+        ).then(() => self.skipWaiting()),
     );
 });
 
 self.addEventListener("activate", (event) => {
     event.waitUntil(
-        caches.keys().then((keys) =>
-            Promise.all(
-                keys
-                    .filter((key) => key.startsWith("docgeo-editor-") && key !== CACHE)
-                    .map((key) => caches.delete(key)),
-            ),
-        ),
+        caches.keys().then((keys) => {
+            // In their order of creation: the last one before ours is the
+            // previous version's.
+            const old = keys.filter((key) => key.startsWith("docgeo-editor-") && key !== CACHE);
+            return Promise.all(old.slice(0, -1).map((key) => caches.delete(key)));
+        }),
     );
 });
 
 self.addEventListener("fetch", (event) => {
     const url = new URL(event.request.url);
-    if (event.request.method !== "GET" || url.origin !== location.origin || !PATHS.has(url.pathname))
+    if (event.request.method !== "GET" || url.origin !== location.origin) return;
+    if (!PATHS.has(url.pathname)) {
+        if (url.pathname.startsWith(ASSETS))
+            event.respondWith(
+                caches.match(event.request, { ignoreSearch: true }).then((hit) => hit ?? fetch(event.request)),
+            );
         return;
+    }
     const cached = () =>
         caches
             .match(event.request, { cacheName: CACHE, ignoreSearch: true })
             .then((hit) => hit ?? fetch(event.request));
     event.respondWith(
         event.request.mode === "navigate"
-            ? fetch(url, { cache: "no-cache", signal: AbortSignal.timeout(3000) })
+            ? fetch(url, { cache: "no-cache", signal: AbortSignal.timeout(10000) })
                   .then((response) => (response.ok ? response : cached()))
                   .catch(cached)
             : cached(),
