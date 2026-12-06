@@ -118,24 +118,22 @@ function group(
 }
 
 // Coordinates in a formula, `A + (0, 0, 4)`, as the formulas write them:
-// `A + [0, 0, 4]`. A call's brackets are kept.
+// `A + [0, 0, 4]`. A call's brackets are kept, and what is between them,
+// read again as its arguments: `SolveODE(y' = y, (0, 1))`.
 function tuples(source: string): string {
     const { tokens, starts } = lex(source);
     const text = source.split("");
-    tokens.forEach(({ type }, index) => {
-        const before = tokens[index - 1]?.type;
-        if (
-            type !== "(" ||
-            before === "identifier" ||
-            before === ")" ||
-            before === "]"
-        )
-            return;
+    for (let index = 0; index < tokens.length; index++) {
+        if (tokens[index].type !== "(") continue;
         const found = group(tokens, index);
-        if (!found?.commas.length || found.semicolons.length) return;
-        text[starts[index]] = "[";
-        text[starts[found.end]] = "]";
-    });
+        if (!found) break;
+        if (["identifier", ")", "]"].includes(tokens[index - 1]?.type))
+            index = found.end;
+        else if (found.commas.length && !found.semicolons.length) {
+            text[starts[index]] = "[";
+            text[starts[found.end]] = "]";
+        }
+    }
     return text.join("");
 }
 
@@ -428,7 +426,8 @@ export function parseLine(
             };
         const value = signed(arg);
         return value === null
-            ? { kind: "formula", source: tuples(between(start - 1, position)) }
+            ? // Read again as a line, which writes its coordinates.
+              { kind: "formula", source: between(start - 1, position) }
             : { kind: "number", value };
     }
 

@@ -117,6 +117,21 @@ describe("Editor text", () => {
             kind: "formula",
             source: "f(1, 2)*[3 + 1, b]",
         });
+        // A call's arguments are read again: their points stay points.
+        expect(read("f = SolveODE(y' = y, (0, 1))").definition).toEqual({
+            kind: "formula",
+            source: "SolveODE(y' = y, (0, 1))",
+        });
+        const arg = (text: string) =>
+            (read(text).definition as { args: unknown[] }).args[0];
+        expect(arg("c = Milieu(Cercle(A, (n, 4)), B)")).toEqual({
+            kind: "formula",
+            source: "Cercle(A, (n, 4))",
+        });
+        expect(arg("d = Milieu((a, 1), A)")).toEqual({
+            kind: "formula",
+            source: "(a, 1)",
+        });
         expect(() => read("M = (a, b, c, d)")).toThrow(TextError);
         expect(pointFormulaText("[x(B) + 1, y(A)]")).toBe("(x(B) + 1, y(A))");
         expect(pointFormulaText("2*B-A")).toBe("Point(2*B-A)");
