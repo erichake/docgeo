@@ -145,10 +145,11 @@ export type ExpressionContent =
 export function expressionContent(
     source: string,
     objects: { has(name: string): boolean },
+    variables?: string[],
 ): ExpressionContent {
     const value = parseExpressionValue(source);
     if (value !== null) return { kind: "v", value };
-    const program = parseProgram(source);
+    const program = parseProgram(source, variables);
     const fn = functionFormula(program, objects);
     return fn ? { kind: "f", program, ...fn } : { kind: "s", program };
 }

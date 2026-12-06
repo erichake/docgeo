@@ -2270,7 +2270,7 @@ function scriptProgram(
     free?: string[],
 ): ExpressionProgram {
     const { source, refs } = reader.formula(value, construction_object);
-    const program = parseProgram(source);
+    const program = parseProgram(source, free);
     const references = programReferences(program);
     const targets = programTargets(program);
     checkNames(references, refs, free);

@@ -1529,7 +1529,7 @@ function expression(
     let content: ExpressionContent;
     try {
         content = withObjects(new Set(own.keys()), () =>
-            expressionContent(source, own),
+            expressionContent(source, own, free),
         );
     } catch {
         const method = unknownMethod(source);
@@ -1547,7 +1547,7 @@ function expression(
         source.replace(/\s/g, "") !==
             formatValue(content.value).replace(/\s/g, "")
     )
-        content = { kind: "s", program: parseProgram(source) };
+        content = { kind: "s", program: parseProgram(source, free) };
     const names =
         content.kind === "v"
             ? []
@@ -1610,7 +1610,9 @@ function programObjects(
     const own = readable(c);
     let program: Program;
     try {
-        program = withObjects(new Set(own.keys()), () => parseProgram(source));
+        program = withObjects(new Set(own.keys()), () =>
+            parseProgram(source, free),
+        );
     } catch {
         const method = unknownMethod(source);
         throw new TextError(

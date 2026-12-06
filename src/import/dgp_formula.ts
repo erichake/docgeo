@@ -1659,8 +1659,12 @@ export function parseCasLine(source: string): FormulaNode {
     return node;
 }
 
-export function parseProgram(source: string): Program {
-    const program = new FormulaParser(source).parseProgram();
+// `variables`: those of the Sequences it may read, as parseFormula's.
+export function parseProgram(
+    source: string,
+    variables?: Iterable<string>,
+): Program {
+    const program = new FormulaParser(source, variables).parseProgram();
     SOURCES.set(program, source);
     return program;
 }

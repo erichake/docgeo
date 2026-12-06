@@ -61,6 +61,25 @@ describe("DGP formula parser", () => {
         });
     });
 
+    it("reads i as a Sequence's variable in a program that may read it", () => {
+        const [statement] = parseProgram("C[i * 3 + j]", ["i", "j"]).body;
+        expect(statement.kind === "expression" && statement.node).toEqual({
+            kind: "index",
+            target: { kind: "identifier", name: "C" },
+            index: {
+                kind: "binary",
+                op: "+",
+                left: {
+                    kind: "binary",
+                    op: "*",
+                    left: { kind: "identifier", name: "i" },
+                    right: { kind: "number", value: 3 },
+                },
+                right: { kind: "identifier", name: "j" },
+            },
+        });
+    });
+
     it("folds a numeric coefficient into i", () => {
         expect(parseFormula("3i")).toEqual({
             kind: "binary",
