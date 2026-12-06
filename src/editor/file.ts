@@ -21,6 +21,9 @@ const DGO = "application/x-docgeo";
 let shown = "";
 let name = "figure";
 let handle: FileSystemFileHandle | null = null;
+// Settled once the file last saved is written: the figure's draft is kept
+// until then.
+let writing: Promise<unknown> = Promise.resolve();
 
 const fileName = $.create("span");
 export const fileLabel = $.create("div").cls("dge-file").add(fileName);
@@ -53,7 +56,8 @@ export function opened(source: string, from?: FileSystemHandle | null): void {
 export const figureName = (): string => name;
 
 export function showChanged(dirty: boolean): void {
-    keepDraft(dirty, shown, handle);
+    const [file, from] = [shown, handle];
+    void writing.then(() => keepDraft(dirty, file, from));
     if (!native) return;
     document.title = `${dirty ? "● " : ""}${shown} — ${message("title")}`;
     fileName.text(shown);
@@ -91,15 +95,16 @@ export function chooseFile(
     );
 }
 
-// Whether the figure `write` makes was saved, in its file or, if `as` or
-// there is none yet, in the one the user chooses.
+// The figure `write` makes saved in its file or, if `as` or there is none
+// yet, in the one the user chooses, `done` once it is written there; null if
+// the user gives up.
 export async function saveFile(
     write: () => Promise<Blob>,
     as: boolean,
-): Promise<boolean> {
+): Promise<{ done: Promise<void> } | null> {
     if (!native) {
         download(await write(), `${name}.dgo`);
-        return true;
+        return { done: Promise.resolve() };
     }
     // Before the figure is written: a browser asks for permission or shows
     // the picker only right after a user gesture.
@@ -114,15 +119,19 @@ export async function saveFile(
         suggestedName: `${name}.dgo`,
         types: [{ description: "DocGeo (.dgo)", accept: { [DGO]: [".dgo"] } }],
     }).catch(aborted);
-    if (!target) return false;
+    if (!target) return null;
     // Written before the file is opened, which would otherwise be left
     // empty if the figure can't be.
     const blob = await write();
     const writable = await target.createWritable();
     await writable.write(blob);
-    await writable.close();
+    // Before the file is replaced, Chrome checks it, over the network if it
+    // can: seconds on a slow connection, during which the figure already
+    // shows as saved.
+    const done = writable.close();
+    writing = done.catch(() => {});
     opened(target.name, target);
-    return true;
+    return { done };
 }
 
 function download(blob: Blob, file: string): void {

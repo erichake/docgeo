@@ -7948,6 +7948,11 @@ async function save(as = false): Promise<void> {
     saved = step;
     reshaped = false;
     away.forEach((page) => (page.saved = page.history[page.position].figure));
+    await written.done.catch((error: unknown) => {
+        reshaped = true;
+        showChanged(true);
+        failed(error);
+    });
 }
 
 // The page shown alone, in a file of its own.
