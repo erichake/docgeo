@@ -514,8 +514,8 @@ describe("cells picked while a line is typed", () => {
         );
         await cell(page, "Feuille1!A1", 3);
         // Not to cover the cells.
-        const palette = page.querySelector("#dge-palette")!;
-        if (palette.getClientRects().length)
+        // Hidden when closed, which its state remembers.
+        if (page.body.classList.contains("dge-palette-open"))
             page.querySelector<HTMLElement>(".dge-bar .dge-palette-button")!.click();
         const iframe = page.querySelector(".docgeo-sheet > iframe")!;
         const frame = (iframe as HTMLIFrameElement)
@@ -586,8 +586,8 @@ describe("objects picked while a cell's formula is typed", () => {
                 popup.document,
         );
         const docCells = await cell(page, "Feuille1!A1", 3);
-        const palette = page.querySelector("#dge-palette")!;
-        if (palette.getClientRects().length)
+        // Hidden when closed, which its state remembers.
+        if (page.body.classList.contains("dge-palette-open"))
             page.querySelector<HTMLElement>(
                 ".dge-bar .dge-palette-button",
             )!.click();
