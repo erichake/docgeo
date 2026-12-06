@@ -3028,6 +3028,8 @@ const COMMON_STYLE = [
     "lo",
     "sc",
     "rgb",
+    "vw",
+    "vws",
 ];
 
 // What a program styles, which comes before it in the figure though it is

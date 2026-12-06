@@ -3,7 +3,10 @@ import { describe, expect, it } from "vitest";
 import "../../src/construction";
 import type { construction } from "../../src/construction";
 import { describeDgo, readDgo } from "../../src/dgo";
+import { isCommand } from "../../src/editor/catalog";
+import { redefine, resolve, type Studio } from "../../src/editor/figure";
 import { pick } from "../../src/editor/pick";
+import { parseLine } from "../../src/editor/text";
 import { importGgbFromUrl } from "../../src/ggb_importer";
 import type { expression_object } from "../../src/objects/expression_object";
 import type { point_object } from "../../src/objects/point_object";
@@ -141,6 +144,36 @@ describe("An object drawn in several views", () => {
         expect(names(open(), 1, [120, 160])).toEqual(["s"]);
         expect(names(open(), 0, [240, 220])).toEqual(["A"]);
         expect(names(open(TWICE), 1, [120, 160])).toEqual(["A", "s"]);
+    });
+});
+
+describe("An object redefined by another command", () => {
+    it("stays in its views", async () => {
+        const c = open({
+            ...FIGURE,
+            st: [{ vw: 1 }, { vw: 1, vws: [0] }],
+            o: [
+                ["Pt", "A", [1, 2]],
+                ["Pt", "B", [3, -1], 0],
+                ["Pt", "C", [0, 0], 1],
+            ],
+        });
+        const studio = { prefs: c.prefs, scene: c } as Studio;
+        for (const [name, text] of [
+            ["B", "B = A"],
+            ["C", "C = Midpoint(A, B)"],
+        ]) {
+            const line = parseLine(text, isCommand);
+            await redefine(
+                studio,
+                studio.scene.getObj(name)!,
+                resolve(studio.scene, line, studio.scene.getObj(name)),
+            );
+        }
+        const B = studio.scene.getObj("B")!;
+        const C = studio.scene.getObj("C")!;
+        expect([B.view, B.alsoIn]).toEqual([1, []]);
+        expect([C.view, C.alsoIn]).toEqual([1, [0]]);
     });
 });
 
