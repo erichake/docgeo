@@ -169,10 +169,18 @@ export class objects_collector {
         // the grid. Expressions follow, since they may read where points
         // are drawn, and their scripts may set other objects' visibility
         // or opacity.
+        // Its nested objects and its parts but points, whose hidden parts
+        // read every solid, once all are projected.
+        const later = new Set<construction_object>();
+        const points = (parts: Iterable<construction_object> = []) => {
+            for (const part of parts)
+                if (part instanceof point_object) part.project();
+                else later.add(part);
+        };
         objects.forEach((object) => {
             c.view = object.view;
             if (!object.projectionDirty) return;
-            object.embeds?.forEach((point) => point.project());
+            points(object.embeds);
             if (
                 object instanceof point_object ||
                 object instanceof grid_object ||
@@ -185,12 +193,16 @@ export class objects_collector {
             } else if (object instanceof polygon_object)
                 object.ownVertices.forEach((vertex) => vertex.project());
             // A solid's too: Vertex(a, 8) on a cube.
-            object.virtualParts?.forEach((part) => part.project());
+            points(object.virtualParts?.values());
         });
+        const project = (parts: Iterable<construction_object> = []) => {
+            for (const part of parts) if (later.has(part)) part.project();
+        };
         let polygonsProjected = false;
         // A curve samples its function as it projects.
         objects.forEach((object) => {
             c.view = object.view;
+            project(object.embeds);
             if (object.projectionDirty) {
                 reading.object = object;
                 object.project();
@@ -202,6 +214,7 @@ export class objects_collector {
                 )
                     polygonsProjected = true;
             }
+            project(object.virtualParts?.values());
         });
         objects.forEach((object) => {
             c.view = object.view;

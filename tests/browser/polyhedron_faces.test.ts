@@ -269,6 +269,28 @@ describe("Faces of polyhedra", () => {
         expectClose(end.screen, solid.vertices[5].screen);
     });
 
+    it("hides a segment behind a part that gains vertices, nested or a cube's edge", () => {
+        const c = space(
+            "A = (-2, -2, 2)",
+            "B = (2, -2, 2)",
+            "a = Cube(B, A, -1)",
+            "C = Point(Segment(A, (A+B)/2), 0)",
+            "b = Segment(Vertex(a, 8), A)",
+            "c = OrthogonalPlane(C, b)",
+            "E = Midpoint(A, Vertex(a, 4))",
+            "f = Line(E, Midpoint(b))",
+            "h = Rotation(f, c, 90)",
+            "j = Part(Part(a, c, 2), h, 2)",
+        );
+        const C = point(c, "C") as point_on_object;
+        const solid = c.getObj("j") as polyhedron_object;
+        const before = solid.points.length;
+        C.alpha = 0.8;
+        c.invalidateGeometry(C);
+        c.flush();
+        expect(solid.points.length).toBeGreaterThan(before);
+    });
+
     it("repeats the vertex, edge or face of rank k, in a Sequence or of a number's rank", async () => {
         const text = [
             "s = Sequence(Vertex(k, i), i, 1, 6)",
