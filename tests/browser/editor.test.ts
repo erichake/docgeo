@@ -1339,6 +1339,19 @@ describe("Editor", () => {
         expect((type(c, "j = Net(a, 0)") as net_object).faces).toEqual(
             cube.faces.map((face) => face.map((i) => cube.vertices[i].coords)),
         );
+        // The menu's section takes the plane first, then any solid.
+        const [section] = TOOL_FAMILIES.flatMap(({ items }) => items).find(
+            (item) => itemLabel(item) === "Section",
+        )!.tools;
+        const args = assign(section, [c.getObj("p")!, c.getObj("a")!]);
+        expect(args).toEqual([c.getObj("a"), c.getObj("p")]);
+        expect(overloadFor(section.command, args as Arg[], true)!.tag).toBe(
+            "PlS",
+        );
+        expect([false, true].map((space) => usable(section, space))).toEqual([
+            false,
+            true,
+        ]);
         // The solids list the intersection tool, in space only: a section by
         // a plane, where two planes or two solids meet, in either order;
         // not two polyhedra, nor points where a line meets a sphere.
@@ -3202,6 +3215,7 @@ STL(E4,"p:-1");`,
                 ["Prism", "Prsm"],
                 ["Pyramid", "Pyr"],
                 ["Intersection (3D)", "Int"],
+                ["Section", ""],
                 ["Part", "Part"],
                 ["Net", "Net"],
             ],

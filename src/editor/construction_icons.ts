@@ -472,6 +472,10 @@ export const CONSTRUCTION_ICONS = {
             dot(16, 3),
     ),
     // A knife through a ball, its upper half kept.
+    Section: icon(
+        p("M5 9v14l11 6 11-6V9L16 3ZM5 9l11 6 11-6M16 15v14", guide, 1) +
+            fill("m5 16 11 6 11-6-11-6Z", red, 0.35, 1.3),
+    ),
     Part: icon(
         fill("M1.5 17a11.5 11.5 0 0 1 23 0a11.5 4 0 0 1-23 0Z", blue, 0.2) +
             dash("M1.5 17a11.5 11.5 0 0 0 23 0") +

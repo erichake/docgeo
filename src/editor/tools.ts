@@ -340,6 +340,8 @@ const FAMILIES: [
                     "intersection",
                 ),
             ),
+            // The solid, whichever it is, and the plane.
+            tool("Section", 3, CONSTRUCTION_ICONS.Section),
             // The solid and the plane, then a click on the side kept, or a
             // point there.
             tool("Part", 0, CONSTRUCTION_ICONS.Part),

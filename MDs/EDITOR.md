@@ -669,9 +669,12 @@ la GeoGebra, l'outil choisi avant les objets.
   trois points du plan ou de l'espace). Deux places d'une même commande
   ont un nom chacune : « Cercle (centre et point) » / « (centre et
   rayon) », « Symétrie centrale » / « axiale ». La sphère, les plans et
-  les solides n'apparaissent qu'en 3D. Depuis le 2026-12-04, il n'y a plus
-  d'outil « Section » : l'outil « Intersection », listé aussi avec les
-  solides (en 3D), donne la section d'un solide par un plan
+  les solides n'apparaissent qu'en 3D. L'outil « Section » des solides
+  (retiré le 2026-12-04, rétabli le 2026-12-06 entre « Intersection (3D) »
+  et « Partie », pour qu'on le trouve sous ce nom) prend un solide et un
+  plan, dans les deux ordres, sa forme étant celle des arguments (`formOf`
+  dans `main.ts`). L'outil « Intersection », listé aussi avec les
+  solides (en 3D), donne lui aussi la section d'un solide par un plan
   (commande `Section`), la droite de deux plans, le cercle de deux sphères
   et la courbe `CyC` où un cylindre, un cône ou un polyèdre rencontre une
   sphère, un cylindre ou un cône (commande `Intersection`), dans les deux

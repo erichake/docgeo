@@ -1457,14 +1457,16 @@ export const COMMANDS: Command[] = [
         overloads: [objects("PlO", ["point", "line"])],
     },
     // By a plane: a sphere's circle, a cylinder's or a cone's conic, a
-    // polyhedron's polygon. The intersection tool makes them (see
-    // intersections in main.ts).
+    // polyhedron's polygon. The intersection tool makes them too (see
+    // intersections in main.ts). The menu's tool takes any solid, its form
+    // being that of the arguments (see formOf in main.ts).
     {
         name: "Section",
         overloads: [
             objects("SphC", ["sphere", "plane"]),
             objects("CyS", ["revolution", "plane"]),
             objects("PlS", ["polyhedron", "plane"], [1, 0]),
+            { params: ["solid", "plane"], tag: "", encode: () => null },
             objects("SphC", ["plane", "sphere"], [1, 0]),
             objects("CyS", ["plane", "revolution"], [1, 0]),
             objects("PlS", ["plane", "polyhedron"]),
