@@ -171,23 +171,21 @@ export class objects_collector {
         // or opacity.
         objects.forEach((object) => {
             c.view = object.view;
-            if (object.projectionDirty)
-                object.embeds?.forEach((point) => point.project());
+            if (!object.projectionDirty) return;
+            object.embeds?.forEach((point) => point.project());
             if (
-                object.projectionDirty &&
-                (object instanceof point_object ||
-                    object instanceof grid_object ||
-                    object instanceof expression_object ||
-                    // Its outline hides segments, as a polygon's points.
-                    object.familytype === "solid")
+                object instanceof point_object ||
+                object instanceof grid_object ||
+                object instanceof expression_object ||
+                // Its outline hides segments, as a polygon's points.
+                object.familytype === "solid"
             ) {
                 object.project();
                 object.projectionDirty = false;
-            }
-            if (object.projectionDirty && object instanceof polygon_object)
+            } else if (object instanceof polygon_object)
                 object.ownVertices.forEach((vertex) => vertex.project());
-            if (object.projectionDirty)
-                object.virtualParts?.forEach((part) => part.project());
+            // A solid's too: Vertex(a, 8) on a cube.
+            object.virtualParts?.forEach((part) => part.project());
         });
         let polygonsProjected = false;
         // A curve samples its function as it projects.

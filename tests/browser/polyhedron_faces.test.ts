@@ -259,6 +259,16 @@ describe("Faces of polyhedra", () => {
         expectClose(point(c, "m").coords, [0, 2, 6]);
     });
 
+    it("draws a polyhedron's vertex where the view turns it", () => {
+        const c = prism("s = Segment(Vertex(k, 6), A)");
+        const end = (c.getObj("s") as segment_object).P1;
+        const solid = c.getObj("k") as polyhedron_object;
+        c.GRID.THETA = 1.2;
+        c.invalidateProjection();
+        c.flush();
+        expectClose(end.screen, solid.vertices[5].screen);
+    });
+
     it("repeats the vertex, edge or face of rank k, in a Sequence or of a number's rank", async () => {
         const text = [
             "s = Sequence(Vertex(k, i), i, 1, 6)",
