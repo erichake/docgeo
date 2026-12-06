@@ -1786,6 +1786,12 @@
                 l’ultimo lato, come i lati di un poligono regolare il cui numero
                 di lati è un cursore in GeoGebra.
             </p>
+            <p>
+                Per un poliedro, <code>Lato(k, n)</code> indica lo spigolo n:
+                ogni spigolo una volta, seguendo i lati delle sue facce,
+                nell’ordine delle facce.
+            </p>
+            <pre><code>M = PuntoMedio(Lato(k, 5))</code></pre>
             <h2 id="faces">Facce dei poliedri</h2>
             <p>
                 <strong>Faccia</strong> · Uno strumento che attende un piano o
@@ -1803,6 +1809,22 @@
                 stesso modo da piano.
             </p>
             <pre><code>d = Perpendicolare(O, Faccia(k, 1))</code></pre>
+            <p>
+                Da sola sulla sua riga, <code>f = Faccia(k, n)</code> aggiunge
+                un poligono: la faccia n del poliedro.
+            </p>
+            <h2 id="numero">Numero variabile</h2>
+            <p>
+                Il numero di <code>Vertice</code>, <code>Lato</code> e
+                <code>Faccia</code> può essere un’espressione: uno slider, o la
+                variabile di una <code>Successione</code>. L’oggetto segue il
+                suo valore; non è definito se il valore non è un intero, o se
+                non c’è un oggetto con quel numero. Per un cubo k, i suoi 8
+                vertici, i suoi 12 spigoli e il suo spigolo n, con n uno slider:
+            </p>
+            <pre><code>s = Successione(Vertice(k, i), i, 1, 8)
+e = Successione(Lato(k, i), i, 1, 12)
+g = Lato(k, n)</code></pre>
         </main>
     </body>
 </html>

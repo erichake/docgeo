@@ -1734,6 +1734,12 @@
                 dernier côté, comme les côtés d’un polygone régulier dont le
                 nombre de côtés est un curseur dans GeoGebra.
             </p>
+            <p>
+                Pour un polyèdre, <code>Côté(k, n)</code> désigne l’arête numéro
+                n : chaque arête une fois, en suivant les côtés de ses faces,
+                dans l’ordre des faces.
+            </p>
+            <pre><code>M = Milieu(Côté(k, 5))</code></pre>
             <h2 id="faces">Faces des polyèdres</h2>
             <p>
                 <strong>Face</strong> · Un outil qui attend un plan ou un
@@ -1749,6 +1755,22 @@
                 l’intérieur de la face. En 3D, tout polygone sert ainsi de plan.
             </p>
             <pre><code>d = Perpendiculaire(O, Face(k, 1))</code></pre>
+            <p>
+                Seul sur sa ligne, <code>f = Face(k, n)</code> ajoute un
+                polygone : la face n du polyèdre.
+            </p>
+            <h2 id="numero">Numéro variable</h2>
+            <p>
+                Le numéro de <code>Sommet</code>, <code>Côté</code> et
+                <code>Face</code> peut être une expression : un curseur, ou la
+                variable d’une <code>Séquence</code>. L’objet suit sa valeur ;
+                il n’est pas défini si elle n’est pas un entier, ou s’il n’y a
+                pas d’objet de ce numéro. Pour un cube k, ses 8 sommets, ses 12
+                arêtes, et son arête numéro n, n étant un curseur :
+            </p>
+            <pre><code>s = Séquence(Sommet(k, i), i, 1, 8)
+e = Séquence(Côté(k, i), i, 1, 12)
+g = Côté(k, n)</code></pre>
         </main>
     </body>
 </html>

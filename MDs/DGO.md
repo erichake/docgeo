@@ -457,7 +457,11 @@ Le rang est conservé quand le polygone est redéfini.
 
 Depuis le 2026-11-06, une référence peut aussi être `["face", polyèdre, k]` :
 la face numéro k, à partir de 1, dans l'ordre des faces du polyèdre (note 21),
-aux mêmes règles. Elle est un polygone sur les sommets de cette face. Une
+aux mêmes règles. Elle est un polygone sur les sommets de cette face.
+Depuis le 2026-12-06, `["vertex", polyèdre, k]` est le sommet numéro k du
+polyèdre, dans l'ordre de ses sommets (note 21), et `["side", polyèdre, k]`
+son arête numéro k : chaque arête une fois, dans l'ordre des côtés de ses
+faces (de chaque sommet de la face au suivant), les faces dans leur ordre. Une
 référence n'a pas elle-même de parties : ni `["side", ["face", …], k]`, ni
 `["vertex", ["face", …], k]`.
 
@@ -600,6 +604,7 @@ pour une seule valeur (2026-11-17).
 | `Inv`   | inverse de P dans le cercle c                                               | `[c, P]` (28)                                            |
 | `TC`    | centre du triangle ABC                                                      | `[A, B, C, n]` (18)                                      |
 | `Vtx`   | sommet k d'un polygone ou polyèdre P                                        | `[P, k]`, `[P, k, 1]` (18)                               |
+| `Nth`   | sommet, côté (arête) ou face numéro k, k nombre ou formule                  | `[genre, P, k]`, genre `"vertex"`, `"side"` ou `"face"` (44) |
 | `Ctr`   | centre d'un cercle                                                          | `[cercle]`                                               |
 | `DirP`  | P + vecteur directeur unitaire de d                                         | `[d, P]`                                                 |
 | `CnP`   | centre, foyer, sommet, point de directrice ou excentricité d'une conique    | `[conique, "C"…"F1"…"e"]` (voir `conic_point_object.ts`) |
@@ -1228,6 +1233,15 @@ n)` et `UpperSum(f, a, b, n)` de GeoGebra : a, b et n sont des nombres
     depuis le centre des sommets de la partie ; le point est là où cette
     demi-droite sort de la partie, exactement (faces planes et surface
     courbe d'origine), sur toute sa surface.
+44. Ajouté le 2026-12-06. Le sommet, le côté ou la face numéro k (à
+    partir de 1) d'un polygone P (pas un plan) ou d'un polyèdre P (la face :
+    d'un polyèdre seulement), dans l'ordre des références
+    `["vertex"|"side"|"face", P, k]` (section « Objets »), mais objet à part
+    entière, dont k est un nombre ou une formule (`[texte, {nom: indice}]`),
+    comme la variable d'une `Seq` : `Sequence(Vertex(a, k), k, 1, 8)`.
+    Non défini si k n'est pas un entier ou qu'il n'y a pas de tel rang. Le
+    style par défaut est celui de `Vtx`, `Seg` ou `Poly`. L'éditeur écrit
+    `Vtx` ou `Seg` pour un sommet ou un côté d'un polygone de rang écrit.
 
 ### Macro-constructions
 

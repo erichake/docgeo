@@ -1779,6 +1779,12 @@
                 zur ersten Ecke, wie die Seiten eines regelmäßigen Vielecks,
                 dessen Seitenzahl in GeoGebra ein Schieberegler ist.
             </p>
+            <p>
+                Bei einem Polyeder bezeichnet <code>Seite(k, n)</code> die n-te
+                Kante: jede Kante einmal, entlang der Seiten seiner
+                Seitenflächen, in der Reihenfolge der Seitenflächen.
+            </p>
+            <pre><code>M = Mittelpunkt(Seite(k, 5))</code></pre>
             <h2 id="faces">Seitenflächen von Polyedern</h2>
             <p>
                 <strong>Seitenfläche</strong> · Ein Werkzeug, das eine Ebene
@@ -1797,6 +1803,24 @@
                 Ebene.
             </p>
             <pre><code>d = Senkrechte(O, Seitenfläche(k, 1))</code></pre>
+            <p>
+                In einer eigenen Zeile fügt
+                <code>f = Seitenfläche(k, n)</code> ein Vieleck hinzu: die n-te
+                Seitenfläche des Polyeders.
+            </p>
+            <h2 id="numero">Variable Nummer</h2>
+            <p>
+                Die Nummer in <code>Ecke</code>, <code>Seite</code> und
+                <code>Seitenfläche</code> kann ein Ausdruck sein: ein
+                Schieberegler oder die Variable einer <code>Folge</code>. Das
+                Objekt folgt ihrem Wert; es ist nicht definiert, wenn der Wert
+                keine ganze Zahl ist oder es kein Objekt mit dieser Nummer gibt.
+                Für einen Würfel k seine 8 Ecken, seine 12 Kanten und seine n-te
+                Kante, wobei n ein Schieberegler ist:
+            </p>
+            <pre><code>s = Folge(Ecke(k, i), i, 1, 8)
+e = Folge(Seite(k, i), i, 1, 12)
+g = Seite(k, n)</code></pre>
         </main>
     </body>
 </html>

@@ -1739,6 +1739,12 @@
                 para o último lado, como os lados de um polígono regular cujo
                 número de lados é um controle deslizante no GeoGebra.
             </p>
+            <p>
+                Num poliedro, <code>Lado(k, n)</code> designa a aresta n: cada
+                aresta uma vez, seguindo os lados das suas faces, pela ordem das
+                faces.
+            </p>
+            <pre><code>M = PontoMédio(Lado(k, 5))</code></pre>
             <h2 id="faces">Faces dos poliedros</h2>
             <p>
                 <strong>Face</strong> · Uma ferramenta que espera um plano ou um
@@ -1754,6 +1760,23 @@
                 face. Em 3D, qualquer polígono serve igualmente de plano.
             </p>
             <pre><code>d = Perpendicular(O, Face(k, 1))</code></pre>
+            <p>
+                Sozinha na sua linha, <code>f = Face(k, n)</code> adiciona um
+                polígono: a face n do poliedro.
+            </p>
+            <h2 id="numero">Número variável</h2>
+            <p>
+                O número de <code>Vértice</code>, <code>Lado</code> e
+                <code>Face</code> pode ser uma expressão: um controle
+                deslizante, ou a variável de uma <code>Sequência</code>. O
+                objeto acompanha o seu valor; não está definido se o valor não
+                for um inteiro, ou se não houver objeto com esse número. Para um
+                cubo k, os seus 8 vértices, as suas 12 arestas e a sua aresta n,
+                sendo n um controle deslizante:
+            </p>
+            <pre><code>s = Sequência(Vértice(k, i), i, 1, 8)
+e = Sequência(Lado(k, i), i, 1, 12)
+g = Lado(k, n)</code></pre>
         </main>
     </body>
 </html>

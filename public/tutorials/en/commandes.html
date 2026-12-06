@@ -1572,6 +1572,11 @@
                 for the last side, like the sides of a regular polygon whose
                 number of sides is a slider in GeoGebra.
             </p>
+            <p>
+                For a polyhedron, <code>Side(k, n)</code> refers to edge n: each
+                edge once, following the sides of its faces, in face order.
+            </p>
+            <pre><code>M = Midpoint(Side(k, 5))</code></pre>
             <h2 id="faces">Polyhedron faces</h2>
             <p>
                 <strong>Face</strong> · A tool that expects a plane or a
@@ -1587,6 +1592,22 @@
                 3D, any polygon serves as a plane in the same way.
             </p>
             <pre><code>d = Perpendicular(O, Face(k, 1))</code></pre>
+            <p>
+                On a line of its own, <code>f = Face(k, n)</code> adds a
+                polygon: face n of the polyhedron.
+            </p>
+            <h2 id="numero">Variable number</h2>
+            <p>
+                The number in <code>Vertex</code>, <code>Side</code> and
+                <code>Face</code> can be an expression: a slider, or the
+                variable of a <code>Sequence</code>. The object follows its
+                value; it is undefined when the value is not an integer, or when
+                there is no object with that number. For a cube k, its 8
+                vertices, its 12 edges, and its edge n, n being a slider:
+            </p>
+            <pre><code>s = Sequence(Vertex(k, i), i, 1, 8)
+e = Sequence(Side(k, i), i, 1, 12)
+g = Side(k, n)</code></pre>
         </main>
     </body>
 </html>

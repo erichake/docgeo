@@ -12,12 +12,14 @@ import {
 import { accepts, isCommand, meet } from "../../src/editor/catalog";
 import { crossing, meant, pick } from "../../src/editor/pick";
 import { parseLine } from "../../src/editor/text";
+import type { list_object } from "../../src/objects/list_object";
 import type { point_object } from "../../src/objects/point_object";
 import type { point_on_object } from "../../src/objects/point_on_object";
 import type { polygon_object } from "../../src/objects/polygon_object";
 import { polyhedronFace } from "../../src/objects/polygon_part";
 import type { polyhedron_object } from "../../src/objects/polyhedron_object";
 import type { primitive_line_object } from "../../src/objects/primitive_line_object";
+import type { segment_object } from "../../src/objects/segment_object";
 import { vScale, type Vec3 } from "../../src/vec";
 import { createConstruction, disposeFigures, expectClose } from "./figures";
 
@@ -229,6 +231,84 @@ describe("Faces of polyhedra", () => {
             resolve(c, parseLine("k = Pyramid(p, D)", isCommand), target),
         );
         expect(studio.scene.getObj("M")!.defined).toBe(false);
+    });
+
+    it("writes, reads and types the vertices and edges of a polyhedron as references", async () => {
+        // Its edges: those of its base, then the new ones of each side face.
+        const c = prism(
+            "m = Midpoint(Side(k, 9))",
+            "N = Midpoint(Vertex(k, 4), Vertex(k, 6))",
+            "u = Midpoint(Side(k, 10))",
+        );
+        expectClose(point(c, "m").coords, [0, 2, 4]);
+        expectClose(point(c, "N").coords, [0, 2, 4]);
+        expect(c.getObj("u")!.defined).toBe(false);
+        const saved = await describeDgo(c);
+        const copy = createConstruction([800, 600]);
+        readDgo(copy, saved);
+        expectClose(point(copy, "m").coords, [0, 2, 4]);
+        expect(await describeDgo(copy)).toEqual(saved);
+        const lines = figureObjects(c).map((object) =>
+            lineOf(object, figureIndex(c), figureObjects(c)),
+        );
+        expect(lines).toContain("m = Midpoint(Side(k, 9))");
+        expect(lines).toContain("N = Midpoint(Vertex(k, 4), Vertex(k, 6))");
+        point(c, "D").coords = [0, 0, 6];
+        c.invalidateGeometry(point(c, "D"));
+        c.flush();
+        expectClose(point(c, "m").coords, [0, 2, 6]);
+    });
+
+    it("repeats the vertex, edge or face of rank k, in a Sequence or of a number's rank", async () => {
+        const text = [
+            "s = Sequence(Vertex(k, i), i, 1, 6)",
+            "e = Sequence(Side(k, i), i, 1, 9)",
+            "f = Sequence(Face(k, i), i, 1, 5)",
+            "t = Sequence(Midpoint(Side(p, i)), i, 1, 3)",
+            "w = Sequence(Vertex(p, i + 1), i, 1, 2)",
+            "n = 9",
+            "g = Side(k, n)",
+            "h = Face(k, 2)",
+            "v = Vertex(k, n - 3)",
+        ];
+        const c = prism(...text);
+        const items = (name: string) =>
+            (c.getObj(name) as list_object).items as Vec3[][];
+        expect(items("s")).toHaveLength(6);
+        expectClose(items("s")[5][0], [0, 4, 4]);
+        expect(items("e")).toHaveLength(9);
+        expectClose(items("e")[8].flat(), [0, 0, 4, 0, 4, 4]);
+        // Its faces' vertices, each face closed by null.
+        expect(items("f")).toHaveLength(3 + 3 * 4 + 3 + 5);
+        expectClose(items("t")[1][0], [2, 2, 0]);
+        expectClose(items("w")[1][0], [0, 4, 0]);
+        const g = c.getObj("g") as segment_object;
+        expectClose([...g.P1.coords, ...g.P2.coords], [0, 0, 4, 0, 4, 4]);
+        expect(
+            (c.getObj("h") as polygon_object).points.map(
+                ({ coords }) => coords,
+            ),
+        ).toEqual([
+            [0, 0, 0],
+            [4, 0, 0],
+            [4, 0, 4],
+            [0, 0, 4],
+        ]);
+        expectClose(point(c, "v").coords, [0, 4, 4]);
+        const lines = figureObjects(c).map((object) =>
+            lineOf(object, figureIndex(c), figureObjects(c)),
+        );
+        text.forEach((line) => expect(lines).toContain(line));
+        const saved = await describeDgo(c);
+        const copy = createConstruction([800, 600]);
+        readDgo(copy, saved);
+        expectClose(point(copy, "v").coords, [0, 4, 4]);
+        expect(await describeDgo(copy)).toEqual(saved);
+        point(c, "D").coords = [0, 0, 6];
+        c.invalidateGeometry(point(c, "D"));
+        c.flush();
+        expectClose(items("e")[8].flat(), [0, 0, 6, 0, 4, 6]);
+        expectClose(point(c, "v").coords, [0, 4, 6]);
     });
 
     it("refuses faces of what has none, and parts of a face, in a file and typed", () => {

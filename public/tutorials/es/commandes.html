@@ -1771,6 +1771,12 @@
                 último lado, como los lados de un polígono regular cuyo número
                 de lados es un deslizador en GeoGebra.
             </p>
+            <p>
+                En un poliedro, <code>Lado(k, n)</code> designa la arista n:
+                cada arista una vez, siguiendo los lados de sus caras, en el
+                orden de las caras.
+            </p>
+            <pre><code>M = PuntoMedio(Lado(k, 5))</code></pre>
             <h2 id="faces">Caras de los poliedros</h2>
             <p>
                 <strong>Cara</strong> · Una herramienta que espera un plano o un
@@ -1787,6 +1793,22 @@
                 plano del mismo modo.
             </p>
             <pre><code>d = Perpendicular(O, Cara(k, 1))</code></pre>
+            <p>
+                Sola en su línea, <code>f = Cara(k, n)</code> añade un polígono:
+                la cara n del poliedro.
+            </p>
+            <h2 id="numero">Número variable</h2>
+            <p>
+                El número de <code>Vértice</code>, <code>Lado</code> y
+                <code>Cara</code> puede ser una expresión: un deslizador, o la
+                variable de una <code>Secuencia</code>. El objeto sigue su
+                valor; no está definido si el valor no es un entero, o si no hay
+                objeto con ese número. Para un cubo k, sus 8 vértices, sus 12
+                aristas y su arista n, siendo n un deslizador:
+            </p>
+            <pre><code>s = Secuencia(Vértice(k, i), i, 1, 8)
+e = Secuencia(Lado(k, i), i, 1, 12)
+g = Lado(k, n)</code></pre>
         </main>
     </body>
 </html>

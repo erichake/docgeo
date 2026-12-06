@@ -1,5 +1,5 @@
 import { LINE_COMMANDS } from "../import/cas_names";
-import type { DgoRef } from "../objects/construction_object";
+import type { DgoRef, PartKind } from "../objects/construction_object";
 import { angle_object } from "../objects/angle_object";
 import type { construction_object } from "../objects/construction_object";
 import { curve_object, plotted_object } from "../objects/curve_object";
@@ -496,9 +496,10 @@ function ofSegment(tag: string): Overload {
         params: ["segment"],
         tag,
         encode: ([segment], index) => {
-            const { P1, P2, reference } = segment as two_points_line_object;
-            // Itself when its ends are its part, or written in its line.
-            return reference || P1.embedded || P2.embedded
+            const { P1, P2, parents } = segment as two_points_line_object;
+            // Itself when its ends are a part's or what it computes, or
+            // written in its line.
+            return !parents.includes(P1) || P1.embedded || P2.embedded
                 ? [index(segment as construction_object)]
                 : [index(P1), index(P2)];
         },
@@ -788,6 +789,22 @@ export const TANGENT_TOOL: Overload = {
     ],
 };
 
+// Its vertex, side or face k, k a formula, or a number but on a line of its
+// own for a polygon's (see polygon_part.ts).
+const nth = (kind: PartKind, owner: Param): Overload => ({
+    params: [owner, "real"],
+    tag: "Nth",
+    encode: ([owner, k], index) => [
+        kind,
+        index(owner as construction_object),
+        realParameter(k, index),
+    ],
+    decode: (parameters, at) => {
+        const [part, owner, k] = parameters as [string, DgoRef, unknown];
+        return part === kind ? [at(owner), realArgument(k, at)] : null;
+    },
+});
+
 export const COMMANDS: Command[] = [
     {
         name: "Side",
@@ -823,15 +840,14 @@ export const COMMANDS: Command[] = [
                         : null;
                 },
             },
+            nth("side", "faceted"),
             { params: ["polygon", "number"], tag: "", encode: () => null },
         ],
     },
     {
         name: "Face",
         reference: true,
-        overloads: [
-            { params: ["polyhedron", "number"], tag: "", encode: () => null },
-        ],
+        overloads: [nth("face", "polyhedron")],
     },
     {
         name: "Point",
@@ -1081,6 +1097,7 @@ export const COMMANDS: Command[] = [
                     (k as number) - 1,
                 ],
             },
+            nth("vertex", "faceted"),
         ],
     },
     // Through P, the first or the second to a circle or a conic, or to a

@@ -51,8 +51,9 @@ import {
     UNBUILT,
     UNEMBEDDED,
     type DgoContext,
+    type PartKind,
 } from "./objects/construction_object";
-import { partOf } from "./objects/polygon_part";
+import { createNth, partOf } from "./objects/polygon_part";
 import {
     createCurve,
     curve_object,
@@ -1482,7 +1483,7 @@ function objectAt(objects: construction_object[]) {
             const whole =
                 kind === "face"
                     ? at(owner, polyhedron_object)
-                    : at(owner, polygon_object);
+                    : at(owner, polygon_object, polyhedron_object);
             check(whole instanceof polyhedron_object || !whole.plane);
             const object = partOf(kind, whole, rank as number);
             check(classes.some((type) => object instanceof type));
@@ -2154,6 +2155,8 @@ function ofSegment<T extends construction_object & { side?: segment_object }>(
             const side = reader.at(parameters[0], segment_object);
             const made = create(reader.c, reader.name, side.P1, side.P2);
             made.side = side;
+            // Its ends may change, as an edge's of rank k (see Nth).
+            if (!side.reference) made.addParents(side);
             return made;
         }
         return twoPoints(create)(parameters, reader);
@@ -2718,6 +2721,22 @@ const BUILDERS: Record<string, Builder> = {
             at(b, point_object),
             radius(sides, reader),
             plane === undefined ? undefined : at(plane, polygon_object),
+        );
+    },
+    Nth: (parameters, reader) => {
+        const [kind, owner, rank] = list(parameters, 3);
+        check(kind === "vertex" || kind === "side" || kind === "face");
+        const whole =
+            kind === "face"
+                ? reader.at(owner, polyhedron_object)
+                : reader.at(owner, polygon_object, polyhedron_object);
+        check(whole instanceof polyhedron_object || !whole.plane);
+        return createNth(
+            reader.c,
+            reader.name,
+            kind as PartKind,
+            whole,
+            radius(rank, reader),
         );
     },
     Vtx: (parameters, { c, name, at }) => {

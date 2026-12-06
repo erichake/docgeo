@@ -741,8 +741,6 @@ export function resolve(
         const call = definition!;
         const command = findCommand(call.command);
         if (!command) throw new TextError("unknown_command", call.command);
-        if (command.reference && command.name !== "Side")
-            throw new TextError("arguments", commandName(command));
         args = call.args.map((arg) => resolveArgument(c, arg, command.name));
         overload = overloadFor(command, args, c.space);
         if (!overload) {
@@ -1020,27 +1018,32 @@ export function resolveArgument(
             const [owner, rank] =
                 typeof resolved[0] === "number" ? resolved.reverse() : resolved;
             const face = findCommand(call.command)!.name === "Face";
-            if (
-                call.args.length !== 2 ||
-                !(face
-                    ? owner instanceof polyhedron_object
-                    : owner instanceof polygon_object &&
-                      !owner.plane &&
-                      !owner.reference) ||
-                typeof rank !== "number" ||
-                !Number.isSafeInteger(rank) ||
-                rank < 1
-            )
-                throw new TextError("arguments", call.command);
-            return partOf(
-                face
-                    ? "face"
-                    : findCommand(call.command)!.name === "Side"
-                      ? "side"
-                      : "vertex",
-                owner as construction_object,
-                rank,
-            );
+            // Of a rank a formula, an object of its own, written below.
+            if (typeof rank === "number" || call.args.length !== 2) {
+                if (
+                    call.args.length !== 2 ||
+                    !(
+                        owner instanceof polyhedron_object ||
+                        (!face &&
+                            owner instanceof polygon_object &&
+                            !owner.plane &&
+                            !owner.reference)
+                    ) ||
+                    typeof rank !== "number" ||
+                    !Number.isSafeInteger(rank) ||
+                    rank < 1
+                )
+                    throw new TextError("arguments", call.command);
+                return partOf(
+                    face
+                        ? "face"
+                        : findCommand(call.command)!.name === "Side"
+                          ? "side"
+                          : "vertex",
+                    owner as construction_object,
+                    rank as number,
+                );
+            }
         }
         // An object written in the definition, out of the figure, but in
         // one taking its item or its part, which would have to name it.

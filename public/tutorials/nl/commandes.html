@@ -1793,6 +1793,12 @@
                 regelmatige veelhoek waarvan het aantal zijden in GeoGebra een
                 schuifknop is.
             </p>
+            <p>
+                Bij een veelvlak verwijst <code>Zijde(k, n)</code> naar ribbe n:
+                elke ribbe één keer, langs de zijden van zijn zijvlakken, in de
+                volgorde van de zijvlakken.
+            </p>
+            <pre><code>M = Midden(Zijde(k, 5))</code></pre>
             <h2 id="faces">Zijvlakken van veelvlakken</h2>
             <p>
                 <strong>Zijvlak</strong> · Een gereedschap dat een vlak of een
@@ -1810,6 +1816,23 @@
                 dient elke veelhoek op dezelfde manier als vlak.
             </p>
             <pre><code>d = Loodlijn(O, Zijvlak(k, 1))</code></pre>
+            <p>
+                Op een eigen regel voegt <code>f = Zijvlak(k, n)</code> een
+                veelhoek toe: zijvlak n van het veelvlak.
+            </p>
+            <h2 id="numero">Variabel nummer</h2>
+            <p>
+                Het nummer in <code>Hoekpunt</code>, <code>Zijde</code> en
+                <code>Zijvlak</code> mag een uitdrukking zijn: een schuifknop,
+                of de variabele van een <code>Rij</code>. Het object volgt de
+                waarde ervan; het is niet gedefinieerd als de waarde geen geheel
+                getal is, of als er geen object met dat nummer is. Voor een
+                kubus k zijn 8 hoekpunten, zijn 12 ribben en zijn ribbe n, met n
+                een schuifknop:
+            </p>
+            <pre><code>s = Rij(Hoekpunt(k, i), i, 1, 8)
+e = Rij(Zijde(k, i), i, 1, 12)
+g = Zijde(k, n)</code></pre>
         </main>
     </body>
 </html>

@@ -96,15 +96,13 @@ export function repeated(
         object instanceof angle_object
     )
         return one("point", () => [object.scriptValue(vec3)]);
-    if (object instanceof primitive_line_object) {
-        const { P1 } = object;
+    if (object instanceof primitive_line_object)
         return object instanceof segment_object
-            ? one("segment", () => [P1.coords, object.P2.coords])
+            ? one("segment", () => [object.P1.coords, object.P2.coords])
             : one(isRay(object) ? "ray" : "line", () => [
-                  P1.coords,
-                  vAdd(P1.coords, object.VEC),
+                  object.P1.coords,
+                  vAdd(object.P1.coords, object.VEC),
               ]);
-    }
     if (object instanceof primitive_arc_object)
         return one("arc", () => object.bezier());
     if (object instanceof primitive_circle_object)
