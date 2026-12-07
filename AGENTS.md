@@ -70,6 +70,12 @@ un chantier ouvert : leur calcul et leur lecture vont dans le moteur, léger,
 poids mesuré ; leur création (commande et outil) relève de l'éditeur. Lire
 ce mémo avant d'y toucher.
 
+Exception : l'export des figures pour l'édition (SVG pur, PDF, PNG haute
+résolution, niveaux de gris, dimensions physiques), décrit dans
+`MDs/EXPORT.md`, est un chantier ouvert : il relève de l'éditeur, comme
+l'impression ; le lecteur n'en reçoit rien, et ce qui est lourd (formules,
+PDF) est chargé à la demande. Lire ce mémo avant d'y toucher.
+
 ### Format natif `.dgo`
 
 `.dgo` est le format natif de DocGeo : le seul qu'il lit et écrit nativement
