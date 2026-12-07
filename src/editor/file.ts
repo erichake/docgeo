@@ -15,6 +15,10 @@ export const installed =
     standalone && matchMedia("(display-mode: standalone)").matches;
 
 const DGO = "application/x-docgeo";
+// Files an export writes, which hold their figure.
+const EXPORTS = [".svg", ".pdf", ".png"];
+export const FIGURE_FILES = /\.(dgo|dgp|ggb|svg|pdf|png)$/i;
+export const FIGURE_ACCEPT = `.dgo,.dgp,.ggb,${EXPORTS}`;
 
 // The figure's file name, and its name without the extension, given to a
 // save.
@@ -82,7 +86,7 @@ export function chooseFile(
         types: [
             {
                 description: t("figure_formats"),
-                accept: { [DGO]: [".dgo", ".dgp", ".ggb"] },
+                accept: { [DGO]: [".dgo", ".dgp", ".ggb", ...EXPORTS] },
             },
         ],
     }).then(
@@ -145,7 +149,8 @@ function download(blob: Blob, file: string): void {
     setTimeout(() => URL.revokeObjectURL(href));
 }
 
-// A file other than the figure's, whose own stays: a .dgo one by default.
+// A file other than the figure's, whose own stays: a .dgo one by default;
+// whether it is written.
 export async function saveOther(
     write: () => Promise<Blob>,
     file: string,
@@ -153,16 +158,20 @@ export async function saveOther(
         description: "DocGeo (.dgo)",
         accept: { [DGO]: [".dgo"] },
     },
-): Promise<void> {
-    if (!native) return download(await write(), file);
+): Promise<boolean> {
+    if (!native) {
+        download(await write(), file);
+        return true;
+    }
     const target = await window.showSaveFilePicker!({
         id: "docgeo",
         suggestedName: file,
         types: [type],
     }).catch(aborted);
-    if (!target) return;
+    if (!target) return false;
     const blob = await write();
     const writable = await target.createWritable();
     await writable.write(blob);
     await writable.close();
+    return true;
 }

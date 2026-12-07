@@ -10,6 +10,7 @@ import {
     paint,
     type ExportOptions,
 } from "../../src/editor/export";
+import { exportedFigure } from "../../src/editor/exported";
 import { grayDrawing, grayed, luminance } from "../../src/editor/gray";
 import { pathOps } from "../../src/editor/pdf";
 import { PX_PER_MM } from "../../src/editor/print";
@@ -391,5 +392,29 @@ describe("PNG export", () => {
         const opaque = data.filter((_, i) => i % 4 === 3 && data[i] > 0);
         expect(opaque.length).toBeGreaterThan(1000);
         expect(opaque.length).toBeLessThan(data.length / 4);
+    });
+});
+
+describe("Exported files opened", () => {
+    it("give back the figure they were made of", async () => {
+        const described = await describedFigure("somme_geometrique.ggb");
+        const json = JSON.parse(JSON.stringify(described));
+        for (const [write, name] of [
+            [exportSvg, "figure.svg"],
+            [exportPdf, "figure.pdf"],
+            [exportPng, "figure.png"],
+        ] as const) {
+            const file = (await exportedFigure(
+                new File([await write(described)], name),
+            ))!;
+            expect(file.name).toBe("figure.dgo");
+            expect(await dgoJson(file)).toEqual(json);
+        }
+    });
+
+    it("are refused if they hold no figure", async () => {
+        expect(
+            await exportedFigure(new File(["<svg/>"], "image.svg")),
+        ).toBeNull();
     });
 });

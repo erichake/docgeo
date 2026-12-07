@@ -141,6 +141,8 @@ import {
 import { conicStandIns } from "./conic_preview";
 import {
     chooseFile,
+    FIGURE_ACCEPT,
+    FIGURE_FILES,
     figureName,
     fileLabel,
     native,
@@ -1238,10 +1240,10 @@ properties.panel.dom().toggleAttribute("inert", true);
 palette.panel.dom().toggleAttribute("inert", true);
 const fileInput = $.create("input")
     .att("type", "file")
-    .att("accept", ".dgo,.dgp,.ggb");
+    .att("accept", FIGURE_ACCEPT);
 const pageInput = $.create("input")
     .att("type", "file")
-    .att("accept", ".dgo,.dgp,.ggb")
+    .att("accept", FIGURE_ACCEPT)
     .att("multiple", "");
 const chooseFigure = () =>
     chooseFile(fileInput.dom() as HTMLInputElement, openChosen);
@@ -5430,7 +5432,7 @@ macrosInput.on(
     false,
 );
 
-const exportMine = (): Promise<void> =>
+const exportMine = (): Promise<boolean> =>
     saveOther(
         async () => gzipped(await describeLibrary(myMacros())),
         `${message("my_macros")}.dgo`,
@@ -8007,21 +8009,21 @@ function print(): void {
     });
 }
 
-// The page shown, as the region of the window no panel covers, in an SVG
-// file (see EXPORT.md).
+// The page shown, as the region of the window no panel covers, in an SVG,
+// PDF or PNG file (see EXPORT.md).
 async function exportFigure(): Promise<void> {
     cancel();
-    await saveOther(
-        async () => {
-            await paging;
-            await recording;
-            const figure = await asSaved(() =>
-                describeDgo(scene(), uncovered()),
-            );
-            return (await import("./export")).exportSvg(figure);
-        },
-        `${book ? book.pages[book.current].name : figureName()}.svg`,
-        { description: "SVG", accept: { "image/svg+xml": [".svg"] } },
+    await paging;
+    await recording;
+    const [{ showExport }, figure] = await Promise.all([
+        import("./export_window"),
+        asSaved(() => describeDgo(scene(), uncovered())),
+    ]);
+    showExport(
+        figure,
+        book ? book.pages[book.current].name : figureName(),
+        scene().views[0].grid?.is2D === true,
+        saveOther,
     );
 }
 
@@ -8102,7 +8104,7 @@ async function openFile(
     const unsupported = await open(
         file.name,
         async (c) => {
-            const figure = await openFigureFile(c, file);
+            const figure = await openFigureFile(c, await figureFile(file));
             found = figure.book;
             return figure.unsupported;
         },
@@ -8128,6 +8130,14 @@ async function openFiles(
 }
 
 const fileTitle = (file: File): string => file.name.replace(/\.[^.]*$/, "");
+
+// The figure's own file, or the one an export holds.
+async function figureFile(file: File): Promise<File> {
+    if (!/\.(svg|pdf|png)$/i.test(file.name)) return file;
+    const dgo = await (await import("./exported")).exportedFigure(file);
+    if (!dgo) throw new Error(message("export_no_figure"));
+    return dgo;
+}
 
 // Whether the figure shown can be replaced: the user doesn't mind losing
 // its changes, if it has any.
@@ -8257,7 +8267,7 @@ function dropOnTabs(bar: DOMElement): void {
             event.preventDefault();
             event.stopPropagation();
             leave();
-            const { files } = droppedFigures(event);
+            const { files } = droppedFigures(event, FIGURE_FILES);
             if (files.length) void openInTabs(files, place);
         },
         false,
@@ -9218,8 +9228,8 @@ async function openInTabs(
         let shown = 0;
         let load: ((c: construction) => Promise<string[]>) | undefined;
         try {
-            if (/\.dgo$/i.test(file.name)) {
-                const read = await readDgoFile(file);
+            if (/\.(dgo|svg|pdf|png)$/i.test(file.name)) {
+                const read = await readDgoFile(await figureFile(file));
                 pages = read.book?.pages ?? [
                     { name: fileTitle(file), figure: read.figure as DgoFigure },
                 ];
@@ -9513,8 +9523,10 @@ for (const [element, run] of [
 const dropBand = $.create("p").cls("dge-drop-tab").text(message("open_in_tab"));
 const inBand = (event: DragEvent): boolean =>
     event.clientY >= dropBand.dom().getBoundingClientRect().top;
-dropFigures((files, from, event) =>
-    inBand(event) ? void openInTabs(files) : void openChosen(files, from),
+dropFigures(
+    (files, from, event) =>
+        inBand(event) ? void openInTabs(files) : void openChosen(files, from),
+    FIGURE_FILES,
 ).add(dropBand);
 $("body").on(
     "dragover",

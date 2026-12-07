@@ -184,9 +184,11 @@ async function cropped(
     return described;
 }
 
-const select = (
+// A field of the window, which sets `values[option]`.
+export const select = <K extends string>(
     key: MessageKey,
-    option: "area" | "paper" | "orientation" | "margins",
+    values: Record<K, string>,
+    option: K,
     choices: [string, string][],
     changed: () => void,
 ): DOMElement => {
@@ -195,11 +197,11 @@ const select = (
             $.create("option").att("value", value).text(text),
         ),
     );
-    (field.dom() as HTMLSelectElement).value = options[option];
+    (field.dom() as HTMLSelectElement).value = values[option];
     field.on(
         "change",
         () => {
-            options[option] = (field.dom() as HTMLSelectElement).value;
+            values[option] = (field.dom() as HTMLSelectElement).value;
             changed();
         },
         false,
@@ -209,17 +211,18 @@ const select = (
         .add($.create("span").text(message(key)), field);
 };
 
-const check = (
+export const check = <K extends string>(
     key: MessageKey,
-    option: "all" | "title" | "background" | "gray" | "controls",
+    values: Record<K, boolean>,
+    option: K,
     changed: () => void,
 ): DOMElement => {
     const box = $.create("input").att("type", "checkbox");
-    (box.dom() as HTMLInputElement).checked = options[option];
+    (box.dom() as HTMLInputElement).checked = values[option];
     box.on(
         "change",
         () => {
-            options[option] = (box.dom() as HTMLInputElement).checked;
+            values[option] = (box.dom() as HTMLInputElement).checked;
             changed();
         },
         false,
@@ -237,7 +240,6 @@ export function showPrint(
     several: boolean,
     pages: (all: boolean) => Promise<Page[]>,
 ): void {
-    const body = $("body").addClass("dge-printing");
     const page = $.create("style");
     const sheets = $.create("div").cls("dge-print-sheets");
     // The figures, as in the editor, are left to right.
@@ -411,12 +413,78 @@ export function showPrint(
         return figure;
     }
 
+    printButton.on("click", () => window.print(), false);
+    const { overlay } = showWindow(
+        message("print"),
+        [
+            ...(several ? [check("page_list", options, "all", load)] : []),
+            select(
+                "print_area",
+                options,
+                "area",
+                [
+                    ["view", message("print_view")],
+                    ["figure", message("print_figure")],
+                ],
+                refresh,
+            ),
+            select(
+                "print_paper",
+                options,
+                "paper",
+                Object.keys(PAPERS).map((paper) => [paper, paper]),
+                refresh,
+            ),
+            select(
+                "print_orientation",
+                options,
+                "orientation",
+                [
+                    ["auto", message("print_auto")],
+                    ["portrait", message("print_portrait")],
+                    ["landscape", message("print_landscape")],
+                ],
+                refresh,
+            ),
+            select(
+                "print_margins",
+                options,
+                "margins",
+                [
+                    ["normal", message("print_normal")],
+                    ["narrow", message("print_narrow")],
+                    ["wide", message("print_wide")],
+                ],
+                refresh,
+            ),
+            check("print_title", options, "title", refresh),
+            check("print_background", options, "background", redraw),
+            check("print_gray", options, "gray", redraw),
+            check("print_controls", options, "controls", redraw),
+        ],
+        [count, printButton],
+        [page, preview, measure],
+        () => loading.then(dispose),
+    );
+    load();
+}
+
+// The window of the print or of the export, over the editor: its settings,
+// `actions` after which it is dismissed, beside `shown`. Once what
+// `closing` waits for is done, it is closed, by Escape or its button.
+export function showWindow(
+    title: string,
+    settings: DOMElement[],
+    [info, ...actions]: DOMElement[],
+    shown: DOMElement[],
+    closing: () => Promise<void>,
+): { overlay: DOMElement; close: () => void } {
+    const body = $("body").addClass("dge-printing");
     let closed = false;
     const close = (): void => {
         if (closed) return;
         closed = true;
-        void loading.then(() => {
-            dispose();
+        void closing().then(() => {
             overlay.dispose();
             body.removeClass("dge-printing");
             $("html").off("keydown", keys, true);
@@ -426,76 +494,26 @@ export function showPrint(
         .cls("dge-secondary")
         .text(message("dismiss"));
     cancel.on("click", close, false);
-    printButton.on("click", () => window.print(), false);
-
     const overlay = $.create("div")
         .cls("dge-print")
         .att("dir", DIR)
         .att("role", "dialog")
         .att("aria-modal", "true")
-        .att("aria-label", message("print"))
+        .att("aria-label", title)
         .att("tabindex", "-1")
         .add(
-            page,
             $.create("aside")
                 .cls("dge-print-controls")
                 .add(
-                    $.create("h2").text(message("print")),
+                    $.create("h2").text(title),
                     $.create("div")
                         .cls("dge-print-settings")
-                        .add(
-                            ...(several
-                                ? [check("page_list", "all", load)]
-                                : []),
-                            select(
-                                "print_area",
-                                "area",
-                                [
-                                    ["view", message("print_view")],
-                                    ["figure", message("print_figure")],
-                                ],
-                                refresh,
-                            ),
-                            select(
-                                "print_paper",
-                                "paper",
-                                Object.keys(PAPERS).map((paper) => [
-                                    paper,
-                                    paper,
-                                ]),
-                                refresh,
-                            ),
-                            select(
-                                "print_orientation",
-                                "orientation",
-                                [
-                                    ["auto", message("print_auto")],
-                                    ["portrait", message("print_portrait")],
-                                    ["landscape", message("print_landscape")],
-                                ],
-                                refresh,
-                            ),
-                            select(
-                                "print_margins",
-                                "margins",
-                                [
-                                    ["normal", message("print_normal")],
-                                    ["narrow", message("print_narrow")],
-                                    ["wide", message("print_wide")],
-                                ],
-                                refresh,
-                            ),
-                            check("print_title", "title", refresh),
-                            check("print_background", "background", redraw),
-                            check("print_gray", "gray", redraw),
-                            check("print_controls", "controls", redraw),
-                        ),
+                        .add(...settings),
                     $.create("div")
                         .cls("dge-print-actions")
-                        .add(count, cancel, printButton),
+                        .add(info, cancel, ...actions),
                 ),
-            preview,
-            measure,
+            ...shown,
         );
     // The editor's shortcuts stay out, wherever the focus is, but not the
     // browser's print.
@@ -511,5 +529,5 @@ export function showPrint(
     overlay.on("keydown", (event) => event.stopPropagation(), false);
     body.add(overlay);
     (overlay.dom() as HTMLElement).focus();
-    load();
+    return { overlay, close };
 }

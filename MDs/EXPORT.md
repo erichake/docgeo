@@ -149,7 +149,7 @@ d'export : y ajouter l'exception de ce chantier avant de commencer.
       initial +0,3 Ko, à la demande 1,6 Ko partagés, export 18,2 Ko.
 - [x] 4. Export PDF vectoriel, chargé à la demande. Fait le 2026-12-07
       (`src/editor/pdf.ts`, décisions 9 et 10) : `exportPdf(figure,
-      options)` écrit le SVG pur en PDF 1.7, `.dgo` en fichier joint ;
+    options)` écrit le SVG pur en PDF 1.7, `.dgo` en fichier joint ;
       vérifié avec Ghostscript et le moteur de macOS (textes, formules,
       champs, lieux, 3D, dégradés, images). Poids : lecteur et éditeur
       initial inchangés (export +0,1 Ko), PDF à la demande 13,5 Ko
@@ -160,8 +160,12 @@ d'export : y ajouter l'exception de ce chantier avant de commencer.
       face à l'écran (textes, formules, champs, lieux, 3D, gris). Poids :
       lecteur et éditeur initial inchangés, export à la demande +1,0 Ko,
       éliminé du build tant que l'étape 6 ne l'appelle pas.
-- [ ] 6. Fenêtre « Exporter… » (réutilisant celle de l'impression) et ouverture des
-      fichiers exportés comme figures.
+- [x] 6. Fenêtre « Exporter… » (réutilisant celle de l'impression) et ouverture des
+      fichiers exportés comme figures. Fait le 2026-12-07 (décision 12) :
+      `export_window.ts`, cadre partagé `showWindow` de `print.ts` ; SVG,
+      PDF ou PNG exportés rouverts par l'éditeur (`exported.ts`). Poids :
+      lecteur +8 octets (filtre du dépôt), éditeur initial +0,7 Ko, à la
+      demande fenêtre et export 22,0 Ko, PDF 13,5 Ko, lecture 0,6 Ko.
 - [ ] 7. Style d'ouvrage.
 - [ ] 8. Export par lots en ligne de commande.
 - [ ] 9. Manuel (12 langues) et mention de licence.
@@ -225,17 +229,29 @@ d'export : y ajouter l'exception de ce chantier avant de commencer.
    quasi nulle, que PDF dessinerait au plus fin, est omis. Le `.dgo`
    gzip est joint au PDF (`figure.dgo`, `/EmbeddedFiles` et `/AF`).
 10. **Polices du PDF nommées, non embarquées** : le navigateur ne donne
-   pas le fichier d'une police du système (décision 2). Chaque police est
-   déclarée TrueType par son nom (`Verdana,Bold`…, génériques en Arial,
-   TimesNewRoman, CourierNew), avec les largeurs que le navigateur mesure,
-   et chaque suite de caractères est placée où le navigateur la met
-   (`getStartPositionOfChar`) : une police substituée garde la place du
-   texte. Codage WinAnsi, les autres caractères (Ω, π, →…) dans ses codes
-   libres par `Differences` (`uni03A9`), d'autres polices du même nom au
-   besoin ; `ToUnicode` pour copier le texte.
+    pas le fichier d'une police du système (décision 2). Chaque police est
+    déclarée TrueType par son nom (`Verdana,Bold`…, génériques en Arial,
+    TimesNewRoman, CourierNew), avec les largeurs que le navigateur mesure,
+    et chaque suite de caractères est placée où le navigateur la met
+    (`getStartPositionOfChar`) : une police substituée garde la place du
+    texte. Codage WinAnsi, les autres caractères (Ω, π, →…) dans ses codes
+    libres par `Differences` (`uni03A9`), d'autres polices du même nom au
+    besoin ; `ToUnicode` pour copier le texte.
 11. **PNG rasterisé par le navigateur** depuis le SVG pur (image SVG
-   dessinée dans un canevas à la taille de la résolution, pas un
-   agrandissement de pixels), fond transparent comme le SVG. Résolution
-   déclarée dans un bloc `pHYs` (remplaçant celui du navigateur, s'il en
-   écrit un) ; `.dgo` gzip en base 64 dans un bloc `tEXt` de mot-clé
-   `docgeo:dgo`, comme dans les métadonnées du SVG.
+    dessinée dans un canevas à la taille de la résolution, pas un
+    agrandissement de pixels), fond transparent comme le SVG. Résolution
+    déclarée dans un bloc `pHYs` (remplaçant celui du navigateur, s'il en
+    écrit un) ; `.dgo` gzip en base 64 dans un bloc `tEXt` de mot-clé
+    `docgeo:dgo`, comme dans les métadonnées du SVG.
+12. **Fenêtre d'export** : le cadre de celle de l'impression (réglages à
+    gauche, aperçu à droite), ses champs et sa case « Niveaux de gris »,
+    plutôt que « Noir et blanc » : même mot, même effet que l'impression.
+    Largeur vide = taille de l'écran (montrée en indication) ; échelle
+    réelle seulement si la première vue est un plan. L'aperçu est le SVG
+    exporté lui-même, en image à sa taille physique (réduite pour tenir),
+    avec ses dimensions en mm et, en PNG, en pixels. Les fichiers exportés
+    (SVG, PDF, PNG) s'ouvrent comme des figures dans l'éditeur seulement
+    (sélecteur, dépôt, onglets), pas dans le lecteur ni comme fichiers
+    associés de l'application installée : ouvrir toutes les images PNG ne
+    doit pas revenir à DocGeo. Un fichier sans figure est refusé avec un
+    message.

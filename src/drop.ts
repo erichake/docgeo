@@ -18,14 +18,18 @@ $("head").append(`<style>
 export const hasFiles = (event: DragEvent): boolean =>
     event.dataTransfer!.types.includes("Files");
 
-// The figure files dropped, with the first one's handle where the browser
-// gives one, which it only gives during the event.
-export function droppedFigures(event: DragEvent): {
+// The figure files dropped, those whose names `figures` matches, with the
+// first one's handle where the browser gives one, which it only gives
+// during the event.
+export function droppedFigures(
+    event: DragEvent,
+    figures = /\.(dgo|dgp|ggb)$/i,
+): {
     files: File[];
     from?: Promise<FileSystemHandle | null>;
 } {
     const items = [...event.dataTransfer!.items].filter((item) =>
-        /\.(dgo|dgp|ggb)$/i.test(item.getAsFile()?.name ?? ""),
+        figures.test(item.getAsFile()?.name ?? ""),
     );
     return {
         files: items.map((item) => item.getAsFile()!),
@@ -42,6 +46,7 @@ export function dropFigures(
         from: Promise<FileSystemHandle | null> | undefined,
         event: DragEvent,
     ) => void,
+    figures?: RegExp,
 ): DOMElement {
     const veil = $.create("div")
         .cls("docgeo-drop")
@@ -73,7 +78,7 @@ export function dropFigures(
             if (!hasFiles(event)) return;
             event.preventDefault();
             veil.removeClass("on");
-            const { files, from } = droppedFigures(event);
+            const { files, from } = droppedFigures(event, figures);
             if (files.length) open(files, from, event);
         },
         false,
