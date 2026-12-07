@@ -1,8 +1,12 @@
+import type { construction } from "../construction";
+import type { construction_object } from "../objects/construction_object";
 import { gzipped, type DgoFigure } from "../dgo";
 import { $ } from "../dom";
 import { loadKaTeX } from "../objects/expression_object";
+import { list_object } from "../objects/list_object";
+import { point_object } from "../objects/point_object";
 import { glyphPath, readWoff, round, type Font } from "./glyphs";
-import { grayDrawing } from "./gray";
+import { grayDrawing, type Recolor } from "./gray";
 import { build, drawn, PX_PER_MM, size } from "./print";
 
 // The figure exported for publishing, as a pure SVG file: see EXPORT.md.
@@ -797,13 +801,153 @@ function zoomed(figure: DgoFigure, k: number): DgoFigure {
     };
 }
 
+// A book's style: the font of its texts and, in points, the size of its
+// texts, the thickness of its lines and the diameter of its points; the
+// colors that replace its own.
+export interface BookStyle {
+    font?: string;
+    text?: number;
+    line?: number;
+    point?: number;
+    palette?: string[];
+}
+
+// The points of a pixel.
+const PT = 0.75;
+
+// The book style a style file holds, what it holds rightly; null if it
+// holds none.
+export function readStyle(json: unknown): BookStyle | null {
+    const style = json as Record<string, unknown> | null;
+    if (style?.docgeo !== "style") return null;
+    const { font, palette } = style;
+    const read: BookStyle = {};
+    if (typeof font === "string" && /^[\p{L}\p{N} ,'-]+$/u.test(font))
+        read.font = font;
+    (["text", "line", "point"] as const).forEach((key) => {
+        const n = style[key];
+        if (typeof n === "number" && n > 0 && n < 1000) read[key] = n;
+    });
+    if (Array.isArray(palette))
+        read.palette = palette.filter(
+            (color) =>
+                typeof color === "string" && /^#[\da-f]{6}$/i.test(color),
+        );
+    return read;
+}
+
+// The most frequent of the values, the smallest of them if several are;
+// `none` if there are none.
+function mode(values: number[], none: number): number {
+    const counts = new Map<number, number>();
+    values.forEach((value) => counts.set(value, (counts.get(value) ?? 0) + 1));
+    let [best, most] = [none, 0];
+    counts.forEach((count, value) => {
+        if (count > most || (count === most && value < best))
+            [best, most] = [value, count];
+    });
+    return best;
+}
+
+// The figure's objects as large as the style makes them, in proportion to
+// the figure's most frequent text size, line thickness and point size,
+// whatever made them: DGPad's, GeoGebra's and DocGeo's own figures look
+// alike.
+function restyle(c: construction, { text, line, point }: BookStyle): void {
+    if (!(text || line || point)) return;
+    const shown = c.OBJS.V.filter(
+        (object) => object.hasView && object.isVisible,
+    );
+    const dotted = (object: construction_object): boolean =>
+        object instanceof point_object ||
+        (object instanceof list_object && object.nature === "point");
+    const ratio = (pt: number | undefined, px: number[], none: number) =>
+        pt ? pt / PT / mode(px, none) : 1;
+    const [dots, lines] = [
+        shown.filter(dotted),
+        shown.filter((object) => !dotted(object) && object.size > 0),
+    ];
+    const k = {
+        text: ratio(
+            text,
+            shown.map(({ fontSize }) => fontSize),
+            16,
+        ),
+        line: ratio(
+            line,
+            lines.map(({ size }) => size),
+            2,
+        ),
+        point: ratio(
+            point,
+            dots.map(({ size }) => 2 * size),
+            12,
+        ),
+    };
+    c.OBJS.V.forEach((object) => {
+        if (dotted(object)) {
+            object.size *= k.point;
+            (object as point_object).border *= k.line;
+        } else object.size *= k.line;
+        object.fontSize *= k.text;
+        if (object.hasView) object.createSVG();
+    });
+    c.invalidateProjection();
+    c.flush();
+}
+
+// [hue in sixths of a turn, chroma, lightness], from 0 to 255.
+function hsl([r, g, b]: number[]): number[] {
+    const [max, min] = [Math.max(r, g, b), Math.min(r, g, b)];
+    const c = max - min;
+    const hue = !c
+        ? 0
+        : max === r
+          ? ((g - b) / c + 6) % 6
+          : max === g
+            ? (b - r) / c + 2
+            : (r - g) / c + 4;
+    return [hue, c, (max + min) / 2];
+}
+
+// Of a pale color, a fill's, kept as pale.
+const PALE = 191;
+
+// A color as the palette's nearest in hue, a pale one mixed with white to
+// stay as light; a gray kept.
+export function paletted(palette: string[]): Recolor {
+    const colors = palette.map((hex) =>
+        [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)),
+    );
+    const hued = colors.filter((color) => hsl(color)[1] >= 32);
+    const candidates = hued.length ? hued : colors;
+    return (rgb) => {
+        const [hue, chroma, lightness] = hsl(rgb);
+        if (chroma < 32) return rgb;
+        const distance = (color: number[]): number => {
+            const d = Math.abs(hsl(color)[0] - hue);
+            return Math.min(d, 6 - d);
+        };
+        const color = candidates.reduce((a, b) =>
+            distance(b) < distance(a) ? b : a,
+        );
+        const own = hsl(color)[2];
+        const t =
+            lightness > PALE && lightness > own
+                ? (lightness - own) / (255 - own)
+                : 0;
+        return color.map((v) => Math.round(v + (255 - v) * t));
+    };
+}
+
 // In millimeters, the width of the figure's drawing, or the length of a
 // unit of its coordinate system, which sets it; by default, as large as
-// the screen shows it. Its colors, or their grays.
+// the screen shows it. Its colors, or their grays; its book's style.
 export interface ExportOptions {
     width?: number;
     unit?: number;
     gray?: boolean;
+    style?: BookStyle;
 }
 
 // The figure described, drawn anew, as an SVG file: only what shows of it,
@@ -923,12 +1067,10 @@ function chunk(type: string, data: Uint8Array): Uint8Array<ArrayBuffer> {
 }
 
 // The figure's pure SVG drawing, in pixels, and the millimeters of a pixel.
-async function drawing(
-    figure: DgoFigure,
-    { width, unit, gray = false }: ExportOptions,
-) {
+async function drawing(figure: DgoFigure, options: ExportOptions) {
+    const { width, unit } = options;
     let k = unit ? (unit * PX_PER_MM) / (figure.v.u as number) : 1;
-    let shown = await render(figure, k, gray);
+    let shown = await render(figure, k, options);
     if (width) {
         // Its margins, labels and points don't grow with it, its texts
         // not at all: if they make it, it is drawn as it was before the
@@ -949,7 +1091,7 @@ async function drawing(
                 Math.max(k + (target - shown.w) / slope, k / 4),
                 k * 4,
             );
-            shown = await render(figure, k, gray);
+            shown = await render(figure, k, options);
         }
         last?.shown.dispose();
     }
@@ -957,18 +1099,31 @@ async function drawing(
 }
 
 // The figure described, zoomed k times, drawn anew in SVG alone, framed on
-// what shows of it, its texts whole, in pixels, in grays if asked.
-async function render(described: DgoFigure, k: number, gray: boolean) {
+// what shows of it, its texts whole, in pixels, in grays if asked, in its
+// book's style.
+async function render(
+    described: DgoFigure,
+    k: number,
+    { gray, style = {} }: ExportOptions,
+) {
     const figure = zoomed(described, k);
     const [width, height] = size(figure);
     const c = build(figure, [width, height]);
-    const room = $.create("div").stl(
-        `position:relative;width:${width}px;height:${height}px`,
-    );
+    restyle(c, style);
+    const room = $.create("div")
+        .att("data-export", "")
+        .stl(`position:relative;width:${width}px;height:${height}px`);
     const measure = $.create("div")
         .att("dir", "ltr")
         .stl("position:fixed;top:0;left:0;width:0;height:0;overflow:hidden")
         .add(room);
+    // Laid out in it, but not formulas.
+    if (style.font)
+        measure.add(
+            $.create("style").text(
+                `[data-export] text,[data-export] foreignObject :not(.katex,.katex *){font-family:${style.font}!important}`,
+            ),
+        );
     $("body").add(measure);
     const svgs = c.views.map(({ svg }) => {
         room.add(svg.stl("visibility", "visible"));
@@ -978,7 +1133,11 @@ async function render(described: DgoFigure, k: number, gray: boolean) {
     await loadKaTeX();
     room.height();
     await document.fonts.ready;
-    if (gray) await Promise.all(svgs.map(grayDrawing));
+    if (style.palette?.length) {
+        const change = paletted(style.palette);
+        await Promise.all(svgs.map((svg) => grayDrawing(svg, change)));
+    }
+    if (gray) await Promise.all(svgs.map((svg) => grayDrawing(svg)));
 
     const ids = new Set(
         svgs.flatMap((svg) =>

@@ -1,5 +1,6 @@
-// A drawing in grays, for the print and the export: see EXPORT.md. Without
-// dom.ts: loaded on demand, it would split the player's chunk that holds it.
+// A drawing in grays, for the print and the export, or in a book's palette:
+// see EXPORT.md. Without dom.ts: loaded on demand, it would split the
+// player's chunk that holds it.
 
 const COLORS = [
     "fill",
@@ -26,15 +27,19 @@ export function luminance(r: number, g: number, b: number): number {
     );
 }
 
-// A computed color as its gray, its opacity kept; null if it is no color
-// or transparent.
-export function grayed(value: string): string | null {
+// A color's channels, from 0 to 255, changed.
+export type Recolor = (rgb: number[]) => number[];
+
+const toGray: Recolor = ([r, g, b]) => Array(3).fill(luminance(r, g, b));
+
+// A computed color changed, as its gray by default, its opacity kept; null
+// if it is no color or transparent.
+export function grayed(value: string, change = toGray): string | null {
     if (!/^(rgb|color)/.test(value)) return null;
     const scale = value.startsWith("color(") ? 255 : 1;
     const [r, g, b, alpha = 1] = value.match(NUMBER)!.map(Number);
     if (!alpha) return null;
-    const y = luminance(r * scale, g * scale, b * scale);
-    return `rgba(${y}, ${y}, ${y}, ${alpha})`;
+    return `rgba(${change([r * scale, g * scale, b * scale]).join(", ")}, ${alpha})`;
 }
 
 // An image's pixels as their grays, in a PNG; null if it can't be read.
@@ -68,8 +73,12 @@ async function grayImage(url: string): Promise<string | null> {
 }
 
 // The drawing shown, its colors and those of its images written as their
-// grays of the same luminance, without any filter, its opacities kept.
-export async function grayDrawing(svg: SVGSVGElement): Promise<void> {
+// grays of the same luminance, without any filter, its opacities kept; or
+// its colors alone changed.
+export async function grayDrawing(
+    svg: SVGSVGElement,
+    change = toGray,
+): Promise<void> {
     const elements = [svg, ...svg.querySelectorAll("*")];
     // All read before any is written, which would change what the others
     // inherit.
@@ -77,7 +86,7 @@ export async function grayDrawing(svg: SVGSVGElement): Promise<void> {
         .map((element) => {
             const style = getComputedStyle(element);
             return COLORS.flatMap((name) => {
-                const gray = grayed(style.getPropertyValue(name));
+                const gray = grayed(style.getPropertyValue(name), change);
                 return gray
                     ? [
                           () =>
@@ -91,6 +100,7 @@ export async function grayDrawing(svg: SVGSVGElement): Promise<void> {
         })
         .flat()
         .forEach((write) => write());
+    if (change !== toGray) return;
     await Promise.all(
         [...svg.querySelectorAll("image")].map(async (image) => {
             const url = await grayImage(image.getAttribute("href") ?? "");

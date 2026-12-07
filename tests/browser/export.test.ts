@@ -8,6 +8,8 @@ import {
     idOf,
     lean,
     paint,
+    paletted,
+    readStyle,
     type ExportOptions,
 } from "../../src/editor/export";
 import { exportedFigure } from "../../src/editor/exported";
@@ -262,6 +264,86 @@ describe("Grays", () => {
         context.drawImage(read, 0, 0);
         const pixels = context.getImageData(0, 0, 2, 1).data;
         expect([...pixels]).toEqual([127, 127, 127, 255, 76, 76, 76, 255]);
+    });
+});
+
+describe("Book style", () => {
+    it("is read from a style file, what it holds rightly", () => {
+        expect(readStyle({ font: "Georgia" })).toBeNull();
+        expect(readStyle(null)).toBeNull();
+        expect(
+            readStyle({
+                docgeo: "style",
+                font: "Times New Roman, serif",
+                text: 9,
+                line: -1,
+                point: "4",
+                palette: ["#0070c0", "red", "#C00000"],
+            }),
+        ).toEqual({
+            font: "Times New Roman, serif",
+            text: 9,
+            palette: ["#0070c0", "#C00000"],
+        });
+        expect(readStyle({ docgeo: "style", font: "a}b{" })).toEqual({});
+    });
+
+    it("replaces a color with the palette's nearest in hue", () => {
+        const change = paletted(["#0070c0", "#c00000", "#000000"]);
+        expect(change([35, 141, 227])).toEqual([0, 112, 192]);
+        expect(change([180, 80, 80])).toEqual([192, 0, 0]);
+        // A gray kept, a light color as light.
+        expect(change([80, 80, 80])).toEqual([80, 80, 80]);
+        const [r, g, b] = change([200, 220, 255]);
+        expect(r).toBeGreaterThan(150);
+        expect(b).toBeGreaterThan(g);
+        expect(paletted(["#000000"])([255, 0, 0])).toEqual([0, 0, 0]);
+    });
+
+    it("draws the figure's usual texts, lines and points as large as it says", async () => {
+        const figure = {
+            dgo: 1 as const,
+            v: { o: [400, 300], u: 40, w: 800, h: 600, ax: 0 },
+            st: [{ sn: 1 }, { s: 8 }],
+            o: [
+                ["Pt", "A", [-1, 0], 0],
+                ["Pt", "B", [2, 0]],
+                ["Pt", "C", [0, 3]],
+                ["Seg", "s", [0, 1]],
+                ["Seg", "u", [1, 2]],
+                ["Line", "d", [1, 2]],
+                ["Seg", "t", [0, 2], 1],
+            ],
+        };
+        const svg = await parsed(
+            await exportSvg(figure, {
+                style: {
+                    font: "Georgia",
+                    text: 9,
+                    line: 0.75,
+                    point: 3,
+                    palette: ["#c00000"],
+                },
+            }),
+        );
+        const width = (name: string) =>
+            +(
+                svg
+                    .querySelector(`#${name} path`)!
+                    .getAttribute("stroke-width") ?? 1
+            );
+        expect(svg.querySelector("#s path")!.getAttribute("d")).toMatch(/^M/);
+        expect(width("s")).toBe(1);
+        // The figure's most frequent thickness, a segment's, as asked.
+        expect(width("d")).toBe(0.5);
+        expect(width("t")).toBe(2);
+        expect(+svg.querySelector("#B circle")!.getAttribute("r")!).toBe(2);
+        const name = svg.querySelector("#A text")!;
+        expect(name.getAttribute("font-family")).toBe("Georgia");
+        expect(+name.getAttribute("font-size")!).toBe(12);
+        expect(svg.querySelector("#s [stroke]")!.getAttribute("stroke")).toBe(
+            "#c00000",
+        );
     });
 });
 

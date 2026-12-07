@@ -108,8 +108,8 @@ de chaque objet.
 
 - **Style d'ouvrage** : un jeu de réglages (polices, épaisseurs, taille des
   points, palette) appliqué à toutes les figures d'un ouvrage pour leur donner
-  une identité graphique homogène. C'est un réglage de la figure, ou un
-  fichier de style partagé, choisi une fois et non à chaque export.
+  une identité graphique homogène. C'est un fichier de style partagé, choisi
+  une fois et non à chaque export (décision 13).
 - **Export par lots** : un dossier de `.dgo` exporté en SVG, PDF ou PNG d'un
   coup, en ligne de commande, pour les ouvrages de plusieurs centaines de
   figures. Mêmes réglages que la fenêtre.
@@ -166,7 +166,12 @@ d'export : y ajouter l'exception de ce chantier avant de commencer.
       PDF ou PNG exportés rouverts par l'éditeur (`exported.ts`). Poids :
       lecteur +8 octets (filtre du dépôt), éditeur initial +0,7 Ko, à la
       demande fenêtre et export 22,0 Ko, PDF 13,5 Ko, lecture 0,6 Ko.
-- [ ] 7. Style d'ouvrage.
+- [x] 7. Style d'ouvrage. Fait le 2026-12-07 (décision 13) : fichier de
+      style JSON ouvert ou enregistré dans la fenêtre d'export, gardé par
+      l'éditeur ; police, corps, traits, points et palette appliqués à
+      l'export seul (`exportSvg(figure, { style })`). Poids : lecteur
+      inchangé, éditeur initial +0,3 Ko (messages), à la demande fenêtre et
+      export 26,2 Ko (+4,1 Ko), gris partagés +38 octets.
 - [ ] 8. Export par lots en ligne de commande.
 - [ ] 9. Manuel (12 langues) et mention de licence.
 
@@ -255,3 +260,26 @@ d'export : y ajouter l'exception de ce chantier avant de commencer.
     associés de l'application installée : ouvrir toutes les images PNG ne
     doit pas revenir à DocGeo. Un fichier sans figure est refusé avec un
     message.
+13. **Style d'ouvrage en fichier partagé**, pas en réglage de la figure : un
+    seul fichier pour les centaines de figures d'un ouvrage, que l'export
+    par lots reprendra, et une figure ne change pas d'un ouvrage à l'autre
+    (le `.dgo` embarqué reste le sien). C'est du JSON (`{"docgeo": "style",
+    "font", "text", "line", "point", "palette"}`), tailles en points, lu et
+    contrôlé (`readStyle`) : la police n'admet que lettres, chiffres,
+    espaces, virgules, apostrophes et tirets, sûre dans la règle CSS qui
+    l'impose. La case « Style d'ouvrage » de la fenêtre d'export déplie ses
+    champs, que l'éditeur garde (`localStorage`), et ouvre ou enregistre ce
+    fichier. Appliqué à l'export seul, sur la figure redessinée : la police
+    par une règle CSS posée avant la mise en page (formules exclues,
+    toujours en glyphes de KaTeX) ; corps, traits et points en proportion
+    de la valeur **la plus fréquente** de la figure (corps, épaisseur hors
+    points, diamètre des points), pas du défaut de leur type : figures de
+    DGPad (traits de 1), de GeoGebra et de DocGeo prennent la même allure,
+    et un trait que l'auteur a épaissi le reste en proportion ; le contour
+    des points suit les traits. Les textes de DGPad (`Html`), mis en page
+    par leur auteur, gardent leur corps mais prennent la police. Palette :
+    une couleur saturée (chroma ≥ 32 sur 255) prend celle de la palette la
+    plus proche en teinte, mêlée de blanc si elle était pâle (clarté
+    > 191, remplissages) pour le rester ; gris, opacités et images gardés ;
+    les niveaux de gris s'appliquent ensuite (`gray.ts` change une couleur
+    par une fonction quelconque, le gris par défaut).
