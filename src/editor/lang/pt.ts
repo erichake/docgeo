@@ -40,6 +40,8 @@ const pt: Texts = {
         menu_tools: "Ferramentas",
         about: "Acerca de…",
         license_github: "Licença e GitHub",
+        images_free:
+            "As imagens exportadas são livres de direitos, inclusive para uso comercial.",
         doctools_title: "O DocGeo faz parte do DocTools",
         doctools_description:
             "O DocGeo é o software de geometria do DocTools, uma plataforma de remediação, avaliação e partilha de documentos",

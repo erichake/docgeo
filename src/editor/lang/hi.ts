@@ -41,6 +41,8 @@ const hi: Texts = {
         menu_tools: "उपकरण",
         about: "परिचय…",
         license_github: "लाइसेंस और GitHub",
+        images_free:
+            "निर्यात की गई छवियाँ रॉयल्टी-मुक्त हैं, व्यावसायिक उपयोग के लिए भी।",
         doctools_title: "DocGeo, DocTools का हिस्सा है",
         doctools_description:
             "DocGeo, DocTools का ज्यामिति सॉफ़्टवेयर है, जो सुधारात्मक शिक्षण, मूल्यांकन और दस्तावेज़ साझा करने का एक मंच है",

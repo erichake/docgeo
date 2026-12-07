@@ -39,6 +39,7 @@ const zh: Texts = {
         menu_tools: "工具",
         about: "关于…",
         license_github: "许可证与 GitHub",
+        images_free: "导出的图像免版税，商业用途亦可。",
         doctools_title: "DocGeo 是 DocTools 的一部分",
         doctools_description:
             "DocGeo 是 DocTools 的几何软件，DocTools 是一个用于补救教学、评估和文档共享的平台",

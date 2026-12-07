@@ -39,6 +39,8 @@ const ar: Texts = {
         menu_tools: "أدوات",
         about: "حول…",
         license_github: "الترخيص وGitHub",
+        images_free:
+            "الصور المصدَّرة خالية من حقوق الاستخدام، حتى للاستخدام التجاري.",
         doctools_title: "DocGeo جزء من DocTools",
         doctools_description:
             "DocGeo هو برنامج الهندسة في DocTools، وهي منصة للدعم التعليمي والتقييم ومشاركة المستندات",

@@ -41,6 +41,8 @@ const el: Texts = {
         menu_tools: "Εργαλεία",
         about: "Σχετικά…",
         license_github: "Άδεια & GitHub",
+        images_free:
+            "Οι εξαγόμενες εικόνες είναι ελεύθερες δικαιωμάτων, ακόμη και για εμπορική χρήση.",
         doctools_title: "Το DocGeo αποτελεί μέρος του DocTools",
         doctools_description:
             "Το DocGeo είναι το λογισμικό γεωμετρίας του DocTools, μιας πλατφόρμας για ενισχυτική διδασκαλία, αξιολόγηση και κοινή χρήση εγγράφων",

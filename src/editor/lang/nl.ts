@@ -40,6 +40,8 @@ const nl: Texts = {
         menu_tools: "Extra",
         about: "Over…",
         license_github: "Licentie & GitHub",
+        images_free:
+            "Geëxporteerde afbeeldingen zijn rechtenvrij, ook voor commercieel gebruik.",
         doctools_title: "DocGeo maakt deel uit van DocTools",
         doctools_description:
             "DocGeo is de meetkundesoftware van DocTools, een platform voor remediëring, evaluatie en het delen van documenten",

@@ -58,11 +58,18 @@
 }
 .dge-about-footer {
     display: flex;
-    justify-content: flex-end;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
     padding: 8px 14px 10px;
     border-top: 1px solid #f1f5f9;
 }
+.dge-about-footer span {
+    color: #94a3b8;
+    font-size: 11px;
+}
 .dge-about-footer a {
+    flex: none;
     color: #94a3b8;
     font-size: 11px;
     text-decoration: underline;

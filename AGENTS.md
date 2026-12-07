@@ -72,7 +72,7 @@ ce mémo avant d'y toucher.
 
 Exception : l'export des figures pour l'édition (SVG pur, PDF, PNG haute
 résolution, niveaux de gris, dimensions physiques), décrit dans
-`MDs/EXPORT.md`, est un chantier ouvert : il relève de l'éditeur, comme
+`MDs/EXPORT.md`, est en place (chantier terminé le 2026-12-07) : il relève de l'éditeur, comme
 l'impression ; le lecteur n'en reçoit rien, et ce qui est lourd (formules,
 PDF) est chargé à la demande. Lire ce mémo avant d'y toucher.
 

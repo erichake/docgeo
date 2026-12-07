@@ -1,7 +1,7 @@
 # Export des figures pour l'édition
 
-Chantier : permettre à ceux qui publient des livres, des manuels scolaires ou
-des revues d'exporter les figures de DocGeo en illustrations vectorielles
+Chantier terminé le 2026-12-07. Il permettait à ceux qui publient des
+livres, des manuels scolaires ou des revues d'exporter les figures de DocGeo en illustrations vectorielles
 prêtes pour la mise en page (InDesign, Illustrator, Affinity, Scribus…).
 
 ## Pourquoi DocGeo s'y prête
@@ -177,7 +177,12 @@ d'export : y ajouter l'exception de ce chantier avant de commencer.
       --width … --scale … --dpi … --gray --style … --out …`
       (`tools/export/`), 36 figures de `tests/dgo` en 4 s (SVG), 5,5 s (PNG).
       Poids : lecteur et éditeur inchangés (aucun fichier de `src/` touché).
-- [ ] 9. Manuel (12 langues) et mention de licence.
+- [x] 9. Manuel (12 langues) et mention de licence. Fait le 2026-12-07 :
+      section « Exporter pour l'édition » de `demarrage.html#exporter`,
+      capture `exporter.webp`, menu Fichier de `interface.html` ; phrase de
+      licence dans le manuel et dans « À propos » (`images_free`). L'export
+      par lots, qui tourne depuis le dépôt (décision 14), reste hors du
+      manuel. Poids : lecteur inchangé, éditeur initial +0,3 Ko.
 
 ## Décisions
 

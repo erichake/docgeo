@@ -38,6 +38,8 @@ export default {
     menu_tools: "Tools",
     about: "About…",
     license_github: "License & GitHub",
+    images_free:
+        "Exported images are royalty-free, including for commercial use.",
     doctools_title: "DocGeo is part of DocTools",
     doctools_description:
         "DocGeo is the geometry software in DocTools, a platform for remediation, assessment and document sharing",

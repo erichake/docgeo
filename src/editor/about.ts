@@ -41,7 +41,10 @@ function showAbout(): void {
                     ),
                 $.create("div")
                     .cls("dge-about-footer")
-                    .add(link(message("license_github"), GITHUB)),
+                    .add(
+                        $.create("span").text(message("images_free")),
+                        link(message("license_github"), GITHUB),
+                    ),
             ),
         );
     const element = dialog.dom() as HTMLDialogElement;

@@ -347,6 +347,23 @@ export const SHOTS = [
         },
     },
     {
+        file: "exporter.webp",
+        page: "editor.html",
+        run: async ({ page, type, t }) => {
+            await type(TRIANGLE);
+            await page.click(
+                `.dge-menubar > div > button:has-text("${await t("menu_file")}")`,
+            );
+            await page.click(
+                `.dge-menu-popup button:has-text("${await t("export_figure")}…")`,
+            );
+            await page.waitForSelector(
+                ".dge-export-preview:not(.dge-busy) img[src]",
+            );
+            await page.waitForTimeout(500);
+        },
+    },
+    {
         file: "proprietes.webp",
         page: "editor.html",
         run: async ({ page, type, point, button }) => {

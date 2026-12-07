@@ -67,7 +67,7 @@ export function showExport(
     const preview = $.create("div")
         .cls("dge-print-preview dge-export-preview")
         .add(image);
-    const info = $.create("span");
+    const info = $.create("span").att("dir", "ltr");
     const exportButton = $.create("button")
         .cls("dge-done")
         .text(message("export_figure"));
