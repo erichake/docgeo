@@ -18,6 +18,7 @@ describe("Batch export", () => {
                 "--dpi",
                 "600",
                 "--gray",
+                "--background",
                 "--style",
                 "livre.json",
                 "--out",
@@ -30,6 +31,7 @@ describe("Batch export", () => {
             scale: 0.5,
             dpi: 600,
             gray: true,
+            background: true,
             style: "livre.json",
             out: "images",
             paths: ["chapitre1", "chapitre2"],
@@ -38,6 +40,7 @@ describe("Batch export", () => {
             format: "svg",
             dpi: 300,
             gray: false,
+            background: false,
             paths: ["a.dgo"],
         });
     });

@@ -30,6 +30,7 @@ const options = {
     unit: 1,
     dpi: 300,
     gray: false,
+    background: false,
 };
 
 type Numeric = "width" | "unit" | "dpi";
@@ -288,6 +289,7 @@ export function showExport(
 
     const settings = (): ExportOptions => ({
         gray: options.gray,
+        background: options.background,
         ...(styled.on && { style }),
         ...(flat && options.real
             ? { unit: options.unit * 10 }
@@ -338,6 +340,7 @@ export function showExport(
             labelled(message("export_width"), width),
             ...(flat ? [real] : []),
             check("print_gray", options, "gray", update),
+            check("print_background", options, "background", update),
             check("export_style", styled, "on", () => {
                 localStorage.setItem(STYLE_ON, String(styled.on));
                 showStyle();

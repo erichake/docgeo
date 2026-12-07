@@ -100,6 +100,48 @@ describe("SVG export for publishing", () => {
         expect(width).toBeLessThan(800);
         expect(height).toBeLessThan(200);
     });
+
+    it("paints its views' background colors only if asked", async () => {
+        const described = {
+            ...(await describedFigure("texts.dgp")),
+            bg: "#c6e6f2",
+        };
+        const first = async (options: ExportOptions) =>
+            (await parsed(await exportSvg(described, options))).querySelector(
+                "metadata + *",
+            )!;
+        expect((await first({})).tagName).not.toBe("rect");
+        const rect = await first({ background: true });
+        expect(rect.tagName).toBe("rect");
+        expect(rect.getAttribute("fill")).toBe("#c6e6f2");
+        const svg = rect.parentElement!;
+        expect(
+            ["x", "y", "width", "height"].map((key) =>
+                Number(rect.getAttribute(key)),
+            ),
+        ).toEqual(viewBox(svg));
+        expect(
+            (await first({ background: true, gray: true })).getAttribute(
+                "fill",
+            ),
+        ).toBe("#e1e1e1");
+
+        const two = await parsed(
+            await exportSvg(
+                {
+                    ...described,
+                    v: { ...described.v, cw: 0.5 },
+                    vs: [{ o: [0, 0], u: 40, cw: 0.5, bg: "#ff0000" }],
+                },
+                { background: true },
+            ),
+        );
+        expect(
+            [...two.querySelectorAll("[clip-path] > rect:first-child")].map(
+                (view) => view.getAttribute("fill"),
+            ),
+        ).toEqual(["#c6e6f2", "#ff0000"]);
+    });
 });
 
 describe("SVG export's dimensions", () => {

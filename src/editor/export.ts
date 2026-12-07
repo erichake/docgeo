@@ -6,7 +6,7 @@ import { loadKaTeX } from "../objects/expression_object";
 import { list_object } from "../objects/list_object";
 import { point_object } from "../objects/point_object";
 import { glyphPath, readWoff, round, type Font } from "./glyphs";
-import { grayDrawing, type Recolor } from "./gray";
+import { grayDrawing, grayed, type Recolor } from "./gray";
 import { build, drawn, PX_PER_MM, size } from "./print";
 
 // The figure exported for publishing, as a pure SVG file: see EXPORT.md.
@@ -942,11 +942,13 @@ export function paletted(palette: string[]): Recolor {
 
 // In millimeters, the width of the figure's drawing, or the length of a
 // unit of its coordinate system, which sets it; by default, as large as
-// the screen shows it. Its colors, or their grays; its book's style.
+// the screen shows it. Its colors, or their grays; its book's style; the
+// color of its views' backgrounds, else none.
 export interface ExportOptions {
     width?: number;
     unit?: number;
     gray?: boolean;
+    background?: boolean;
     style?: BookStyle;
 }
 
@@ -991,7 +993,7 @@ export async function exportPdf(
 }
 
 // The same drawing as a PNG image, of dpi dots per inch, which it
-// declares, on a transparent background, its .dgo file in a text chunk.
+// declares, on a transparent background unless asked, its .dgo file in a text chunk.
 export async function exportPng(
     figure: DgoFigure,
     { dpi = 300, ...options }: ExportOptions & { dpi?: number } = {},
@@ -1104,7 +1106,7 @@ async function drawing(figure: DgoFigure, options: ExportOptions) {
 async function render(
     described: DgoFigure,
     k: number,
-    { gray, style = {} }: ExportOptions,
+    { gray, style = {}, background }: ExportOptions,
 ) {
     const figure = zoomed(described, k);
     const [width, height] = size(figure);
@@ -1129,6 +1131,21 @@ async function render(
         room.add(svg.stl("visibility", "visible"));
         return svg.dom() as SVGSVGElement;
     });
+    // Their colors alone, not their images, nor the book's palette.
+    const backgrounds = svgs.map((svg) => {
+        const { backgroundColor } = getComputedStyle(svg);
+        return background
+            ? paint((gray && grayed(backgroundColor)) || backgroundColor)
+            : null;
+    });
+    const paintBackground = (
+        view: Element,
+        index: number,
+        box: Record<string, number>,
+    ): void => {
+        const color = backgrounds[index];
+        if (color) view.prepend(add(view, "rect", { ...box, ...fill(color) }));
+    };
     // Its formulas drawn, in their fonts, which a layout loads.
     await loadKaTeX();
     room.height();
@@ -1189,6 +1206,12 @@ async function render(
             ...root.querySelectorAll("text"),
         ]);
         [...root.attributes].forEach(({ name }) => root.removeAttribute(name));
+        paintBackground(root, 0, {
+            x: frame.x,
+            y: frame.y,
+            width: frame.w,
+            height: frame.h,
+        });
     } else {
         root = $.createSVG().dom() as SVGSVGElement;
         c.views.forEach(({ rect: [left, , share] }, index) => {
@@ -1197,13 +1220,15 @@ async function render(
                 width: share * width,
                 height,
             });
-            add(
+            const view = add(
                 add(root, "g", {
                     transform: `translate(${round(left * width)} 0)`,
                 }),
                 "g",
                 { "clip-path": `url(#${id})` },
-            ).append(...svgs[index].childNodes);
+            );
+            view.append(...svgs[index].childNodes);
+            paintBackground(view, index, { width: share * width, height });
         });
     }
     [...root.querySelectorAll("g, defs")].reverse().forEach((group) => {

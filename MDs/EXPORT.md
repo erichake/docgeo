@@ -174,7 +174,7 @@ d'export : y ajouter l'exception de ce chantier avant de commencer.
       export 26,2 Ko (+4,1 Ko), gris partagés +38 octets.
 - [x] 8. Export par lots en ligne de commande. Fait le 2026-12-07
       (décision 14) : `npm run export -- <dossiers ou .dgo> --format …
-      --width … --scale … --dpi … --gray --style … --out …`
+      --width … --scale … --dpi … --gray --background --style … --out …`
       (`tools/export/`), 36 figures de `tests/dgo` en 4 s (SVG), 5,5 s (PNG).
       Poids : lecteur et éditeur inchangés (aucun fichier de `src/` touché).
 - [x] 9. Manuel (12 langues) et mention de licence. Fait le 2026-12-07 :
@@ -202,8 +202,14 @@ d'export : y ajouter l'exception de ce chantier avant de commencer.
    textes, `dominant-baseline` remplacé par un décalage, les cercles à trait
    non dilaté (`vector-effect`) en tracés. Les champs n'écrivent que leur
    valeur (une case à cocher reste dessinée, un curseur de panneau est
-   omis) ; ombres de texte, soulignements et fond de la figure ne sont pas
-   exportés.
+   omis) ; ombres de texte et soulignements ne sont pas exportés. Le fond
+   de la figure non plus, par défaut : posée dans la page d'un ouvrage,
+   elle n'y fait pas de rectangle plein. La case « Couleur de fond » de
+   la fenêtre d'export (`--background` en lots) le peint, en un `rect`
+   sous le dessin de chaque vue (cadrage serré pour une vue, colonne pour
+   plusieurs), de la couleur de cette vue, en gris si demandé, pas changée
+   par la palette d'un style d'ouvrage ; ses images de fond ne sont pas
+   exportées.
 4. **Groupes nommés** : `id` de l'objet écrit comme Illustrator écrit le nom
    d'un calque (`A'` → `A_x27_`), un doublon suffixé `-2`.
 5. **Source embarquée** : le `.dgo` de la page (gzip) en base 64 dans
@@ -253,7 +259,8 @@ d'export : y ajouter l'exception de ce chantier avant de commencer.
     besoin ; `ToUnicode` pour copier le texte.
 11. **PNG rasterisé par le navigateur** depuis le SVG pur (image SVG
     dessinée dans un canevas à la taille de la résolution, pas un
-    agrandissement de pixels), fond transparent comme le SVG. Résolution
+    agrandissement de pixels), fond transparent comme le SVG (sauf « Couleur de
+    la figure »). Résolution
     déclarée dans un bloc `pHYs` (remplaçant celui du navigateur, s'il en
     écrit un) ; `.dgo` gzip en base 64 dans un bloc `tEXt` de mot-clé
     `docgeo:dgo`, comme dans les métadonnées du SVG.
@@ -263,7 +270,7 @@ d'export : y ajouter l'exception de ce chantier avant de commencer.
     Largeur vide = taille de l'écran (montrée en indication) ; échelle
     réelle seulement si la première vue est un plan. L'aperçu est le SVG
     exporté lui-même, en image à sa taille physique (réduite pour tenir),
-    avec ses dimensions en mm et, en PNG, en pixels. Les fichiers exportés
+    sur un damier qui montre sa transparence, avec ses dimensions en mm et, en PNG, en pixels. Les fichiers exportés
     (SVG, PDF, PNG) s'ouvrent comme des figures dans l'éditeur seulement
     (sélecteur, dépôt, onglets), pas dans le lecteur ni comme fichiers
     associés de l'application installée : ouvrir toutes les images PNG ne

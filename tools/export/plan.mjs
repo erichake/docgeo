@@ -11,6 +11,7 @@ export const USAGE = `Usage: npm run export -- <folders or .dgo files…> [optio
                          plane; --width or the screen's size for the others)
   --dpi <n>              resolution of the PNG files (300)
   --gray                 shades of gray
+  --background           the views' background colors (none by default)
   --style <file.json>    the book's style, saved by the export window
   --out <folder>         where to write the files (by default, beside each
                          figure; a folder's tree kept)`;
@@ -19,7 +20,13 @@ const NUMBERS = ["width", "scale", "dpi"];
 
 // The options the arguments give; throws if one is wrong.
 export function readArgs(args) {
-    const options = { format: "svg", dpi: 300, gray: false, paths: [] };
+    const options = {
+        format: "svg",
+        dpi: 300,
+        gray: false,
+        background: false,
+        paths: [],
+    };
     for (let i = 0; i < args.length; i++) {
         const arg = args[i];
         if (!arg.startsWith("--")) {
@@ -27,8 +34,8 @@ export function readArgs(args) {
             continue;
         }
         const key = arg.slice(2);
-        if (key === "gray") {
-            options.gray = true;
+        if (key === "gray" || key === "background") {
+            options[key] = true;
             continue;
         }
         const value = args[++i];

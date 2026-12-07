@@ -27,7 +27,7 @@ try {
     console.error(`${error.message}\n\n${USAGE}`);
     process.exit(1);
 }
-const { format, width, scale, dpi, gray } = options;
+const { format, width, scale, dpi, gray, background } = options;
 
 const server = await createServer({
     root: ROOT,
@@ -57,7 +57,15 @@ try {
         try {
             const files = await page.evaluate(exportFigure, {
                 dgo: readFileSync(input).toString("base64"),
-                settings: { format, width, scale, dpi, gray, style },
+                settings: {
+                    format,
+                    width,
+                    scale,
+                    dpi,
+                    gray,
+                    background,
+                    style,
+                },
             });
             mkdirSync(dirname(output), { recursive: true });
             files.forEach((file, n) =>
@@ -86,7 +94,7 @@ async function exportFigure({ dgo, settings }) {
     const { readDgoFile } = await import("/src/dgo.ts");
     const { exportPdf, exportPng, exportSvg, readStyle } =
         await import("/src/editor/export.ts");
-    const { format, width, scale, dpi, gray, style } = settings;
+    const { format, width, scale, dpi, gray, background, style } = settings;
     const write = { svg: exportSvg, pdf: exportPdf, png: exportPng }[format];
     const bytes = Uint8Array.from(atob(dgo), (c) => c.charCodeAt(0));
     const { book, figure } = await readDgoFile(new Blob([bytes]));
@@ -99,6 +107,7 @@ async function exportFigure({ dgo, settings }) {
         const flat = !shown.v.t && !shown.v["3d"];
         const blob = await write(shown, {
             gray,
+            background,
             dpi,
             ...(style && { style: readStyle(style) }),
             ...(flat && scale ? { unit: scale * 10 } : width && { width }),
