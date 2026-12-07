@@ -172,7 +172,11 @@ d'export : y ajouter l'exception de ce chantier avant de commencer.
       l'export seul (`exportSvg(figure, { style })`). Poids : lecteur
       inchangé, éditeur initial +0,3 Ko (messages), à la demande fenêtre et
       export 26,2 Ko (+4,1 Ko), gris partagés +38 octets.
-- [ ] 8. Export par lots en ligne de commande.
+- [x] 8. Export par lots en ligne de commande. Fait le 2026-12-07
+      (décision 14) : `npm run export -- <dossiers ou .dgo> --format …
+      --width … --scale … --dpi … --gray --style … --out …`
+      (`tools/export/`), 36 figures de `tests/dgo` en 4 s (SVG), 5,5 s (PNG).
+      Poids : lecteur et éditeur inchangés (aucun fichier de `src/` touché).
 - [ ] 9. Manuel (12 langues) et mention de licence.
 
 ## Décisions
@@ -283,3 +287,17 @@ d'export : y ajouter l'exception de ce chantier avant de commencer.
     > 191, remplissages) pour le rester ; gris, opacités et images gardés ;
     les niveaux de gris s'appliquent ensuite (`gray.ts` change une couleur
     par une fonction quelconque, le gris par défaut).
+14. **Export par lots par l'éditeur sans fenêtre** : l'export a besoin de
+    la mise en page du navigateur (textes, formules, polices), d'où une
+    commande Node (`tools/export/export.mjs`) qui sert l'éditeur par Vite
+    et le pilote dans Chromium par Playwright, comme le générateur du
+    manuel, et appelle les fonctions de la fenêtre (`exportSvg`,
+    `exportPdf`, `exportPng`) avec ses réglages : `--scale` (cm par unité)
+    pour les figures dont la première vue est un plan, `--width` ou la
+    taille de l'écran pour les autres, `--style` relu par `readStyle`.
+    Un dossier est lu avec ses sous-dossiers, leur arborescence gardée
+    sous `--out` (à côté des figures par défaut) ; chaque page d'un
+    classeur donne un fichier numéroté (`nom-2.svg`) ; une figure illisible
+    est signalée sans arrêter les autres, et la commande sort en erreur.
+    Elle tourne depuis le dépôt : une diffusion autonome (paquet npm) est
+    hors chantier.
