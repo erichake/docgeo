@@ -416,10 +416,13 @@ export class construction_object {
     // Pressed there, before its program runs.
     pressedAt(_target: EventTarget | null): void {}
 
-    // It has a program run when it is clicked (see event_object.ts).
+    // It has a program run when it is pressed, released or clicked (see
+    // event_object.ts).
     get clickable(): boolean {
-        return this.children.some(
-            (child) => (child as { gesture?: unknown }).gesture === "down",
+        return this.children.some((child) =>
+            ["down", "up", "click"].includes(
+                (child as { gesture?: string }).gesture!,
+            ),
         );
     }
 

@@ -15,11 +15,11 @@ import {
 export type Trigger = Gesture | "init";
 
 // DGPad's Blockly "onchange" program of an expression, run as a button's
-// once its value has changed (slider, animation, SET_EXP), or a point's
-// program for a gesture: "ondrag" once it is dragged or animated,
-// "onmousedown" and "onmouseup" once pressed and released, the
-// "onmousedown" of a text or a shape once clicked (GeoGebra's click
-// script), a Sequence's reading the variables of the element pressed.
+// once its value has changed (slider, animation, SET_EXP), or a program
+// for a gesture: a point's "ondrag" once it is dragged or animated, an
+// object's "onmousedown" and "onmouseup" once pressed and released, its
+// click (GeoGebra's click script), a Sequence's reading the variables of
+// the element pressed.
 // Never as the figure opens, but "oninit", of an expression or a
 // button, which runs only then (see runInits). Never drawn.
 export class event_object extends construction_object {
@@ -61,7 +61,7 @@ export class event_object extends construction_object {
             "Evt",
             {
                 on: context.index(this.owner),
-                ...(this.gesture && { e: this.gesture }),
+                ...(this.gesture && { e: dgoGesture(this.owner, this.gesture) }),
                 s: dgoFormula(
                     formulaSource(program),
                     new Map([...refs, ...targets]),
@@ -102,6 +102,14 @@ export class event_object extends construction_object {
         runProgram(this.C, this.program);
     }
 }
+
+// In .dgo, the press of an object but a point is "press": its "down" was
+// its click (see DGO.md, note 24).
+export const dgoGesture = (
+    owner: construction_object,
+    gesture: Trigger,
+): string =>
+    gesture === "down" && owner.class.pressedOn !== "drag" ? "press" : gesture;
 
 export function createEvent(
     c: construction,

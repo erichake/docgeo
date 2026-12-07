@@ -422,6 +422,11 @@ window.DG_ICONS = {
             1,
             '<path d="M12 11V2M9 5l3-3 3 3"/><g class="dge-accent"><circle cx="12" cy="17" r="3"/></g>',
         ],
+        "When the object is clicked": [
+            95,
+            1,
+            '<path d="M10 10l4 11 2-5 5-2Z"/><g class="dge-accent"><path d="M7 2v3M2 7h3M3.5 3.5l2 2"/></g>',
+        ],
         "When the value changes": [
             95,
             1,

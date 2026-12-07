@@ -261,7 +261,7 @@
             <h2 id="cliquer-une-suite">Clicking a sequence</h2>
             <p>
                 In a sequence’s
-                <strong>When the object is pressed</strong> program, its
+                <strong>When the object is clicked</strong> program, its
                 variable is that of the element clicked (for nested sequences,
                 each of their variables; <code>i</code> stays the imaginary
                 number there). A
@@ -284,7 +284,7 @@
                     >: the 8 parts;
                 </li>
                 <li>
-                    <strong>When the object is pressed</strong> program of d:
+                    <strong>When the object is clicked</strong> program of d:
                     <code>var t = L; t[k] = 1 - t[k]; L.setExpression(t);</code
                     >;
                 </li>
@@ -461,22 +461,24 @@
             <h2 id="evenements">Event programs</h2>
             <p>
                 As in Scratch, a program can answer an event: a draggable point
-                being dragged or released, any shown object (point, text, shape,
-                angle, number, solid…) being pressed or clicked, an expression
-                whose value changes. It styles objects and, with the
-                <strong>set … to</strong> block, changes the value of an
-                expression or places a free point. The “dragged” program also
+                being dragged, any shown object (point, text, shape, angle,
+                number, solid…) being pressed, released or clicked, an
+                expression whose value changes. A click is a short press
+                followed by a release, without dragging. It styles objects and,
+                with the <strong>set … to</strong> block, changes the value of
+                an expression or places a free point. The “dragged” program also
                 runs while the point is animated.
             </p>
             <p>
                 In the tool palette, <strong>Programs</strong> family,
                 <i data-t="When the object is dragged"></i>
-                <strong>When the object is dragged</strong>,
-                <i data-t="When the object is pressed"></i>
-                <strong>When the object is pressed</strong> and
+                <strong>When the object is dragged</strong> designates a
+                draggable point; <i data-t="When the object is pressed"></i>
+                <strong>When the object is pressed</strong>,
                 <i data-t="When the object is released"></i>
-                <strong>When the object is released</strong> designate a
-                draggable point (the second one any shown object),
+                <strong>When the object is released</strong> and
+                <i data-t="When the object is clicked"></i>
+                <strong>When the object is clicked</strong> any shown object;
                 <i data-t="When the value changes"></i>
                 <strong>When the value changes</strong> an expression. The
                 program opens in blocks under its first block,

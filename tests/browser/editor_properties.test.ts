@@ -883,7 +883,7 @@ describe("Figure settings", () => {
         properties.panel.dispose();
     });
 
-    it("offers a press program for a circular sector", async () => {
+    it("offers press, release and click programs for a circular sector", async () => {
         const { c, properties } = setup();
         add(c, resolve(c, parseLine("C = (0, 3)", isCommand)));
         add(c, resolve(c, parseLine("a = CenterSector(A, B, C)", isCommand)));
@@ -904,7 +904,11 @@ describe("Figure settings", () => {
                     .getAllBlocks(false)
                     .map(({ type }) => type);
             })
-            .toEqual(["dg_when_pressed"]);
+            .toEqual([
+                "dg_when_pressed",
+                "dg_when_released",
+                "dg_when_clicked",
+            ]);
         properties.panel.dispose();
     });
 

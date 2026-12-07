@@ -3352,18 +3352,20 @@ const BUILDERS: Record<string, Builder> = {
             e === undefined ||
                 e === "drag" ||
                 e === "down" ||
+                e === "press" ||
                 e === "up" ||
+                e === "click" ||
                 e === "init",
         );
         const owner =
             e === "init"
                 ? reader.at(parameters.on, expression_object, button_object)
-                : e === "down"
-                  ? reader.at(parameters.on, construction_object)
-                  : reader.at(
+                : e === undefined || e === "drag"
+                  ? reader.at(
                         parameters.on,
                         e ? point_object : expression_object,
-                    );
+                    )
+                  : reader.at(parameters.on, construction_object);
         return createEvent(
             reader.c,
             reader.name,
@@ -3373,7 +3375,13 @@ const BUILDERS: Record<string, Builder> = {
                 parameters.s,
                 owner instanceof sequence_object ? owner.variables : [],
             ),
-            e ?? null,
+            // Before 2026-12-07, the "down" of an object but a point was
+            // its click (see DGO.md, note 24).
+            e === "press"
+                ? "down"
+                : e === "down" && !(owner instanceof point_object)
+                  ? "click"
+                  : (e ?? null),
         );
     },
     Html: (parameters, { c, name, formula, offset, vec3 }) => {

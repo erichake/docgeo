@@ -4617,7 +4617,7 @@ r.setExpression(0);`);
             [1, 2.5],
         );
         // Its click script, run when it is clicked.
-        c.gesture(c.getObj("t")!, "down");
+        c.gesture(c.getObj("t")!, "click");
         await new Promise((resolve) => requestAnimationFrame(resolve));
         expect(a.value).toBe(0);
         // An empty point labelled by its caption, as GeoGebra draws it.
@@ -4639,7 +4639,7 @@ r.setExpression(0);`);
             kept.nameOffset,
         ]).toEqual([true, 3.5, "1", [4 - 6, 19 - 14]]);
         (restored.getObj("a") as expression_object).value = 5;
-        restored.gesture(restored.getObj("t")!, "down");
+        restored.gesture(restored.getObj("t")!, "click");
         await new Promise((resolve) => requestAnimationFrame(resolve));
         expect((restored.getObj("a") as expression_object).value).toBe(0);
     });
@@ -4751,7 +4751,7 @@ r.setExpression(0);`);
         // Kept in .dgo.
         const restored = createConstruction();
         readDgo(restored, await describeDgo(c));
-        restored.gesture(restored.getObj("q")!, "down");
+        restored.gesture(restored.getObj("q")!, "click");
         await new Promise((resolve) => requestAnimationFrame(resolve));
         expect((restored.getObj("a") as expression_object).value).toBe(0);
     });

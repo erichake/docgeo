@@ -243,7 +243,7 @@
 
             <h2 id="cliquer-une-suite">点击序列</h2>
             <p>
-                在序列的<strong>当对象被按下</strong>程序中，它的变量取被点击元素的值（嵌套序列则为它们的每个变量；其中
+                在序列的<strong>当对象被点击</strong>程序中，它的变量取被点击元素的值（嵌套序列则为它们的每个变量；其中
                 <code>i</code> 仍是虚数单位）。同样读取该变量的<a
                     href="proprietes.html#couleur-dynamique"
                     >动态颜色</a
@@ -262,7 +262,7 @@
                     >：8 个部分；
                 </li>
                 <li>
-                    d 的<strong>当对象被按下</strong>程序：<code
+                    d 的<strong>当对象被点击</strong>程序：<code
                         >var t = L; t[k] = 1 - t[k]; L.setExpression(t);</code
                     >；
                 </li>
@@ -399,7 +399,7 @@
             <h2 id="evenements">事件程序</h2>
             <p>
                 和 Scratch
-                一样，程序可以响应事件：可拖动的点被拖动或松开，任何显示的对象（点、文本、图形、角、数、立体…）被按下或点击，表达式的值改变。程序可以设置对象的样式，并通过<strong
+                一样，程序可以响应事件：可拖动的点被拖动，任何显示的对象（点、文本、图形、角、数、立体…）被按下、松开或点击，表达式的值改变。点击是短暂按下后松开，不拖动。程序可以设置对象的样式，并通过<strong
                     >将 … 设为</strong
                 >积木改变表达式的值或放置自由点。点在动画中时，“拖动”程序也会运行。
             </p>
@@ -407,14 +407,16 @@
                 在工具面板的<strong>程序</strong>类中，<i
                     data-t="When the object is dragged"
                 ></i
-                ><strong>当对象被拖动</strong>、<i
+                ><strong>当对象被拖动</strong>选择一个可拖动的点；<i
                     data-t="When the object is pressed"
                 ></i
-                ><strong>当对象被按下</strong>和<i
+                ><strong>当对象被按下</strong>、<i
                     data-t="When the object is released"
                 ></i
-                ><strong>当对象被松开</strong
-                >选择一个可拖动的点（第二个可选择任何显示的对象），<i
+                ><strong>当对象被松开</strong>和<i
+                    data-t="When the object is clicked"
+                ></i
+                ><strong>当对象被点击</strong>选择任何显示的对象；<i
                     data-t="When the value changes"
                 ></i
                 ><strong>当值改变</strong

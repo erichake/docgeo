@@ -45,7 +45,7 @@ function setup(line: string, space = false) {
                 targets: new Map([["n", n]]),
                 vec3: space,
             },
-            "down",
+            "click",
         );
     return { c, owner, n, program };
 }
@@ -132,6 +132,56 @@ describe("Press programs", () => {
         expect(n.value).toBe(0);
     });
 
+    it("runs a shape's press and release programs, released anywhere, including after saving", async () => {
+        const run = (c: ReturnType<typeof setup>["c"]) => {
+            const target = c.getObj("q")!.dom.dom();
+            const event = (type: string) =>
+                new PointerEvent(type, {
+                    isPrimary: true,
+                    pointerId: 1,
+                    bubbles: true,
+                    clientX: 430,
+                });
+            target.dispatchEvent(event("pointerdown"));
+            c.flush();
+            const pressed = (c.getObj("n") as expression_object).value;
+            document.body.dispatchEvent(event("pointerup"));
+            c.flush();
+            return [pressed, (c.getObj("n") as expression_object).value];
+        };
+        const { c, owner, n } = setup("q = CenterSector(A, B, C)");
+        [
+            ["down", "n.setExpression(n + 1);"],
+            ["up", "n.setExpression(n + 10);"],
+        ].forEach(([gesture, source]) =>
+            createEvent(
+                c,
+                undefined,
+                owner,
+                {
+                    program: parseProgram(source),
+                    refs: new Map([["n", n]]),
+                    targets: new Map([["n", n]]),
+                    vec3: false,
+                },
+                gesture as "down" | "up",
+            ),
+        );
+        c.flush();
+        expect(run(c)).toEqual([1, 11]);
+        const saved = await describeDgo(c);
+        expect(
+            saved.o.flatMap(([tag, , p]) =>
+                tag === "Evt" ? [(p as { e: string }).e] : [],
+            ),
+        ).toEqual(["press", "up"]);
+        c.dispose();
+        const restored = createConstruction([800, 600]);
+        readDgo(restored, saved);
+        restored.reveal();
+        expect(run(restored)).toEqual([12, 22]);
+    });
+
     it("leaves a constructed point transparent until it has a press program, and again after removal", async () => {
         const { c, owner, n, program } = setup("q = Midpoint(A, B)");
         const point = owner as point_object;
@@ -176,7 +226,7 @@ describe("Press programs", () => {
                 "num = Sum(L)",
             ].forEach((line) => add(c, resolve(c, parseLine(line, isCommand))));
             const studio = { prefs: c.prefs, scene: c };
-            const event = addEvent(c, c.getObj("d")!, "down");
+            const event = addEvent(c, c.getObj("d")!, "click");
             await redefine(
                 studio,
                 event,

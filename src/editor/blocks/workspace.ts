@@ -99,6 +99,7 @@ const EVENT_MESSAGES: Record<string, BlockMessage> = {
     drag: "WHEN_DRAGGED",
     down: "WHEN_PRESSED",
     up: "WHEN_RELEASED",
+    click: "WHEN_CLICKED",
     change: "WHEN_CHANGED",
     init: "WHEN_OPENED",
 };

@@ -35,7 +35,7 @@ $("head").append(
 
 // What the pointer does to an object, which its programs answer (see
 // event_object.ts).
-export type Gesture = "drag" | "down" | "up";
+export type Gesture = "drag" | "down" | "up" | "click";
 
 export interface DgpadLike {
     prefs: preferences;
@@ -146,6 +146,7 @@ export class construction {
     // The objects each gesture was made on since the last update, an
     // animation dragging them, as in DGPad.
     readonly gestures: Record<Gesture, Set<construction_object>> = {
+        click: new Set(),
         drag: new Set(),
         down: new Set(),
         up: new Set(),
@@ -799,16 +800,37 @@ export class construction {
         const { pressedOn } = obj.class;
         if (pressedOn !== "drag") {
             const owner = obj.twinOf ?? obj;
-            obj.dom.toggleClass("docgeo-press", pressedOn === "painted").tap(
-                (event) => {
-                    if (!owner.clickable) return;
-                    owner.pressedAt(event.target);
-                    this.gesture(owner, "down");
-                },
-                $.clickDelay,
-                $.clickRadius,
-                { capture: true, prevent: false },
-            );
+            const options = { capture: true, prevent: false };
+            const pressed = (event: PointerEvent, gesture: Gesture): void => {
+                owner.pressedAt(event.target);
+                this.gesture(owner, gesture);
+            };
+            obj.dom
+                .toggleClass("docgeo-press", pressedOn === "painted")
+                .tap(
+                    (event) => owner.clickable && pressed(event, "click"),
+                    $.clickDelay,
+                    $.clickRadius,
+                    options,
+                )
+                .on(
+                    "pointerdown",
+                    (event) => {
+                        if (!owner.clickable) return;
+                        pressed(event, "down");
+                        // Released anywhere.
+                        const root = $(document.documentElement);
+                        const up = root.on(
+                            "pointerup",
+                            () => {
+                                root.off("pointerup", up, true);
+                                this.gesture(owner, "up");
+                            },
+                            options,
+                        );
+                    },
+                    options,
+                );
         }
         const view = obj.dom.dom();
         const layer = this.layer(obj.level, obj.layer, obj.view).dom();

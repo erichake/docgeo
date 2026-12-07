@@ -429,6 +429,12 @@ const FAMILIES: [
                     accent(`<circle cx="12" cy="17" r="3"/>`),
             ),
             event(
+                "when_clicked",
+                "click",
+                path("M10 10l4 11 2-5 5-2Z") +
+                    accent(path("M7 2v3M2 7h3M3.5 3.5l2 2")),
+            ),
+            event(
                 "when_changed",
                 null,
                 path("M4 9h14l-3-3") + accent(path("M20 15H6l3 3")),
@@ -565,13 +571,15 @@ const SPACE = ["family_planes", "family_solids"];
 export const itemLabel = ({ tools: [tool] }: Item): string =>
     tool.label ? message(tool.label) : commandName(tool.command);
 
-// The point a turtle starts from, the point dragged, the text or shape
-// clicked or the expression whose value changes that a program answers.
+// The point a turtle starts from, the point dragged, the object pressed,
+// released or clicked or the expression whose value changes that a
+// program answers.
 function answers({ mode, gesture }: Tool, object: construction_object) {
     if (mode === "turtle") return object instanceof point_object;
-    if (gesture === "down") return !(object instanceof button_object);
+    if (gesture === "drag")
+        return object instanceof point_object && object.moveable;
     return gesture
-        ? object instanceof point_object && object.moveable
+        ? !(object instanceof button_object)
         : object instanceof expression_object && !object.program;
 }
 

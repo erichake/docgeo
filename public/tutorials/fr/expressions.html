@@ -263,7 +263,7 @@
             <h2 id="cliquer-une-suite">Cliquer sur une suite</h2>
             <p>
                 Dans le programme
-                <strong>Quand l’objet est appuyé</strong> d’une suite, sa
+                <strong>Quand l’objet est cliqué</strong> d’une suite, sa
                 variable vaut celle de l’élément cliqué (pour des suites
                 imbriquées, chacune de leurs variables ; <code>i</code> y reste
                 le nombre imaginaire). Une
@@ -289,7 +289,7 @@
                     : les 8 parts ;
                 </li>
                 <li>
-                    programme <strong>Quand l’objet est appuyé</strong> de d :
+                    programme <strong>Quand l’objet est cliqué</strong> de d :
                     <code>var t = L; t[k] = 1 - t[k]; L.setExpression(t);</code>
                     ;
                 </li>
@@ -480,10 +480,11 @@
             <h2 id="evenements">Programmes d’événements</h2>
             <p>
                 Comme dans Scratch, un programme peut répondre à un événement :
-                un point déplaçable qu’on glisse ou qu’on lâche, tout objet
-                affiché (point, texte, forme, angle, nombre, solide…) qu’on
-                appuie ou sur lequel on clique, une expression dont la valeur
-                change. Il met en forme des objets et, par le bloc
+                un point déplaçable qu’on glisse, tout objet affiché (point,
+                texte, forme, angle, nombre, solide…) qu’on appuie, qu’on
+                relâche ou sur lequel on clique, une expression dont la valeur
+                change. Un clic est un appui bref suivi d’un relâchement, sans
+                glisser. Il met en forme des objets et, par le bloc
                 <strong>fixer … à</strong>, change la valeur d’une expression ou
                 place un point libre. Le programme « glissé » tourne aussi quand
                 le point est animé.
@@ -491,12 +492,13 @@
             <p>
                 Dans la palette d’outils, famille <strong>Programmes</strong>,
                 <i data-t="When the object is dragged"></i>
-                <strong>Quand l’objet est glissé</strong>,
-                <i data-t="When the object is pressed"></i>
-                <strong>Quand l’objet est appuyé</strong> et
+                <strong>Quand l’objet est glissé</strong> désigne un point
+                déplaçable ; <i data-t="When the object is pressed"></i>
+                <strong>Quand l’objet est appuyé</strong>,
                 <i data-t="When the object is released"></i>
-                <strong>Quand l’objet est lâché</strong> désignent un point
-                déplaçable (le deuxième tout objet affiché),
+                <strong>Quand l’objet est relâché</strong> et
+                <i data-t="When the object is clicked"></i>
+                <strong>Quand l’objet est cliqué</strong> tout objet affiché ;
                 <i data-t="When the value changes"></i>
                 <strong>Quand la valeur change</strong> une expression. Le
                 programme s’ouvre en blocs sous son bloc de départ,

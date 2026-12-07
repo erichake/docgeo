@@ -583,11 +583,12 @@ function validateReferences(
     }
 }
 
-// DGPad's programs of a point's gestures.
+// DGPad's programs of a point's gestures, and DocGeo's of a click.
 const GESTURES: Record<string, Gesture> = {
     ondrag: "drag",
     onmousedown: "down",
     onmouseup: "up",
+    onclick: "click",
 };
 
 function formulaRefs(
@@ -3919,7 +3920,7 @@ const COMMANDS = new Map<string, CommandDefinition>([
             // Expression its List draws. An Expression's "onchange" runs
             // when its value changes, a point's "ondrag", "onmousedown" and
             // "onmouseup" at these gestures (see event_object.ts), the
-            // "onmousedown" (DocGeo's) of a text or a shape when it is
+            // "onclick" (DocGeo's) of a point, a text or a shape when it is
             // clicked. The "oninit" of an Expression or a button runs once,
             // as DGPad runs it when it opens the figure. The other programs
             // never run.
@@ -3952,7 +3953,7 @@ const COMMANDS = new Map<string, CommandDefinition>([
                             : mode === "oninit"
                               ? kind !== "expression" && kind !== "button"
                               : !point &&
-                                !(mode === "onmousedown" && kind !== undefined),
+                                !(mode === "onclick" && kind !== undefined),
                     )
                 )
                     throw new Error(

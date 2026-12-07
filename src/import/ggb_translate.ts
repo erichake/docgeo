@@ -8024,7 +8024,7 @@ export function translateGgb(
             if (program)
                 push(null, "BLK", [
                     ref(label),
-                    literal(JSON.stringify({ onmousedown: { sync: program } })),
+                    literal(JSON.stringify({ onclick: { sync: program } })),
                 ]);
             return;
         }

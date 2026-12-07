@@ -51,6 +51,7 @@ export const EVENT_HATS: Record<string, string> = {
     drag: "dg_when_dragged",
     down: "dg_when_pressed",
     up: "dg_when_released",
+    click: "dg_when_clicked",
     change: "dg_when_changed",
     init: "dg_when_opened",
 };

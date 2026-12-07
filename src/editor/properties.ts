@@ -1416,19 +1416,20 @@ export function propertiesPanel(options: {
             programs(object);
     }
 
-    // Those it can still have: a turtle from a point, a program for each
-    // gesture on one that is dragged, for a click on a text or a shape, for
-    // the change of an expression, and, as DGPad's "oninit", for the
-    // opening of the figure.
+    // Those it can still have: a turtle from a point, a program for the
+    // drag of one that moves, for a press, a release or a click on any
+    // object, for the change of an expression, and, as DGPad's "oninit",
+    // for the opening of the figure.
     function starts(owner: construction_object): string[] {
+        const pointer = ["down", "up", "click"];
         const kinds =
             owner instanceof point_object
-                ? ["turtle", "down", ...(owner.moveable ? ["drag", "up"] : [])]
+                ? ["turtle", ...(owner.moveable ? ["drag"] : []), ...pointer]
                 : owner instanceof expression_object
-                  ? ["program", "change", "init", "down"]
+                  ? ["program", "change", "init", ...pointer]
                   : owner instanceof button_object
                     ? ["init"]
-                    : ["down"];
+                    : pointer;
         const own = ownPrograms(options.scene(), owner).map(programHat);
         return kinds.filter((kind) => !own.some((hat) => hat.kind === kind));
     }

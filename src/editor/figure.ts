@@ -60,7 +60,11 @@ import {
     functionOf,
     type ExpressionProgram,
 } from "../objects/expression_object";
-import { event_object, type Trigger } from "../objects/event_object";
+import {
+    dgoGesture,
+    event_object,
+    type Trigger,
+} from "../objects/event_object";
 import { expression_list_object } from "../objects/expression_list_object";
 import { fixed_angle_object } from "../objects/fixed_angle_object";
 import {
@@ -1675,7 +1679,7 @@ const eventOverload = (
     tag: "Evt",
     encode: (_, index) => ({
         on: index(owner),
-        ...(gesture && { e: gesture }),
+        ...(gesture && { e: dgoGesture(owner, gesture) }),
         s: script(index),
     }),
 });

@@ -3233,6 +3233,7 @@ STL(E4,"p:-1");`,
                 ["When the object is dragged", "ELst"],
                 ["When the object is pressed", "ELst"],
                 ["When the object is released", "ELst"],
+                ["When the object is clicked", "ELst"],
                 ["When the value changes", "ELst"],
             ],
             [["New macro", "ELst"]],
@@ -3289,13 +3290,17 @@ STL(E4,"p:-1");`,
         expect(given("Intersection", [d, k])).toEqual([[d, k]]);
         expect(given("Intersection", [d, A])).toEqual([null]);
         expect(given("Locus", [A])).toEqual([null]);
-        // A program answers a point that is dragged, or an expression.
+        // A program answers a point that is dragged, any object pressed,
+        // released or clicked, or an expression.
         type(c, "a = 3");
         type(c, "M = Midpoint(A, B)");
         const [a, M] = ["a", "M"].map((name) => c.getObj(name)!);
         expect(given("When the object is dragged", [A])).toEqual([[A]]);
         expect(given("When the object is pressed", [M])).toEqual([[M]]);
         expect(given("When the object is released", [A, B])).toEqual([null]);
+        expect(given("When the object is released", [M])).toEqual([[M]]);
+        expect(given("When the object is clicked", [M])).toEqual([[M]]);
+        expect(given("When the object is dragged", [M])).toEqual([null]);
         expect(given("When the value changes", [a])).toEqual([[a]]);
         expect(given("When the value changes", [A])).toEqual([null]);
     });

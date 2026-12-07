@@ -1032,7 +1032,15 @@ alignement]]` police, `[30, url, l, h, zoom, opacité, u]` image (largeur
     d'une forme de GeoGebra) ; une image n'en reçoit le clic que si elle a
     un tel programme. Depuis le 2026-11-28, le script `"down"` d'une
     `Seq` lit ses variables, qui valent celles de l'élément appuyé (toutes
-    celles de suites imbriquées ; `i` y reste le nombre imaginaire). Plusieurs programmes
+    celles de suites imbriquées ; `i` y reste le nombre imaginaire).
+    Depuis le 2026-12-07, tout objet (point, texte, forme, `Seq`, `Ex`)
+    a trois programmes de pointeur (« quand A est appuyé, relâché,
+    cliqué » de l'éditeur) : `"down"` pour un point, `"press"` pour un
+    autre objet, quand on l'appuie ; `"up"` quand on le relâche, où que
+    soit le pointeur ; `"click"` quand on le clique (appui et relâchement
+    brefs, sans glisser), qui est le script de clic de GeoGebra. Le
+    `"down"` d'un objet autre qu'un point, écrit avant cette date, est son
+    clic : il est lu comme `"click"`. Plusieurs programmes
     d'un même geste s'exécutent chacun, dans l'ordre de la figure. Le script
     fixe aussi la place des points libres (`SET_EXP`). Avec `"e": "init"`,
     programme « oninit » de DGPad d'une expression ou d'un bouton `on`

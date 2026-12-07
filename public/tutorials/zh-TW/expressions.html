@@ -244,7 +244,7 @@
 
             <h2 id="cliquer-une-suite">點擊序列</h2>
             <p>
-                在序列的<strong>當物件被按下</strong>程式中，它的變數取被點擊元素的值（巢狀序列則為它們的每個變數；其中
+                在序列的<strong>當物件被點擊</strong>程式中，它的變數取被點擊元素的值（巢狀序列則為它們的每個變數；其中
                 <code>i</code> 仍是虛數單位）。同樣讀取該變數的<a
                     href="proprietes.html#couleur-dynamique"
                     >動態顏色</a
@@ -263,7 +263,7 @@
                     >：8 個部分；
                 </li>
                 <li>
-                    d 的<strong>當物件被按下</strong>程式：<code
+                    d 的<strong>當物件被點擊</strong>程式：<code
                         >var t = L; t[k] = 1 - t[k]; L.setExpression(t);</code
                     >；
                 </li>
@@ -401,7 +401,7 @@
             <h2 id="evenements">事件程式</h2>
             <p>
                 和 Scratch
-                一樣，程式可以回應事件：可拖曳的點被拖曳或放開，任何顯示的物件（點、文字、圖形、角、數、立體…）被按下或點選，運算式的值改變。程式可以設定物件的樣式，並透過<strong
+                一樣，程式可以回應事件：可拖曳的點被拖曳，任何顯示的物件（點、文字、圖形、角、數、立體…）被按下、放開或點擊，運算式的值改變。點擊是短暫按下後放開，不拖曳。程式可以設定物件的樣式，並透過<strong
                     >將 … 設為</strong
                 >積木改變運算式的值或放置自由點。點在動畫中時，「拖曳」程式也會執行。
             </p>
@@ -409,14 +409,16 @@
                 在工具面板的<strong>程式</strong>類中，<i
                     data-t="When the object is dragged"
                 ></i
-                ><strong>當物件被拖曳</strong>、<i
+                ><strong>當物件被拖曳</strong>選取一個可拖曳的點；<i
                     data-t="When the object is pressed"
                 ></i
-                ><strong>當物件被按下</strong>和<i
+                ><strong>當物件被按下</strong>、<i
                     data-t="When the object is released"
                 ></i
-                ><strong>當物件被放開</strong
-                >選取一個可拖曳的點（第二個可選取任何顯示的物件），<i
+                ><strong>當物件被放開</strong>和<i
+                    data-t="When the object is clicked"
+                ></i
+                ><strong>當物件被點擊</strong>選取任何顯示的物件；<i
                     data-t="When the value changes"
                 ></i
                 ><strong>當值改變</strong

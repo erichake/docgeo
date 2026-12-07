@@ -521,7 +521,8 @@ export class point_object extends construction_object {
                 },
                 () => t.C.gesture(t, "down"),
                 () => t.C.gesture(t, "up"),
-            );
+            )
+            .tap(() => t.C.gesture(t, "click"));
 
         if (t.tracePath) {
             if (t.traceData)

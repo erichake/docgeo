@@ -266,8 +266,8 @@
 
             <h2 id="cliquer-une-suite">Hacer clic en una secuencia</h2>
             <p>
-                En el programa <strong>Al presionar el objeto</strong> de una
-                secuencia, su variable vale la del elemento pulsado (en
+                En el programa <strong>Al hacer clic en el objeto</strong> de
+                una secuencia, su variable vale la del elemento pulsado (en
                 secuencias anidadas, cada una de sus variables;
                 <code>i</code> sigue siendo allí el número imaginario). Un
                 <a href="proprietes.html#couleur-dynamique">color dinámico</a>
@@ -289,7 +289,7 @@
                     >: las 8 partes;
                 </li>
                 <li>
-                    programa <strong>Al presionar el objeto</strong> de d:
+                    programa <strong>Al hacer clic en el objeto</strong> de d:
                     <code>var t = L; t[k] = 1 - t[k]; L.setExpression(t);</code
                     >;
                 </li>
@@ -477,10 +477,11 @@
             <h2 id="evenements">Programas de eventos</h2>
             <p>
                 Como en Scratch, un programa puede responder a un evento: un
-                punto que se puede arrastrar y que se arrastra o se suelta,
-                cualquier objeto mostrado (punto, texto, forma, ángulo, número,
-                sólido…) que se presiona o en el que se hace clic, una expresión
-                cuyo valor cambia. Da formato a objetos y, con el bloque
+                punto que se puede arrastrar y que se arrastra, cualquier objeto
+                mostrado (punto, texto, forma, ángulo, número, sólido…) que se
+                presiona, se suelta o en el que se hace clic, una expresión cuyo
+                valor cambia. Un clic es una presión breve seguida de una
+                liberación, sin arrastrar. Da formato a objetos y, con el bloque
                 <strong>fijar … a</strong>, cambia el valor de una expresión o
                 coloca un punto libre. El programa «al arrastrar» también se
                 ejecuta mientras el punto está animado.
@@ -489,13 +490,14 @@
                 En la paleta de herramientas, familia
                 <strong>Programas</strong>,
                 <i data-t="When the object is dragged"></i>
-                <strong>Al arrastrar el objeto</strong>,
-                <i data-t="When the object is pressed"></i>
-                <strong>Al presionar el objeto</strong> y
+                <strong>Al arrastrar el objeto</strong> selecciona un punto que
+                se pueda arrastrar; <i data-t="When the object is pressed"></i>
+                <strong>Al presionar el objeto</strong>,
                 <i data-t="When the object is released"></i>
-                <strong>Al soltar el objeto</strong> seleccionan un punto que se
-                pueda arrastrar (la segunda cualquier objeto mostrado),
-                <i data-t="When the value changes"></i>
+                <strong>Al soltar el objeto</strong> y
+                <i data-t="When the object is clicked"></i>
+                <strong>Al hacer clic en el objeto</strong> cualquier objeto
+                mostrado; <i data-t="When the value changes"></i>
                 <strong>Cuando cambia el valor</strong> una expresión. El
                 programa se abre en bloques bajo su bloque inicial, por ejemplo
                 <strong>al arrastrar M</strong>; si ya existe, se muestra.
