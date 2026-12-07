@@ -182,6 +182,14 @@ describe("Press programs", () => {
         expect(run(restored)).toEqual([12, 22]);
     });
 
+    it("leaves clickable only the object pressed, not what its program sets", () => {
+        const { c, owner, n, program } = setup("q = Circle(A, B)");
+        program();
+        c.flush();
+        expect(owner.clickable).toBe(true);
+        expect(n.clickable).toBe(false);
+    });
+
     it("leaves a constructed point transparent until it has a press program, and again after removal", async () => {
         const { c, owner, n, program } = setup("q = Midpoint(A, B)");
         const point = owner as point_object;

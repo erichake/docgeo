@@ -417,13 +417,15 @@ export class construction_object {
     pressedAt(_target: EventTarget | null): void {}
 
     // It has a program run when it is pressed, released or clicked (see
-    // event_object.ts).
+    // event_object.ts), not one that only reads or sets it.
     get clickable(): boolean {
-        return this.children.some((child) =>
-            ["down", "up", "click"].includes(
-                (child as { gesture?: string }).gesture!,
-            ),
-        );
+        return this.children.some((child) => {
+            const { gesture, owner } = child as {
+                gesture?: string;
+                owner?: construction_object;
+            };
+            return owner === this && ["down", "up", "click"].includes(gesture!);
+        });
     }
 
     // Where GeoGebra writes its name, at the start of the text's baseline on
