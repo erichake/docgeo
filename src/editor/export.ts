@@ -846,6 +846,82 @@ export async function exportPdf(
     return pdf;
 }
 
+// The same drawing as a PNG image, of dpi dots per inch, which it
+// declares, on a transparent background, its .dgo file in a text chunk.
+export async function exportPng(
+    figure: DgoFigure,
+    { dpi = 300, ...options }: ExportOptions & { dpi?: number } = {},
+): Promise<Blob> {
+    const [shown, dgo] = await Promise.all([
+        drawing(figure, options),
+        gzipped(figure).then(base64),
+    ]);
+    const scale = (shown.mm * dpi) / 25.4;
+    const width = Math.round(shown.w * scale);
+    const height = Math.round(shown.h * scale);
+    shown.root.setAttribute("width", `${width}`);
+    shown.root.setAttribute("height", `${height}`);
+    shown.root.setAttribute("preserveAspectRatio", "none");
+    const image = new Image();
+    image.src = await base64(
+        new Blob([new XMLSerializer().serializeToString(shown.root)], {
+            type: "image/svg+xml",
+        }),
+    );
+    shown.dispose();
+    await image.decode();
+    const canvas = new OffscreenCanvas(width, height);
+    canvas.getContext("2d")!.drawImage(image, 0, 0, width, height);
+    const png = new Uint8Array(
+        await (await canvas.convertToBlob()).arrayBuffer(),
+    );
+    const meter = Math.round(dpi / 0.0254);
+    const phys = new Uint8Array(9);
+    new DataView(phys.buffer).setUint32(0, meter);
+    new DataView(phys.buffer).setUint32(4, meter);
+    phys[8] = 1;
+    const text = `${DGO_KEYWORD}\0${dgo.slice(dgo.indexOf(",") + 1)}`;
+    // After its header, its own resolution in place of any other.
+    const parts: Uint8Array<ArrayBuffer>[] = [
+        png.subarray(0, 33),
+        chunk("pHYs", phys),
+        chunk(
+            "tEXt",
+            Uint8Array.from(text, (c) => c.charCodeAt(0)),
+        ),
+    ];
+    const view = new DataView(png.buffer);
+    for (let at = 33, end; at < png.length; at = end) {
+        end = at + 12 + view.getUint32(at);
+        if (view.getUint32(at + 4) !== PHYS) parts.push(png.subarray(at, end));
+    }
+    return new Blob(parts, { type: "image/png" });
+}
+
+const DGO_KEYWORD = "docgeo:dgo";
+const PHYS = 0x70485973;
+const CRC = Array.from({ length: 256 }, (_, n) => {
+    for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
+    return n;
+});
+
+// A PNG chunk of that type, holding these bytes.
+function chunk(type: string, data: Uint8Array): Uint8Array<ArrayBuffer> {
+    const bytes = new Uint8Array(data.length + 12);
+    const view = new DataView(bytes.buffer);
+    view.setUint32(0, data.length);
+    bytes.set(
+        Uint8Array.from(type, (c) => c.charCodeAt(0)),
+        4,
+    );
+    bytes.set(data, 8);
+    let crc = -1;
+    for (const byte of bytes.subarray(4, -4))
+        crc = CRC[(crc ^ byte) & 255] ^ (crc >>> 8);
+    view.setUint32(data.length + 8, ~crc >>> 0);
+    return bytes;
+}
+
 // The figure's pure SVG drawing, in pixels, and the millimeters of a pixel.
 async function drawing(
     figure: DgoFigure,

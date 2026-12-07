@@ -154,7 +154,12 @@ d'export : y ajouter l'exception de ce chantier avant de commencer.
       champs, lieux, 3D, dégradés, images). Poids : lecteur et éditeur
       initial inchangés (export +0,1 Ko), PDF à la demande 13,5 Ko
       (6,5 Ko gzip), éliminé du build tant que l'étape 6 ne l'appelle pas.
-- [ ] 5. Export PNG haute résolution.
+- [x] 5. Export PNG haute résolution. Fait le 2026-12-07 (décision 11) :
+      `exportPng(figure, { dpi, …options })` rasterise le SVG pur, 300 dpi
+      par défaut, résolution et `.dgo` écrits dans le PNG ; rendu vérifié
+      face à l'écran (textes, formules, champs, lieux, 3D, gris). Poids :
+      lecteur et éditeur initial inchangés, export à la demande +1,0 Ko,
+      éliminé du build tant que l'étape 6 ne l'appelle pas.
 - [ ] 6. Fenêtre « Exporter… » (réutilisant celle de l'impression) et ouverture des
       fichiers exportés comme figures.
 - [ ] 7. Style d'ouvrage.
@@ -228,3 +233,9 @@ d'export : y ajouter l'exception de ce chantier avant de commencer.
    texte. Codage WinAnsi, les autres caractères (Ω, π, →…) dans ses codes
    libres par `Differences` (`uni03A9`), d'autres polices du même nom au
    besoin ; `ToUnicode` pour copier le texte.
+11. **PNG rasterisé par le navigateur** depuis le SVG pur (image SVG
+   dessinée dans un canevas à la taille de la résolution, pas un
+   agrandissement de pixels), fond transparent comme le SVG. Résolution
+   déclarée dans un bloc `pHYs` (remplaçant celui du navigateur, s'il en
+   écrit un) ; `.dgo` gzip en base 64 dans un bloc `tEXt` de mot-clé
+   `docgeo:dgo`, comme dans les métadonnées du SVG.

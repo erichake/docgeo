@@ -3,6 +3,7 @@ import { importDgpFromUrl } from "../../src/dgp_importer";
 import { describeDgo, dgoJson } from "../../src/dgo";
 import {
     exportPdf,
+    exportPng,
     exportSvg,
     idOf,
     lean,
@@ -339,5 +340,56 @@ describe("PDF export", () => {
         );
         expect(file).toMatch(/\/ShadingType 2\/ColorSpace\/DeviceRGB/);
         expect(file).toMatch(/\/SMask<<\/Type\/Mask\/S\/Luminosity/);
+    });
+});
+
+// The chunks of a PNG file, by type.
+async function pngChunks(blob: Blob) {
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const view = new DataView(bytes.buffer);
+    const chunks = new Map<string, Uint8Array[]>();
+    for (let at = 8, end; at < bytes.length; at = end) {
+        end = at + 12 + view.getUint32(at);
+        const type = String.fromCharCode(...bytes.subarray(at + 4, at + 8));
+        chunks.set(type, [
+            ...(chunks.get(type) ?? []),
+            bytes.subarray(at + 8, end - 4),
+        ]);
+    }
+    return chunks;
+}
+
+describe("PNG export", () => {
+    it("draws the figure at its resolution, its .dgo in a text chunk", async () => {
+        const described = await describedFigure("panel.dgp");
+        const svg = await parsed(await exportSvg(described, { width: 80 }));
+        const png = await exportPng(described, { width: 80, dpi: 150 });
+        const chunks = await pngChunks(png);
+        const ihdr = new DataView(chunks.get("IHDR")![0].slice().buffer);
+        const pixels = Math.round((80 / 25.4) * 150);
+        expect(ihdr.getUint32(0)).toBe(pixels);
+        const [, , w, h] = viewBox(svg);
+        expect(ihdr.getUint32(4)).toBeCloseTo((pixels * h) / w, -0.5);
+        const phys = new DataView(chunks.get("pHYs")![0].slice().buffer);
+        expect(chunks.get("pHYs")).toHaveLength(1);
+        expect(phys.getUint32(0)).toBe(Math.round(150 / 0.0254));
+        expect(phys.getUint8(8)).toBe(1);
+        const text = String.fromCharCode(...chunks.get("tEXt")![0]);
+        expect(text.startsWith("docgeo:dgo\0")).toBe(true);
+        const bytes = Uint8Array.from(atob(text.slice(11)), (c) =>
+            c.charCodeAt(0),
+        );
+        expect(await dgoJson(new Blob([bytes]))).toEqual(
+            JSON.parse(JSON.stringify(described)),
+        );
+        // Decoded, its chunks sound, drawn on a transparent background.
+        const image = await createImageBitmap(png);
+        const canvas = new OffscreenCanvas(image.width, image.height);
+        const context = canvas.getContext("2d")!;
+        context.drawImage(image, 0, 0);
+        const { data } = context.getImageData(0, 0, image.width, image.height);
+        const opaque = data.filter((_, i) => i % 4 === 3 && data[i] > 0);
+        expect(opaque.length).toBeGreaterThan(1000);
+        expect(opaque.length).toBeLessThan(data.length / 4);
     });
 });
