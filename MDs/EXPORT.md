@@ -81,8 +81,8 @@ sans rien demander. La fenêtre « Exporter… » n'a que trois réglages :
 - **SVG pur** : aucun `foreignObject`. Textes en éléments `<text>`, formules
   converties en tracés, champs et menus des figures remplacés par leur valeur
   écrite.
-- **Polices** : embarquées dans le PDF ; dans le SVG, textes convertis en
-  tracés ou police déclarée, à trancher à l'étape 1.
+- **Polices** : formules en tracés ; textes en police déclarée, nommée
+  sans être embarquée dans le PDF (décisions 2 et 10).
 - **Structure** : un groupe `<g>` par objet, nommé comme l'objet, pour que le
   graphiste puisse retoucher la figure. Lieux et courbes simplifiés (pas de
   milliers de segments là où quelques centaines suffisent à la précision de
@@ -147,18 +147,19 @@ d'export : y ajouter l'exception de ce chantier avant de commencer.
       l'export et dans l'aperçu de l'impression, qui perd son filtre CSS ;
       `exportSvg(figure, { gray })`. Poids : lecteur inchangé, éditeur
       initial +0,3 Ko, à la demande 1,6 Ko partagés, export 18,2 Ko.
-- [ ] 4. Export PDF vectoriel, chargé à la demande.
+- [x] 4. Export PDF vectoriel, chargé à la demande. Fait le 2026-12-07
+      (`src/editor/pdf.ts`, décisions 9 et 10) : `exportPdf(figure,
+      options)` écrit le SVG pur en PDF 1.7, `.dgo` en fichier joint ;
+      vérifié avec Ghostscript et le moteur de macOS (textes, formules,
+      champs, lieux, 3D, dégradés, images). Poids : lecteur et éditeur
+      initial inchangés (export +0,1 Ko), PDF à la demande 13,5 Ko
+      (6,5 Ko gzip), éliminé du build tant que l'étape 6 ne l'appelle pas.
 - [ ] 5. Export PNG haute résolution.
 - [ ] 6. Fenêtre « Exporter… » (réutilisant celle de l'impression) et ouverture des
       fichiers exportés comme figures.
 - [ ] 7. Style d'ouvrage.
 - [ ] 8. Export par lots en ligne de commande.
 - [ ] 9. Manuel (12 langues) et mention de licence.
-
-## Questions ouvertes
-
-- Bibliothèque PDF : écriture maison du SVG pur en PDF, ou svg2pdf.js et
-  jsPDF ?
 
 ## Décisions
 
@@ -207,3 +208,23 @@ d'export : y ajouter l'exception de ce chantier avant de commencer.
    diagramme de Venn, arêtes cachées d'un solide, grille et axes sous un
    polygone). `gray.ts` n'importe pas `dom.ts`, qui chargé à la demande
    couperait en deux le bloc du lecteur qui le contient.
+9. **PDF écrit maison** depuis le SVG pur, pas jsPDF et svg2pdf.js (plus de
+   350 Ko minifiés, qui ne règlent pas les polices) : ce SVG ne contient
+   que `g`, tracés et formes simples, `text`/`tspan`, `image`, `clipPath`
+   et dégradés (inventaire des 294 figures de `tests/`), tous en
+   attributs. Tracés en `m l c h` (arcs et quadratiques en Béziers
+   cubiques), transformations en `cm`, opacités en `ExtGState`, groupe
+   transparent en XObject de formulaire, dégradés en motifs de
+   `shading` (matrice suivie depuis la page), leurs opacités en masque
+   doux de luminosité, images en RVB et masque doux. Un trait d'épaisseur
+   quasi nulle, que PDF dessinerait au plus fin, est omis. Le `.dgo`
+   gzip est joint au PDF (`figure.dgo`, `/EmbeddedFiles` et `/AF`).
+10. **Polices du PDF nommées, non embarquées** : le navigateur ne donne
+   pas le fichier d'une police du système (décision 2). Chaque police est
+   déclarée TrueType par son nom (`Verdana,Bold`…, génériques en Arial,
+   TimesNewRoman, CourierNew), avec les largeurs que le navigateur mesure,
+   et chaque suite de caractères est placée où le navigateur la met
+   (`getStartPositionOfChar`) : une police substituée garde la place du
+   texte. Codage WinAnsi, les autres caractères (Ω, π, →…) dans ses codes
+   libres par `Differences` (`uni03A9`), d'autres polices du même nom au
+   besoin ; `ToUnicode` pour copier le texte.

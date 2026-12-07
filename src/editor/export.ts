@@ -812,8 +812,45 @@ export interface ExportOptions {
 // its size: the figure is zoomed to it, not its drawing.
 export async function exportSvg(
     figure: DgoFigure,
-    { width, unit, gray = false }: ExportOptions = {},
+    options: ExportOptions = {},
 ): Promise<Blob> {
+    const { root, w, h, mm, dispose } = await drawing(figure, options);
+    root.setAttribute("width", `${round(w * mm)}mm`);
+    root.setAttribute("height", `${round(h * mm)}mm`);
+    const metadata = $.createShape($(root), "metadata").dom();
+    const dgo = document.createElementNS(DGO, "docgeo:dgo");
+    const url = await base64(await gzipped(figure));
+    dgo.textContent = url.slice(url.indexOf(",") + 1);
+    metadata.append(dgo);
+    root.prepend(metadata);
+    root.setAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns:xlink", XLINK);
+    const file = new XMLSerializer().serializeToString(root);
+    dispose();
+    return new Blob([`<?xml version="1.0" encoding="UTF-8"?>\n${file}\n`], {
+        type: "image/svg+xml",
+    });
+}
+
+// The same drawing as a vector PDF file, its .dgo file attached.
+export async function exportPdf(
+    figure: DgoFigure,
+    options: ExportOptions = {},
+): Promise<Blob> {
+    const [{ writePdf }, shown, dgo] = await Promise.all([
+        import("./pdf"),
+        drawing(figure, options),
+        gzipped(figure),
+    ]);
+    const pdf = await writePdf(shown.root, shown.mm, dgo);
+    shown.dispose();
+    return pdf;
+}
+
+// The figure's pure SVG drawing, in pixels, and the millimeters of a pixel.
+async function drawing(
+    figure: DgoFigure,
+    { width, unit, gray = false }: ExportOptions,
+) {
     let k = unit ? (unit * PX_PER_MM) / (figure.v.u as number) : 1;
     let shown = await render(figure, k, gray);
     if (width) {
@@ -840,22 +877,7 @@ export async function exportSvg(
         }
         last?.shown.dispose();
     }
-    const { root, w, h, dispose } = shown;
-    const mm = width ? width / w : 1 / PX_PER_MM;
-    root.setAttribute("width", `${round(w * mm)}mm`);
-    root.setAttribute("height", `${round(h * mm)}mm`);
-    const metadata = $.createShape($(root), "metadata").dom();
-    const dgo = document.createElementNS(DGO, "docgeo:dgo");
-    const url = await base64(await gzipped(figure));
-    dgo.textContent = url.slice(url.indexOf(",") + 1);
-    metadata.append(dgo);
-    root.prepend(metadata);
-    root.setAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns:xlink", XLINK);
-    const file = new XMLSerializer().serializeToString(root);
-    dispose();
-    return new Blob([`<?xml version="1.0" encoding="UTF-8"?>\n${file}\n`], {
-        type: "image/svg+xml",
-    });
+    return { ...shown, mm: width ? width / shown.w : 1 / PX_PER_MM };
 }
 
 // The figure described, zoomed k times, drawn anew in SVG alone, framed on

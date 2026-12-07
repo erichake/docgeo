@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { importDgpFromUrl } from "../../src/dgp_importer";
 import { describeDgo, dgoJson } from "../../src/dgo";
 import {
+    exportPdf,
     exportSvg,
     idOf,
     lean,
@@ -9,6 +10,7 @@ import {
     type ExportOptions,
 } from "../../src/editor/export";
 import { grayDrawing, grayed, luminance } from "../../src/editor/gray";
+import { pathOps } from "../../src/editor/pdf";
 import { PX_PER_MM } from "../../src/editor/print";
 import { importGgbFromUrl } from "../../src/ggb_importer";
 import { createConstruction, disposeFigures, figure } from "./figures";
@@ -20,14 +22,19 @@ const parsed = async (blob: Blob): Promise<Element> =>
     new DOMParser().parseFromString(await blob.text(), "image/svg+xml")
         .documentElement;
 
-// The SVG file of a test figure, parsed, and the figure it was made of.
-async function exported(name: string, options?: ExportOptions) {
+// A test figure, described.
+async function describedFigure(name: string) {
     const c = createConstruction([800, 600]);
     await (name.endsWith(".ggb") ? importGgbFromUrl : importDgpFromUrl)(
         c,
         figure(name),
     );
-    const described = await describeDgo(c);
+    return describeDgo(c);
+}
+
+// The SVG file of a test figure, parsed, and the figure it was made of.
+async function exported(name: string, options?: ExportOptions) {
+    const described = await describedFigure(name);
     return {
         described,
         svg: await parsed(await exportSvg(described, options)),
@@ -253,5 +260,84 @@ describe("Grays", () => {
         context.drawImage(read, 0, 0);
         const pixels = context.getImageData(0, 0, 2, 1).data;
         expect([...pixels]).toEqual([127, 127, 127, 255, 76, 76, 76, 255]);
+    });
+});
+
+// A PDF file's bytes as characters, and its streams' contents.
+async function pdfFile(blob: Blob) {
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const file = String.fromCharCode(...bytes);
+    const streams = [
+        ...file.matchAll(/<<([^\n]*)\/Length (\d+)([^\n]*)>>stream\n/g),
+    ].map((match) => {
+        const data = bytes
+            .slice(match.index + match[0].length)
+            .slice(0, +match[2]);
+        return { dictionary: match[1] + match[3], data };
+    });
+    const inflated = await Promise.all(
+        streams
+            .filter(({ dictionary }) => dictionary.includes("/FlateDecode"))
+            .map(async ({ data }) =>
+                new Response(
+                    new Blob([data])
+                        .stream()
+                        .pipeThrough(new DecompressionStream("deflate")),
+                ).text(),
+            ),
+    );
+    return { file, streams, inflated };
+}
+
+describe("PDF export", () => {
+    it("writes a path's commands as PDF's", () => {
+        expect(pathOps("M0 0h10v5H0z")).toBe("0 0 m\n10 0 l\n10 5 l\n0 5 l\nh");
+        expect(pathOps("M0 0Q3 3 6 0")).toBe("0 0 m\n2 2 4 2 6 0 c");
+        expect(pathOps("M0 0C0 1 1 1 1 0s1 -1 1 0")).toBe(
+            "0 0 m\n0 1 1 1 1 0 c\n1 -1 2 -1 2 0 c",
+        );
+        // A half circle, its flags written without spaces, from its end.
+        const arc = pathOps("M2 0m-2 0a5 5 0 0110 0").split("\n");
+        expect(arc).toHaveLength(4);
+        expect(arc[2]).toMatch(/ 5 -5 c$/);
+        expect(arc[3]).toMatch(/ 10 0 c$/);
+        expect(pathOps("M0 0L1 0", new DOMMatrix([2, 0, 0, 2, 5, 5]))).toBe(
+            "5 5 m\n7 5 l",
+        );
+    });
+
+    it("draws the figure, its texts in the fonts they name, its .dgo attached", async () => {
+        const described = await describedFigure("somme_geometrique.ggb");
+        const { file, streams, inflated } = await pdfFile(
+            await exportPdf(described),
+        );
+        expect(file.startsWith("%PDF-1.7\n")).toBe(true);
+        const xref = file.lastIndexOf("\nxref\n") + 1;
+        expect(parseInt(file.slice(file.lastIndexOf("startxref") + 10))).toBe(
+            xref,
+        );
+        const offsets = [...file.slice(xref).matchAll(/(\d{10}) 00000 n/g)];
+        expect(offsets.length).toBeGreaterThan(10);
+        offsets.forEach(([, offset], i) =>
+            expect(file.startsWith(`${i + 1} 0 obj\n`, +offset)).toBe(true),
+        );
+        // Its labels in Verdana, Ω beyond WinAnsiEncoding named in it.
+        expect(file).toMatch(/\/BaseFont\/Verdana\//);
+        expect(file).toMatch(/\/Differences\[\d+\/uni03A9\]/);
+        expect(inflated.some((content) => content.includes("> Tj"))).toBe(true);
+        const dgo = streams.find(({ dictionary }) =>
+            dictionary.startsWith("/Type/EmbeddedFile"),
+        )!;
+        expect(await dgoJson(new Blob([dgo.data]))).toEqual(
+            JSON.parse(JSON.stringify(described)),
+        );
+    });
+
+    it("paints gradients as shadings, their opacities as soft masks", async () => {
+        const { file } = await pdfFile(
+            await exportPdf(await describedFigure("_Cube7.dgp")),
+        );
+        expect(file).toMatch(/\/ShadingType 2\/ColorSpace\/DeviceRGB/);
+        expect(file).toMatch(/\/SMask<<\/Type\/Mask\/S\/Luminosity/);
     });
 });
