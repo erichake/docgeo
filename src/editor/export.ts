@@ -2,6 +2,7 @@ import { gzipped, type DgoFigure } from "../dgo";
 import { $ } from "../dom";
 import { loadKaTeX } from "../objects/expression_object";
 import { glyphPath, readWoff, round, type Font } from "./glyphs";
+import { grayDrawing } from "./gray";
 import { build, drawn, PX_PER_MM, size } from "./print";
 
 // The figure exported for publishing, as a pure SVG file: see EXPORT.md.
@@ -335,7 +336,7 @@ function flatten(
                 add(out, "path", {
                     d: `M${round(x + side * 0.22)} ${round(y + h / 2)}l${round(side * 0.2)} ${round(side * 0.22)} ${round(side * 0.36)} ${round(-side * 0.4)}`,
                     fill: "none",
-                    stroke: "#1f2937",
+                    stroke: "#282828",
                     "stroke-width": side / 8,
                 });
             return;
@@ -798,10 +799,11 @@ function zoomed(figure: DgoFigure, k: number): DgoFigure {
 
 // In millimeters, the width of the figure's drawing, or the length of a
 // unit of its coordinate system, which sets it; by default, as large as
-// the screen shows it.
-export interface Dimensions {
+// the screen shows it. Its colors, or their grays.
+export interface ExportOptions {
     width?: number;
     unit?: number;
+    gray?: boolean;
 }
 
 // The figure described, drawn anew, as an SVG file: only what shows of it,
@@ -810,10 +812,10 @@ export interface Dimensions {
 // its size: the figure is zoomed to it, not its drawing.
 export async function exportSvg(
     figure: DgoFigure,
-    { width, unit }: Dimensions = {},
+    { width, unit, gray = false }: ExportOptions = {},
 ): Promise<Blob> {
     let k = unit ? (unit * PX_PER_MM) / (figure.v.u as number) : 1;
-    let shown = await render(figure, k);
+    let shown = await render(figure, k, gray);
     if (width) {
         // Its margins, labels and points don't grow with it, its texts
         // not at all: if they make it, it is drawn as it was before the
@@ -834,7 +836,7 @@ export async function exportSvg(
                 Math.max(k + (target - shown.w) / slope, k / 4),
                 k * 4,
             );
-            shown = await render(figure, k);
+            shown = await render(figure, k, gray);
         }
         last?.shown.dispose();
     }
@@ -857,8 +859,8 @@ export async function exportSvg(
 }
 
 // The figure described, zoomed k times, drawn anew in SVG alone, framed on
-// what shows of it, its texts whole, in pixels.
-async function render(described: DgoFigure, k: number) {
+// what shows of it, its texts whole, in pixels, in grays if asked.
+async function render(described: DgoFigure, k: number, gray: boolean) {
     const figure = zoomed(described, k);
     const [width, height] = size(figure);
     const c = build(figure, [width, height]);
@@ -878,6 +880,7 @@ async function render(described: DgoFigure, k: number) {
     await loadKaTeX();
     room.height();
     await document.fonts.ready;
+    if (gray) await Promise.all(svgs.map(grayDrawing));
 
     const ids = new Set(
         svgs.flatMap((svg) =>

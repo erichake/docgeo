@@ -6,8 +6,9 @@ import {
     idOf,
     lean,
     paint,
-    type Dimensions,
+    type ExportOptions,
 } from "../../src/editor/export";
+import { grayDrawing, grayed, luminance } from "../../src/editor/gray";
 import { PX_PER_MM } from "../../src/editor/print";
 import { importGgbFromUrl } from "../../src/ggb_importer";
 import { createConstruction, disposeFigures, figure } from "./figures";
@@ -20,7 +21,7 @@ const parsed = async (blob: Blob): Promise<Element> =>
         .documentElement;
 
 // The SVG file of a test figure, parsed, and the figure it was made of.
-async function exported(name: string, dimensions?: Dimensions) {
+async function exported(name: string, options?: ExportOptions) {
     const c = createConstruction([800, 600]);
     await (name.endsWith(".ggb") ? importGgbFromUrl : importDgpFromUrl)(
         c,
@@ -29,7 +30,7 @@ async function exported(name: string, dimensions?: Dimensions) {
     const described = await describeDgo(c);
     return {
         described,
-        svg: await parsed(await exportSvg(described, dimensions)),
+        svg: await parsed(await exportSvg(described, options)),
     };
 }
 
@@ -174,5 +175,83 @@ describe("SVG export's writing", () => {
         expect(kept).toBeGreaterThan(5);
         expect(lean("M0 0L1 0L2 0ZM5 5L5 6")).toBe("M0 0L2 0ZM5 5L5 6");
         expect(lean("M0.123456 0A1 1 0 0 1 2 2")).toBe("M0.12 0A1 1 0 0 1 2 2");
+    });
+});
+
+// The colors an SVG file writes.
+const colors = (svg: Element): string[] =>
+    [...svg.querySelectorAll("[fill], [stroke], [stop-color]")].flatMap(
+        (element) =>
+            ["fill", "stroke", "stop-color"]
+                .map((name) => element.getAttribute(name) ?? "")
+                .filter((value) => value.startsWith("#")),
+    );
+
+describe("Grays", () => {
+    it("are those of the colors' luminance", () => {
+        expect(luminance(0, 0, 0)).toBe(0);
+        expect(luminance(255, 255, 255)).toBe(255);
+        expect(luminance(128, 128, 128)).toBe(128);
+        expect(luminance(255, 0, 0)).toBe(127);
+        expect(luminance(0, 0, 255)).toBe(76);
+        expect(grayed("rgb(0, 255, 0)")).toBe("rgba(220, 220, 220, 1)");
+        expect(grayed("rgba(255, 0, 0, 0.5)")).toBe("rgba(127, 127, 127, 0.5)");
+        expect(grayed("color(srgb 0 0 1 / 0.25)")).toBe(
+            "rgba(76, 76, 76, 0.25)",
+        );
+        expect(grayed("rgba(0, 0, 0, 0)")).toBeNull();
+        expect(grayed('url("#g")')).toBeNull();
+    });
+
+    it("are written in the exported file, without any filter", async () => {
+        const [color, gray] = await Promise.all(
+            [false, true].map((gray) =>
+                exported("somme_geometrique.ggb", { gray }),
+            ),
+        );
+        const grays = colors(gray.svg);
+        expect(grays.length).toBe(colors(color.svg).length);
+        expect(colors(color.svg).some((c) => c[1] + c[2] !== c[3] + c[4])).toBe(
+            true,
+        );
+        for (const c of grays) expect(c.slice(1, 3).repeat(3)).toBe(c.slice(1));
+        expect(gray.svg.querySelectorAll("[filter]")).toHaveLength(0);
+        expect(
+            gray.svg.querySelectorAll("[fill-opacity], [stroke-opacity]")
+                .length,
+        ).toBe(
+            color.svg.querySelectorAll("[fill-opacity], [stroke-opacity]")
+                .length,
+        );
+    });
+
+    it("are those of an image's pixels", async () => {
+        const canvas = document.createElement("canvas");
+        [canvas.width, canvas.height] = [2, 1];
+        const context = canvas.getContext("2d")!;
+        context.fillStyle = "#ff0000";
+        context.fillRect(0, 0, 1, 1);
+        context.fillStyle = "#0000ff";
+        context.fillRect(1, 0, 1, 1);
+        const svg = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "svg",
+        );
+        const image = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "image",
+        );
+        image.setAttribute("href", canvas.toDataURL());
+        svg.append(image);
+        document.body.append(svg);
+        await grayDrawing(svg);
+        svg.remove();
+        const read = new Image();
+        read.src = image.getAttribute("href")!;
+        await read.decode();
+        context.clearRect(0, 0, 2, 1);
+        context.drawImage(read, 0, 0);
+        const pixels = context.getImageData(0, 0, 2, 1).data;
+        expect([...pixels]).toEqual([127, 127, 127, 255, 76, 76, 76, 255]);
     });
 });

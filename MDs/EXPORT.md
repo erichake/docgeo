@@ -98,8 +98,7 @@ sans rien demander. La fenêtre « Exporter… » n'a que trois réglages :
 
 Le « Noir et blanc » convertit chaque couleur réelle du dessin (traits,
 remplissages, textes, images) en son gris de même luminance, écrit dans le
-fichier : aucun filtre CSS. Les opacités sont mélangées au fond blanc, pour
-donner des gris pleins qui s'impriment mieux que des transparences.
+fichier : aucun filtre CSS. Les opacités sont gardées (décision 8).
 L'option « gris » de l'impression emploie la même conversion.
 
 Les hachures et les pointillés restent un choix de l'auteur, dans le style
@@ -142,7 +141,12 @@ d'export : y ajouter l'exception de ce chantier avant de commencer.
       en mm (décision 7), cadre écrit en mm ; réglages offerts à l'étape 6.
       Poids : lecteur inchangé, éditeur initial +0,2 Ko (`drawn` qui garde
       les textes entiers), export à la demande 18,1 Ko (+0,9 Ko).
-- [ ] 3. Niveaux de gris écrits dans le fichier, partagés avec l'impression.
+- [x] 3. Niveaux de gris écrits dans le fichier, partagés avec l'impression.
+      Fait le 2026-12-07 (`src/editor/gray.ts`, décision 8) : couleurs
+      calculées et images réécrites en gris, avant la mise à plat de
+      l'export et dans l'aperçu de l'impression, qui perd son filtre CSS ;
+      `exportSvg(figure, { gray })`. Poids : lecteur inchangé, éditeur
+      initial +0,3 Ko, à la demande 1,6 Ko partagés, export 18,2 Ko.
 - [ ] 4. Export PDF vectoriel, chargé à la demande.
 - [ ] 5. Export PNG haute résolution.
 - [ ] 6. Fenêtre « Exporter… » (réutilisant celle de l'impression) et ouverture des
@@ -194,3 +198,12 @@ d'export : y ajouter l'exception de ce chantier avant de commencer.
    rien), le rendu d'avant ce zoom inutile est gardé, mis à l'échelle :
    seul cas où traits et textes quittent leur taille d'écran. Un texte qui
    se montre en partie est cadré entier, jamais coupé.
+8. **Niveaux de gris** : le gris d'une couleur est celui de sa luminance
+   relative (sRGB linéarisé, coefficients 0,2126, 0,7152, 0,0722), écrit
+   dans le style de chaque élément avant que l'export ne lise les styles
+   calculés ; les images sont redessinées en gris (PNG). Les opacités ne
+   sont **pas** mélangées au fond blanc, contrairement au premier plan :
+   un remplissage rendu opaque cacherait ce qu'il recouvre (cercles d'un
+   diagramme de Venn, arêtes cachées d'un solide, grille et axes sous un
+   polygone). `gray.ts` n'importe pas `dom.ts`, qui chargé à la demande
+   couperait en deux le bloc du lecteur qui le contient.

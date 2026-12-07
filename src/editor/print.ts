@@ -97,7 +97,6 @@ function drawing(c: construction): SVGSVGElement {
     svg.style.cssText = options.background
         ? `background:${original.style.background}`
         : "";
-    if (options.gray) svg.style.filter = "grayscale(1)";
     const [width, height] = c.fixedSize!;
     svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
     return svg;
@@ -273,13 +272,18 @@ export function showPrint(
     };
     preview.observeResize(fit);
 
-    // In the room of its sheet.
+    // In the room of its sheet; in grays, shown once they are written.
     const draw = (index: number): void => {
         const { scene, figure } = shown[index];
         const svg = drawing(scene);
         svg.setAttribute("width", "100%");
         svg.setAttribute("height", "100%");
         figure.dom().replaceChildren(svg);
+        if (!options.gray) return;
+        $(svg).stl("visibility", "hidden");
+        void import("./gray")
+            .then(({ grayDrawing }) => grayDrawing(svg))
+            .then(() => $(svg).stl("visibility", ""));
     };
     const redraw = (): void => shown.forEach((_, index) => draw(index));
 
