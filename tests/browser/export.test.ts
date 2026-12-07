@@ -1,0 +1,178 @@
+import { describe, expect, it } from "vitest";
+import { importDgpFromUrl } from "../../src/dgp_importer";
+import { describeDgo, dgoJson } from "../../src/dgo";
+import {
+    exportSvg,
+    idOf,
+    lean,
+    paint,
+    type Dimensions,
+} from "../../src/editor/export";
+import { PX_PER_MM } from "../../src/editor/print";
+import { importGgbFromUrl } from "../../src/ggb_importer";
+import { createConstruction, disposeFigures, figure } from "./figures";
+
+disposeFigures();
+
+// The SVG file of a figure, parsed.
+const parsed = async (blob: Blob): Promise<Element> =>
+    new DOMParser().parseFromString(await blob.text(), "image/svg+xml")
+        .documentElement;
+
+// The SVG file of a test figure, parsed, and the figure it was made of.
+async function exported(name: string, dimensions?: Dimensions) {
+    const c = createConstruction([800, 600]);
+    await (name.endsWith(".ggb") ? importGgbFromUrl : importDgpFromUrl)(
+        c,
+        figure(name),
+    );
+    const described = await describeDgo(c);
+    return {
+        described,
+        svg: await parsed(await exportSvg(described, dimensions)),
+    };
+}
+
+const viewBox = (svg: Element): number[] =>
+    svg.getAttribute("viewBox")!.split(" ").map(Number);
+// The thicknesses of its lines and the sizes of its texts.
+const looks = (svg: Element): string[] =>
+    [...svg.querySelectorAll("[stroke-width], [font-size]")]
+        .map(
+            (element) =>
+                `${element.getAttribute("stroke-width")} ${element.getAttribute("font-size")}`,
+        )
+        .sort();
+
+describe("SVG export for publishing", () => {
+    it("draws texts, formulas and fields in SVG alone", async () => {
+        const { svg } = await exported("panel.dgp");
+        expect(svg.querySelector("parsererror")).toBeNull();
+        expect(svg.querySelectorAll("foreignObject")).toHaveLength(0);
+        expect(svg.querySelectorAll("[style], [class]")).toHaveLength(0);
+        const texts = [...svg.querySelectorAll("text")].map(
+            ({ textContent }) => textContent,
+        );
+        // Its panel's text, its field's value, its menu's choice.
+        expect(texts).toContain("Rayon : 2,69 ;");
+        expect(texts).toContain("45");
+        expect(texts).toContain("Deux");
+        // The formulas' glyphs, as paths.
+        expect(
+            [...svg.querySelectorAll("text")].some((text) =>
+                text.getAttribute("font-family")?.includes("KaTeX"),
+            ),
+        ).toBe(false);
+    });
+
+    it("names each object's group after it, and keeps the figure", async () => {
+        const { svg, described } = await exported("somme_geometrique.ggb");
+        for (const name of ["poly1", "Ω"])
+            expect(svg.querySelector(`g#${idOf(name)}`)).not.toBeNull();
+        const dgo = svg.querySelector("metadata")!.firstElementChild!;
+        expect(dgo.namespaceURI).toBe("urn:docgeo:dgo");
+        const bytes = Uint8Array.from(atob(dgo.textContent!), (c) =>
+            c.charCodeAt(0),
+        );
+        expect(await dgoJson(new Blob([bytes]))).toEqual(
+            JSON.parse(JSON.stringify(described)),
+        );
+    });
+
+    it("is framed on what the figure shows", async () => {
+        const { svg } = await exported("texts.dgp");
+        const [, , width, height] = svg
+            .getAttribute("viewBox")!
+            .split(" ")
+            .map(Number);
+        expect(width).toBeLessThan(800);
+        expect(height).toBeLessThan(200);
+    });
+});
+
+describe("SVG export's dimensions", () => {
+    it("is as large as the screen shows it, a pixel being 0.75 pt", async () => {
+        const { svg } = await exported("texts.dgp");
+        const [, , width, height] = viewBox(svg);
+        expect(svg.getAttribute("width")).toBe(
+            `${Math.round((width / PX_PER_MM) * 100) / 100}mm`,
+        );
+        expect(svg.getAttribute("height")).toBe(
+            `${Math.round((height / PX_PER_MM) * 100) / 100}mm`,
+        );
+    });
+
+    it("zooms the figure to its width, its lines and texts as thick and large", async () => {
+        const [small, large] = await Promise.all(
+            [60, 150].map((width) => exported("3D/_Cube.dgp", { width })),
+        );
+        expect(small.svg.getAttribute("width")).toBe("60mm");
+        expect(large.svg.getAttribute("width")).toBe("150mm");
+        expect(viewBox(small.svg)[2]).toBeCloseTo(60 * PX_PER_MM, -0.5);
+        expect(viewBox(large.svg)[2]).toBeCloseTo(150 * PX_PER_MM, -0.5);
+        expect(looks(large.svg)).toEqual(looks(small.svg));
+        expect(looks(small.svg).length).toBeGreaterThan(10);
+    });
+
+    it("keeps its texts whole, scaled with it when they make its width", async () => {
+        const { svg } = await exported("texts.dgp", { width: 60 });
+        expect(svg.getAttribute("width")).toBe("60mm");
+        expect(viewBox(svg)[2]).toBeGreaterThan(690);
+    });
+
+    it("draws a unit of its coordinate system as long as asked", async () => {
+        const svg = await parsed(
+            await exportSvg(
+                {
+                    dgo: 1,
+                    v: { o: [400, 300], u: 40, w: 800, h: 600, ax: 0 },
+                    o: [
+                        ["Pt", "A", [-1, 0]],
+                        ["Pt", "B", [2, 0]],
+                        ["Seg", "s", [0, 1]],
+                    ],
+                },
+                { unit: 10 },
+            ),
+        );
+        const [x1, , x2] = svg
+            .querySelector("#s path")!
+            .getAttribute("d")!
+            .match(/-?[\d.]+/g)!
+            .map(Number);
+        const [, , width] = viewBox(svg);
+        const mm = parseFloat(svg.getAttribute("width")!) / width;
+        expect(Math.abs(x2 - x1) * mm).toBeCloseTo(30, 1);
+    });
+});
+
+describe("SVG export's writing", () => {
+    it("writes an object's name as Illustrator writes a layer's", () => {
+        expect(idOf("A'")).toBe("A_x27_");
+        expect(idOf("1a")).toBe("_x31_a");
+        expect(idOf("P_1")).toBe("P_1");
+        expect(idOf("Ω")).toBe("_x3A9_");
+    });
+
+    it("writes colors as SVG 1.1 reads them", () => {
+        expect(paint("rgb(255, 0, 10)")).toEqual(["#ff000a", 1]);
+        expect(paint("rgba(0, 0, 0, 0.5)")).toEqual(["#000000", 0.5]);
+        expect(paint("color(srgb 1 0.5 0 / 0.25)")).toEqual(["#ff8000", 0.25]);
+        expect(paint("rgba(0, 0, 0, 0)")).toBeNull();
+        expect(paint("none")).toBeNull();
+        expect(paint('url("#g")')).toEqual(["url(#g)", 1]);
+    });
+
+    it("keeps the points of a locus that make a visible difference", () => {
+        const points = Array.from(
+            { length: 1001 },
+            (_, i) => `${i / 10} ${100 + 50 * Math.sin(i / 100)}`,
+        );
+        const d = lean(`M${points[0]}L${points.slice(1).join(" ")}`);
+        const kept = d.match(/-?[\d.]+/g)!.length / 2;
+        expect(kept).toBeLessThan(100);
+        expect(kept).toBeGreaterThan(5);
+        expect(lean("M0 0L1 0L2 0ZM5 5L5 6")).toBe("M0 0L2 0ZM5 5L5 6");
+        expect(lean("M0.123456 0A1 1 0 0 1 2 2")).toBe("M0.12 0A1 1 0 0 1 2 2");
+    });
+});

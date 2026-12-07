@@ -83,6 +83,7 @@ export default {
     page_no_color: "No color",
     save_as: "Save as…",
     save_page_as: "Save tab as…",
+    export_figure: "Export",
     print: "Print",
     print_area: "Area",
     print_view: "Visible view",

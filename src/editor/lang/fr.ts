@@ -85,6 +85,7 @@ const fr: Texts = {
         page_no_color: "Sans couleur",
         save_as: "Enregistrer sous…",
         save_page_as: "Enregistrer l’onglet sous…",
+        export_figure: "Exporter",
         print: "Imprimer",
         print_area: "Zone",
         print_view: "Vue affichée",

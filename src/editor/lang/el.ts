@@ -87,6 +87,7 @@ const el: Texts = {
         page_no_color: "Χωρίς χρώμα",
         save_as: "Αποθήκευση ως…",
         save_page_as: "Αποθήκευση καρτέλας ως…",
+        export_figure: "Εξαγωγή",
         print: "Εκτύπωση",
         print_area: "Περιοχή",
         print_view: "Ορατή προβολή",

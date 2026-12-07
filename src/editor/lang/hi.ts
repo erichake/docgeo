@@ -86,6 +86,7 @@ const hi: Texts = {
         page_no_color: "कोई रंग नहीं",
         save_as: "इस रूप में सहेजें…",
         save_page_as: "टैब को इस रूप में सहेजें…",
+        export_figure: "निर्यात करें",
         print: "प्रिंट करें",
         print_area: "क्षेत्र",
         print_view: "दिखाई देने वाला दृश्य",

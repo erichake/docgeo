@@ -85,6 +85,7 @@ const es: Texts = {
         page_no_color: "Sin color",
         save_as: "Guardar como…",
         save_page_as: "Guardar la pestaña como…",
+        export_figure: "Exportar",
         print: "Imprimir",
         print_area: "Zona",
         print_view: "Vista visible",

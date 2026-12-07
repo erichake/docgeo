@@ -127,10 +127,21 @@ d'export : y ajouter l'exception de ce chantier avant de commencer.
 
 ## Étapes
 
-- [ ] 1. Export SVG pur : `foreignObject` remplacés (textes, formules, champs),
-      polices, groupes nommés, `.dgo` embarqué.
-- [ ] 2. Dimensions physiques : largeur en mm, échelle réelle, épaisseurs et textes
-      en points.
+- [x] 1. Export SVG pur : `foreignObject` remplacés (textes, formules, champs),
+      polices, groupes nommés, `.dgo` embarqué. Fait le 2026-12-07
+      (`src/editor/export.ts`, `glyphs.ts`) : page reconstruite comme pour
+      l'impression, mise en page HTML relue dans le navigateur, styles
+      calculés écrits en attributs, cadrage serré, lieux simplifiés ; menu
+      « Exporter… » qui enregistre directement le SVG, en attendant la
+      fenêtre de l'étape 6. Poids : lecteur +0,2 Ko (découpage des modules,
+      sans code), éditeur initial +1,1 Ko, à la demande 17,2 Ko de code et
+      les polices woff de KaTeX qu'emploient les formules (336 Ko sur le
+      disque pour les 20, mises en cache par l'éditeur installé).
+- [x] 2. Dimensions physiques : largeur en mm, échelle réelle, épaisseurs et textes
+      en points. Fait le 2026-12-07 : `exportSvg(figure, { width | unit })`
+      en mm (décision 7), cadre écrit en mm ; réglages offerts à l'étape 6.
+      Poids : lecteur inchangé, éditeur initial +0,2 Ko (`drawn` qui garde
+      les textes entiers), export à la demande 18,1 Ko (+0,9 Ko).
 - [ ] 3. Niveaux de gris écrits dans le fichier, partagés avec l'impression.
 - [ ] 4. Export PDF vectoriel, chargé à la demande.
 - [ ] 5. Export PNG haute résolution.
@@ -142,13 +153,44 @@ d'export : y ajouter l'exception de ce chantier avant de commencer.
 
 ## Questions ouvertes
 
-- Formules : MathJax en sortie SVG (lourd, chargé à la demande) ou tracés des
-  glyphes de KaTeX ?
-- Textes du SVG : convertis en tracés (rendu sûr, texte non modifiable) ou
-  laissés en `<text>` avec police déclarée ?
 - Bibliothèque PDF : écriture maison du SVG pur en PDF, ou svg2pdf.js et
   jsPDF ?
 
 ## Décisions
 
-(Aucune pour l'instant.)
+1. **Formules en tracés des glyphes de KaTeX**, pas MathJax : le rendu reste
+   exactement celui de l'écran (MathJax mettrait en page autrement, pour
+   plusieurs centaines de Ko). Chaque glyphe est placé où le navigateur l'a
+   mis, lu dans la police woff de KaTeX (contours TrueType, lus par
+   `glyphs.ts`) ; un caractère absent de la police reste en `<text>`.
+2. **Textes en `<text>` avec leur police déclarée** (Verdana, Helvetica…),
+   pas en tracés : le graphiste peut les corriger et les restyler (style
+   d'ouvrage), ces polices sont partout, et le navigateur ne donne pas le
+   fichier d'une police du système. Une ligne de texte par `<text>`, placée
+   au début de la ligne mesurée.
+3. **Fidélité aux applications de mise en page** : seulement des attributs
+   SVG 1.1 (aucun `style`, aucune classe), couleurs `#rrggbb` et opacité à
+   part, `xlink:href`, images embarquées ; les halos (`paint-order`) en deux
+   textes, `dominant-baseline` remplacé par un décalage, les cercles à trait
+   non dilaté (`vector-effect`) en tracés. Les champs n'écrivent que leur
+   valeur (une case à cocher reste dessinée, un curseur de panneau est
+   omis) ; ombres de texte, soulignements et fond de la figure ne sont pas
+   exportés.
+4. **Groupes nommés** : `id` de l'objet écrit comme Illustrator écrit le nom
+   d'un calque (`A'` → `A_x27_`), un doublon suffixé `-2`.
+5. **Source embarquée** : le `.dgo` de la page (gzip) en base 64 dans
+   `<metadata><docgeo:dgo xmlns:docgeo="urn:docgeo:dgo">`.
+6. **Lieux et courbes** : tracés de segments simplifiés (Ramer-Douglas-
+   Peucker, tolérance 0,05 px), nombres arrondis au centième.
+7. **Dimensions physiques** : le SVG reste en pixels CSS (`viewBox`), son
+   cadre `width`/`height` en mm, d'où 1 px = 0,75 pt pour les épaisseurs et
+   les corps. Une largeur ou une échelle réelle (d'après l'unité en x de la
+   première vue) zoome la figure comme la molette, pas son dessin : unités
+   et origines des repères (3D comprise), et places des objets posés à
+   l'écran, multipliées par k. Marges, étiquettes, points et textes ne
+   grandissant pas, k est cherché par sécante sur la largeur du cadrage
+   serré (5 rendus au plus), le cadre recevant ensuite la largeur exacte.
+   Si les textes font l'essentiel de la largeur (le zoom n'y change presque
+   rien), le rendu d'avant ce zoom inutile est gardé, mis à l'échelle :
+   seul cas où traits et textes quittent leur taille d'écran. Un texte qui
+   se montre en partie est cadré entier, jamais coupé.

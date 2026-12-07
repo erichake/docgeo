@@ -145,16 +145,20 @@ function download(blob: Blob, file: string): void {
     setTimeout(() => URL.revokeObjectURL(href));
 }
 
-// A .dgo file other than the figure's, whose own stays.
+// A file other than the figure's, whose own stays: a .dgo one by default.
 export async function saveOther(
     write: () => Promise<Blob>,
     file: string,
+    type: NonNullable<FilePickerOptions["types"]>[number] = {
+        description: "DocGeo (.dgo)",
+        accept: { [DGO]: [".dgo"] },
+    },
 ): Promise<void> {
     if (!native) return download(await write(), file);
     const target = await window.showSaveFilePicker!({
         id: "docgeo",
         suggestedName: file,
-        types: [{ description: "DocGeo (.dgo)", accept: { [DGO]: [".dgo"] } }],
+        types: [type],
     }).catch(aborted);
     if (!target) return;
     const blob = await write();

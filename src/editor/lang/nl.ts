@@ -86,6 +86,7 @@ const nl: Texts = {
         page_no_color: "Geen kleur",
         save_as: "Opslaan als…",
         save_page_as: "Tabblad opslaan als…",
+        export_figure: "Exporteren",
         print: "Afdrukken",
         print_area: "Gebied",
         print_view: "Zichtbare weergave",

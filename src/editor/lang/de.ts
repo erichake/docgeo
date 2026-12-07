@@ -86,6 +86,7 @@ const de: Texts = {
         page_no_color: "Keine Farbe",
         save_as: "Speichern unter…",
         save_page_as: "Tab speichern unter…",
+        export_figure: "Exportieren",
         print: "Drucken",
         print_area: "Bereich",
         print_view: "Sichtbare Ansicht",

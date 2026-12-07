@@ -84,6 +84,7 @@ const ar: Texts = {
         page_no_color: "بلا لون",
         save_as: "حفظ باسم…",
         save_page_as: "حفظ علامة التبويب باسم…",
+        export_figure: "تصدير",
         print: "طباعة",
         print_area: "المنطقة",
         print_view: "العرض المرئي",

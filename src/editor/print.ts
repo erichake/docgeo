@@ -25,7 +25,7 @@ const PAPERS: Record<string, [number, number]> = {
     Letter: [215.9, 279.4],
 };
 const MARGINS: Record<string, number> = { normal: 15, narrow: 8, wide: 25 };
-const PX_PER_MM = 96 / 25.4;
+export const PX_PER_MM = 96 / 25.4;
 const TITLE_HEIGHT = 10;
 // Around the drawing of the figure alone, in pixels.
 const CROP_PADDING = 12;
@@ -44,14 +44,17 @@ const options = {
     controls: false,
 };
 
-const size = ({ v }: DgoFigure): [number, number] => [
+export const size = ({ v }: DgoFigure): [number, number] => [
     v.w as number,
     v.h as number,
 ];
 
 // The figure described, drawn at this size, the region it was described
 // as centered, as a page of the editor shown in a frame (see fit.ts).
-function build(figure: DgoFigure, [width, height]: number[]): construction {
+export function build(
+    figure: DgoFigure,
+    [width, height]: number[],
+): construction {
     const c = construction.create({ prefs: new preferences() });
     c.fixedSize = [width, height];
     readDgo(c, figure, true);
@@ -101,15 +104,17 @@ function drawing(c: construction): SVGSVGElement {
 }
 
 // The region of the drawing that shows something, the copy being drawn at
-// its size.
-function drawn(svg: SVGSVGElement, width: number, height: number): Region {
+// its size; the elements `whole` lists, whole if they show.
+export function drawn(
+    svg: SVGSVGElement,
+    width: number,
+    height: number,
+    whole: Element[] = [],
+): Region {
     const origin = svg.getBoundingClientRect();
     let [left, top, right, bottom] = [width, height, 0, 0];
-    svg.querySelectorAll(
-        "path, line, polyline, polygon, circle, ellipse, rect, text, image, foreignObject > *",
-    ).forEach((element) => {
-        if (element.closest("defs, clipPath, linearGradient, radialGradient"))
-            return;
+    let limits = [0, 0, width, height];
+    const measure = (element: Element): number[] | null => {
         const box = element.getBoundingClientRect();
         if (
             (!box.width && !box.height) ||
@@ -118,20 +123,46 @@ function drawn(svg: SVGSVGElement, width: number, height: number): Region {
             box.bottom < origin.top ||
             box.top > origin.top + height
         )
-            return;
-        left = Math.min(left, box.left - origin.left);
-        top = Math.min(top, box.top - origin.top);
-        right = Math.max(right, box.right - origin.left);
-        bottom = Math.max(bottom, box.bottom - origin.top);
+            return null;
+        const [l, t, r, b] = [
+            box.left - origin.left,
+            box.top - origin.top,
+            box.right - origin.left,
+            box.bottom - origin.top,
+        ];
+        [left, top, right, bottom] = [
+            Math.min(left, l),
+            Math.min(top, t),
+            Math.max(right, r),
+            Math.max(bottom, b),
+        ];
+        return [l, t, r, b];
+    };
+    svg.querySelectorAll(
+        "path, line, polyline, polygon, circle, ellipse, rect, text, image, foreignObject > *",
+    ).forEach((element) => {
+        if (!element.closest("defs, clipPath, linearGradient, radialGradient"))
+            measure(element);
+    });
+    whole.forEach((element) => {
+        const box = measure(element);
+        if (!box) return;
+        const [l, t, r, b] = box;
+        limits = [
+            Math.min(limits[0], l - CROP_PADDING),
+            Math.min(limits[1], t - CROP_PADDING),
+            Math.max(limits[2], r + CROP_PADDING),
+            Math.max(limits[3], b + CROP_PADDING),
+        ];
     });
     if (left >= right) return { x: 0, y: 0, w: width, h: height };
-    const x = Math.floor(Math.max(0, left - CROP_PADDING));
-    const y = Math.floor(Math.max(0, top - CROP_PADDING));
+    const x = Math.floor(Math.max(limits[0], left - CROP_PADDING));
+    const y = Math.floor(Math.max(limits[1], top - CROP_PADDING));
     return {
         x,
         y,
-        w: Math.ceil(Math.min(width, right + CROP_PADDING)) - x,
-        h: Math.ceil(Math.min(height, bottom + CROP_PADDING)) - y,
+        w: Math.ceil(Math.min(limits[2], right + CROP_PADDING)) - x,
+        h: Math.ceil(Math.min(limits[3], bottom + CROP_PADDING)) - y,
     };
 }
 

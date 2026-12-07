@@ -85,6 +85,7 @@ const pt: Texts = {
         page_no_color: "Sem cor",
         save_as: "Salvar como…",
         save_page_as: "Salvar a aba como…",
+        export_figure: "Exportar",
         print: "Imprimir",
         print_area: "Área",
         print_view: "Vista visível",

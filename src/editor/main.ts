@@ -1419,6 +1419,10 @@ const menus: Menu[] = [
                 shortcut: shortcut("P"),
                 run: print,
             },
+            {
+                label: `${message("export_figure")}…`,
+                run: () => void exportFigure(),
+            },
             null,
             {
                 label: `${message("embed_page")}…`,
@@ -8001,6 +8005,24 @@ function print(): void {
               )
             : [shown];
     });
+}
+
+// The page shown, as the region of the window no panel covers, in an SVG
+// file (see EXPORT.md).
+async function exportFigure(): Promise<void> {
+    cancel();
+    await saveOther(
+        async () => {
+            await paging;
+            await recording;
+            const figure = await asSaved(() =>
+                describeDgo(scene(), uncovered()),
+            );
+            return (await import("./export")).exportSvg(figure);
+        },
+        `${book ? book.pages[book.current].name : figureName()}.svg`,
+        { description: "SVG", accept: { "image/svg+xml": [".svg"] } },
+    );
 }
 
 async function saveFigure(): Promise<Blob> {

@@ -85,6 +85,7 @@ const it: Texts = {
         page_no_color: "Nessun colore",
         save_as: "Salva con nome…",
         save_page_as: "Salva la scheda con nome…",
+        export_figure: "Esporta",
         print: "Stampa",
         print_area: "Area",
         print_view: "Vista visibile",

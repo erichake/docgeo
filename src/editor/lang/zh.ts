@@ -84,6 +84,7 @@ const zh: Texts = {
         page_no_color: "无颜色",
         save_as: "另存为…",
         save_page_as: "标签页另存为…",
+        export_figure: "导出",
         print: "打印",
         print_area: "区域",
         print_view: "可见视图",

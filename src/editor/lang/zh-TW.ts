@@ -84,6 +84,7 @@ const zh_TW: Texts = {
         page_no_color: "無顏色",
         save_as: "另存新檔…",
         save_page_as: "分頁另存新檔…",
+        export_figure: "匯出",
         print: "列印",
         print_area: "範圍",
         print_view: "可見視圖",
