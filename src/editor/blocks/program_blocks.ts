@@ -17,6 +17,7 @@ export interface BlockState {
     y?: number;
     data?: string;
     collapsed?: boolean;
+    disabledReasons?: string[];
     fields?: Record<string, unknown>;
     inputs?: Record<string, Input>;
     next?: { block?: BlockState };
@@ -225,15 +226,25 @@ export function programBlocks(
     format: (name: string) => string,
 ): WorkspaceState | null {
     try {
-        return new Decompiler(degrees, format).workspace(
-            program.body,
+        const state = new Decompiler(degrees, format).workspace(
+            program.off
+                ? (program.body[0] as { body: Statement[] }).body
+                : program.body,
             program.locals,
         );
+        if (program.off) state.blocks!.blocks[0].disabledReasons = [DISABLED];
+        return state;
     } catch (error) {
         if (error instanceof Unsupported) return null;
         throw error;
     }
 }
+
+// A block disabled by the user, which the program keeps as "/*off … */",
+// not run (see EDITOR.md).
+const DISABLED = "MANUALLY_DISABLED";
+const isDisabled = (block: BlockState): boolean =>
+    !!block.disabledReasons?.includes(DISABLED);
 
 const number = (value: number): BlockState => ({
     type: "math_number",
@@ -362,7 +373,8 @@ function counters(statements: Statement[], names = new Set<string>()) {
             counters(statement.then, names);
             counters(statement.otherwise, names);
         }
-        if (statement.kind === "loop") counters(statement.body, names);
+        if (statement.kind === "loop" || statement.kind === "disabled")
+            counters(statement.body, names);
     });
     return names;
 }
@@ -618,6 +630,13 @@ class Decompiler {
         const blocks: BlockState[] = [];
         for (let i = 0; i < statements.length; i++) {
             const statement = statements[i];
+            if (statement.kind === "disabled") {
+                for (let b = this.chain(statement.body); b; b = b.next?.block) {
+                    const { next: _, ...block } = b;
+                    blocks.push({ ...block, disabledReasons: [DISABLED] });
+                }
+                continue;
+            }
             const loop = statements[i + 1];
             // Blockly's "repeat n times", n computed: "var repeat_end = n;
             // for (var count = 0; count < repeat_end; count++)".
@@ -791,6 +810,7 @@ class Decompiler {
                     fields: { FLOW: statement.kind.toUpperCase() },
                 };
             case "function":
+            case "disabled":
                 return unsupported();
         }
     }
@@ -1708,12 +1728,24 @@ class Generator {
             ...this.statements(root.next?.block, ""),
         ];
         if (this.repeats) body.unshift(...LISTS_REPEAT_FUNCTION);
-        if (root.type !== "dg_turtle") return body.join("\n");
-        return [
-            `TURTLE_INIT(${quoted(root.data ?? "")}, ${this.format(String(root.fields!.POINT))});`,
-            ...body,
-            "return TURTLE_RESULT();",
-        ].join("\n");
+        const lines =
+            root.type === "dg_turtle"
+                ? [
+                      `TURTLE_INIT(${quoted(root.data ?? "")}, ${this.format(String(root.fields!.POINT))});`,
+                      ...body,
+                      "return TURTLE_RESULT();",
+                  ]
+                : body;
+        return (
+            isDisabled(root)
+                ? [
+                      "/*off*/",
+                      "/*off",
+                      ...lines.map((line) => `    ${line}`),
+                      "*/",
+                  ]
+                : lines
+        ).join("\n");
     }
 
     // The variables it sets are the program's, but in a procedure of
@@ -1757,8 +1789,15 @@ class Generator {
         indent: string,
     ): string[] {
         const lines: string[] = [];
-        for (; block; block = block.next?.block)
-            lines.push(...this.statement(block, indent));
+        for (; block; block = block.next?.block) {
+            if (!isDisabled(block)) {
+                lines.push(...this.statement(block, indent));
+                continue;
+            }
+            const code = this.statement(block, `${indent}    `);
+            if (code.length)
+                lines.push(`${indent}/*off`, ...code, `${indent}*/`);
+        }
         return lines;
     }
 

@@ -736,6 +736,45 @@ return TURTLE_RESULT();`);
         expect(blocksProgram({})).toBeNull();
     });
 
+    it("keeps the blocks disabled, which the program doesn't run", () => {
+        // An event's first block disabled, as in Yves Martin's figure.
+        const event = programBlocks(
+            'n.setExpression(GLOBAL_GET("old_n"));',
+            true,
+        )!;
+        event.blocks!.blocks[0].disabledReasons = ["MANUALLY_DISABLED"];
+        const off = blocksProgram(event)!;
+        expect(off).toBe(
+            '/*off*/\n/*off\n    n.setExpression(GLOBAL_GET("old_n"));\n*/',
+        );
+        expect(run(off).styles).toEqual([]);
+        const reopened = programBlocks(off, true)!;
+        expect(reopened.blocks!.blocks[0].disabledReasons).toEqual([
+            "MANUALLY_DISABLED",
+        ]);
+        expect(blocksProgram(reopened)).toBe(off);
+        // A block among others, and one in a disabled one.
+        const source = `s = 1;
+/*off
+    s = 2;
+*/
+/*off
+    if (s > 1) {
+        /*off
+            s = 3;
+        */
+    }
+*/
+return s;`;
+        expect(roundTrip(source)).toBe(source);
+        expect(run(source).value).toBe(1);
+        // A comment stays one.
+        expect(roundTrip("s = 1; /* s = 2; */ return s;")).toBe(
+            "s = 1;\nreturn s;",
+        );
+        expect(() => parseProgram("/*off*/ s = 1;")).toThrow();
+    });
+
     it("speaks the editor's languages", () => {
         const inputs = (text: string) =>
             (text.match(/%\d/g) ?? []).sort().join();

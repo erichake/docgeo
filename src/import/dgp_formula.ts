@@ -490,6 +490,8 @@ export type Statement =
           body: Statement[];
       }
     | { kind: "return"; node: FormulaNode | null }
+    // "/*off … */": the code of blocks disabled in the editor, never run.
+    | { kind: "disabled"; body: Statement[] }
     // Only in a loop of the same function.
     | { kind: "break" }
     | { kind: "continue" };
@@ -498,6 +500,9 @@ export interface Program {
     body: Statement[];
     // Its own variables, which shadow the figure's objects.
     locals: Set<string>;
+    // "/*off*/" first: its first block disabled in the editor, its body a
+    // single disabled statement.
+    off?: true;
 }
 
 // DGPad's JavaScript comparisons and logical operators, worth 1 or 0.
@@ -578,6 +583,9 @@ export type TokenType =
     | "/="
     | "++"
     | "--"
+    | "/*off"
+    | "/*off*/"
+    | "*/"
     | "eof";
 
 export interface Token {
@@ -596,7 +604,8 @@ const KEYWORDS: ReadonlySet<string> = new Set(
 );
 
 const NUMBER = /(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/y;
-const OPERATOR = /^(?:[=!]==?|[<>]=?|[-+*/]=|\+\+|--|&&|\|\||[!=?:;{}])/;
+const OPERATOR =
+    /^(?:\/\*off(?:\*\/|(?=\s))|\*\/|[=!]==?|[<>]=?|[-+*/]=|\+\+|--|&&|\|\||[!=?:;{}])/;
 const STRING = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/y;
 // A range's end, written at once after its start.
 const RANGE = /:[A-Z]+\d+/iy;
@@ -609,7 +618,8 @@ export const negation = (operand: string): string => {
     CELLS.lastIndex = 0;
     return CELLS.test(`!${operand}`) ? `!(${operand})` : `!${operand}`;
 };
-const SPACE = /(?:\s|\/\/.*|\/\*[^]*?\*\/)*/y;
+// Comments, but the disabled code "/*off … */".
+const SPACE = /(?:\s|\/\/.*|\/\*(?!off(?:\*\/|\s))[^]*?\*\/)*/y;
 // After its "/": the rest of a regular expression, its flags included.
 const REGEX = /(?:[^\\/[\n]|\\.|\[(?:[^\\\]\n]|\\.)*\])+\/[a-z]*/y;
 
@@ -657,7 +667,11 @@ export class FormulaLexer {
         if (operator) {
             this.index += operator[0].length;
             // JavaScript's strict equalities: the same between numbers.
-            const type = operator[0].slice(0, 2) as TokenType;
+            const type = (
+                operator[0].startsWith("/*")
+                    ? operator[0]
+                    : operator[0].slice(0, 2)
+            ) as TokenType;
             return { type, value: type };
         }
 
@@ -841,12 +855,19 @@ class FormulaParser {
     }
 
     parseProgram(): Program {
+        const off = this.skip("/*off*/");
         const body: Statement[] = [];
         while (this.current.type !== "eof") body.push(...this.statement());
         for (const name of this.unread)
             if (this.called.has(name))
                 throw new Error("Invalid DGP formula syntax");
-        return { body: [...this.built, ...body], locals: this.locals };
+        if (off && (body.length !== 1 || body[0].kind !== "disabled"))
+            throw new Error("Invalid DGP formula syntax");
+        return {
+            body: [...this.built, ...body],
+            locals: this.locals,
+            ...(off && { off }),
+        };
     }
 
     private statement(): Statement[] {
@@ -855,6 +876,11 @@ class FormulaParser {
             const body: Statement[] = [];
             while (!this.skip("}")) body.push(...this.statement());
             return body;
+        }
+        if (this.skip("/*off")) {
+            const body: Statement[] = [];
+            while (!this.skip("*/")) body.push(...this.statement());
+            return [{ kind: "disabled", body }];
         }
         if (this.skipKeyword("var", "let", "const")) {
             const statements = this.declarations();
@@ -1731,6 +1757,7 @@ function statementNodes(statement: Statement): FormulaNode[] {
                 ...statement.body.flatMap(statementNodes),
             ];
         case "function":
+        case "disabled":
             return statement.body.flatMap(statementNodes);
         case "return":
             return statement.node ? [statement.node] : [];
@@ -3962,6 +3989,7 @@ function compileStatement(statement: Statement, scope: Scope): Code {
         case "expression":
             return compileNode(statement.node, scope);
         case "function":
+        case "disabled":
             return () => null;
         case "return": {
             const value = statement.node
@@ -4442,6 +4470,7 @@ function translateBlock(
                 case "expression":
                     return STEP + value(node(statement.node));
                 case "function":
+                case "disabled":
                     return STEP + value("null");
                 case "return":
                     return `${STEP}f.result=${statement.node ? node(statement.node) : "null"};f.returning=true;return f.result;`;

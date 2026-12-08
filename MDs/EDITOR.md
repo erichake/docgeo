@@ -1726,6 +1726,17 @@ ses méthodes internes et figé dans sa version de 2016.
 - **Une instruction sans bloc** (`L.slice(-2)`, une fonction qui renvoie une
   valeur ailleurs qu'à sa fin…) laisse le programme en texte, avec un
   message ; on ne perd rien.
+- **Blocs désactivés** (2026-12-08, signalé par Yves Martin ; syntaxe
+  choisie par l'auteur) : « Désactiver le bloc » de Blockly, offert pour un
+  bloc d'instruction et pour le bloc de tête d'un programme, pas pour un
+  bloc de valeur ni une procédure. Le texte du programme garde le code
+  d'un bloc désactivé en commentaire marqué, `/*off … */` (imbricable),
+  que l'interpréteur ne lance pas mais dont les noms comptent comme
+  références (renommage, dépendances) ; un bloc de tête désactivé écrit
+  `/*off*/` puis tout le programme dans un seul `/*off … */`, et
+  l'événement ne fait rien. Un autre commentaire reste un commentaire. Les
+  blocs désactivés des `.dgp` ne sont pas repris : DGPad ne les compile
+  pas, et son XML n'est pas lu (décision de l'auteur).
 - **Listes** (2026-10-18, pour les boutons de `urne_et_boules.dgp`) :
   catégorie « Listes » avec les blocs de DGPad `L [ i ]` et `L [ i ] = v`
   (`dg_list_get`, `dg_list_set`, élément compté depuis 1, écrit

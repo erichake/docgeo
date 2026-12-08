@@ -1441,6 +1441,14 @@ export async function blocksEditor(
     }: Blockly.ContextMenuRegistry.Scope) =>
         (block?.workspace ?? shown) === workspace;
     const menu = Blockly.ContextMenuRegistry.registry;
+    // Only a statement or a program's first block is disabled, which the
+    // program keeps as "/*off … */": not a value, nor a procedure.
+    const disable = menu.getItem("blockDisable")!;
+    const disabling = disable.preconditionFn!;
+    disable.preconditionFn = (scope, event) =>
+        scope.block!.previousConnection || scope.block!.id.startsWith(ROOT)
+            ? disabling(scope, event)
+            : "hidden";
     menu.register({
         id: "dg_copy_all",
         scopeType: WORKSPACE,
