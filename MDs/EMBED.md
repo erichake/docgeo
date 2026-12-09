@@ -70,6 +70,7 @@ Après un `change`, l'hôte lit l'état ou la valeur voulue par une requête.
 | `load`      | `data` (`ArrayBuffer`), `format` (`dgo`, `dgp` ou `ggb`) | `{ unsupported: string[] }` : la figure chargée devient la **figure de base**                        |
 | `save`      | —                                                        | `{ data: ArrayBuffer }` : le `.dgo` de la figure courante                                            |
 | `targets`   | —                                                        | `[{ name, kind: "point" \| "expression", hidden, movable }]`                                         |
+| `names`     | —                                                        | `string[]` : les noms de tous les objets de la figure, dans l'ordre de construction                  |
 | `value`     | `name`                                                   | valeur de l'objet                                                                                    |
 | `getState`  | —                                                        | état courant                                                                                         |
 | `setState`  | `state`                                                  | `null` : repart de la figure de base, puis applique l'état, styles des programmes compris (`DGO.md`) |
@@ -77,6 +78,7 @@ Après un `change`, l'hôte lit l'état ou la valeur voulue par une requête.
 | `rebase`    | —                                                        | `null` : la figure courante devient la figure de base, vue exceptée                                  |
 | `lock`      | `except` (tableau de noms)                               | `null` : seuls les objets `movable` nommés restent manipulables                                      |
 | `setHidden` | `name`, `hidden` (booléen)                               | `null` : cache ou montre le point ou l'expression, figure de base comprise                           |
+| `rename`    | `names` (objet `{ ancien: nouveau }`)                    | `{ ancien: appliqué }` : renomme des objets, figure de base comprise                                 |
 | `frame`     | `show` (booléen), `w`, `h` (entiers, pixels)             | `null` : affiche ou masque le cadre                                                                  |
 
 ### `load`
@@ -208,6 +210,35 @@ s'applique à la figure courante et à la figure de base : elle survit à
 `reset` et `setState`, `save` l'enregistre et `targets` la reflète. Elle ne
 fait pas partie de l'état et n'émet pas de `change`.
 
+### `rename`
+
+`rename { names: { A: "P", B: "Q" } }` renomme des objets de la figure,
+quels qu'ils soient (points, droites, cercles, expressions…), pour tirer une
+variante dont les noms changent aussi. Les objets se référençant par leur
+rang, les formules, les textes dynamiques et les programmes suivent : seul le
+nom change, étiquette comprise.
+
+- Les renommages s'appliquent tous à la fois : échanger deux noms
+  (`{ A: "B", B: "A" }`) est permis. Les nouveaux noms sont pris sans leurs
+  espaces de début et de fin.
+- Un nouveau nom que garde un objet non renommé, ou qu'un renommage
+  précédent de la table a déjà pris, reçoit le premier suffixe libre `_1`,
+  `_2`… (`B` → `B_1`, affiché B₁). `result` donne les noms appliqués,
+  suffixes compris : l'hôte les emploie ensuite partout où il nomme ces
+  objets.
+- La modification s'applique à la figure courante et à la figure de base :
+  l'état courant est gardé, sous les nouveaux noms, et `reset`, `setState`,
+  `rebase` et `save` en partent ; le verrouillage et ce que `setHidden` a
+  caché suivent les objets renommés. `targets`, `names`, `value`,
+  `getState` et `lock` emploient ensuite les nouveaux noms. Aucun `change`
+  n'est émis. Plusieurs `rename` se cumulent ; `load` remet les noms du
+  fichier chargé.
+- Un nom inconnu (`No object named …`) refuse la requête en entier, sans
+  rien changer ; un nouveau nom vide ou qui n'est pas une chaîne aussi
+  (`Invalid request`).
+- Ne sont pas réécrits : les lignes de la vue CAS, les textes fixes, et, dans
+  un classeur, les références des autres pages à ces objets.
+
 ### `frame`
 
 `frame { show: true, w, h }` affiche par-dessus la figure un cadre façon
@@ -237,6 +268,7 @@ cadre entoure exactement la région enregistrée.
 | `No figure loaded`               | requête autre que `load` ou `frame` sans figure chargée       |
 | `Invalid DGO file`, …            | fichier refusé par `load` (message du lecteur ou de l'import) |
 | `No point or expression named …` | nom inconnu passé à `value`, `lock` ou `setHidden`            |
+| `No object named …`              | nom inconnu passé à `rename`                                  |
 | `Invalid state`                  | état refusé par `setState`                                    |
 
 ## Vue tableur

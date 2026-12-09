@@ -1771,7 +1771,8 @@ Comme dans `.dgo`, un nombre non fini s'écrit `null`.
 3. **Numérotation stable des branches d'intersection**, définie par le format
    et non par l'algorithme de calcul.
 4. **Noms uniques et stables** (clés de l'état élève) ; le lecteur ne renomme
-   jamais.
+   jamais de lui-même (seul l'hôte du mode intégré le fait, requête `rename`
+   d'`EMBED.md`).
 5. Seule la rétrocompatibilité compte (le lecteur servi est toujours le plus
    récent). En développement, le format peut changer librement ; une fois
    diffusé, le lecteur doit ouvrir la v1 indéfiniment.

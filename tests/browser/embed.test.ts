@@ -693,6 +693,97 @@ describe("setHidden", () => {
     });
 });
 
+describe("rename", () => {
+    it("renames all at once, references kept", async () => {
+        const { request } = await loaded();
+        const value = async (name: string) =>
+            (await request("value", { name })).result;
+        const distance = await value("d");
+        expect(
+            await request("rename", { names: { A: "B", B: "A", M: "N" } }),
+        ).toMatchObject({ ok: true, result: { A: "B", B: "A", M: "N" } });
+        expect((await request("names")).result).toEqual([
+            "B",
+            "A",
+            "C",
+            "a",
+            "b",
+            "ha",
+            "hb",
+            "H",
+            "N",
+            "d",
+            "k",
+        ]);
+        expect(await value("B")).toEqual([0, 0]);
+        expect(await value("A")).toEqual([2, 1]);
+        expect(await value("d")).toBe(distance);
+        expect(await request("value", { name: "M" })).toMatchObject({
+            ok: false,
+        });
+        await request("setState", { state: { N: [1, 2] } });
+        expect((await request("getState")).result).toEqual({ N: [1, 2] });
+        const saved = await decoded((await request("save")).result.data);
+        expect(saved.o[0]).toEqual(["Pt", "B", [0, 0]]);
+
+        // Load brings back the file's names.
+        await request("load", { data: encoded(FIGURE), format: "dgo" });
+        expect(await value("A")).toEqual([0, 0]);
+    });
+
+    it("suffixes a name taken", async () => {
+        const { request } = await loaded();
+        expect(
+            (await request("rename", { names: { A: "B", M: "k", k: "k" } }))
+                .result,
+        ).toEqual({ A: "B_1", M: "k", k: "k_1" });
+        expect(
+            (await request("rename", { names: { C: " B_1 " } })).result,
+        ).toEqual({ C: "B_1_1" });
+        expect((await request("rename", { names: { H: "B" } })).result).toEqual(
+            { H: "B_2" },
+        );
+    });
+
+    it("keeps the state, the base, the lock and what is hidden", async () => {
+        const { request, drag } = await loaded();
+        const value = async (name: string) =>
+            (await request("value", { name })).result;
+        await request("setState", { state: { A: [1, 1] } });
+        await request("rebase");
+        await request("setState", { state: { k: 4 } });
+        await request("lock", { except: ["M"] });
+        await request("setHidden", { name: "d", hidden: true });
+        await request("rename", { names: { A: "P", M: "N", k: "n", d: "e" } });
+        expect((await request("getState")).result).toEqual({ n: 4 });
+        expect(await value("P")).toEqual([1, 1]);
+        const { result: targets } = await request("targets");
+        expect(targets.find(({ name }: Message) => name === "e").hidden).toBe(
+            true,
+        );
+        await drag([240, 110], [280, 110]);
+        expect(await value("P")).toEqual([1, 1]);
+        await drag([120, 190], [100, 250]);
+        expectNear((await request("getState")).result.N, [-2.5, -2.5], 1e-9);
+        await request("reset");
+        expect((await request("getState")).result).toEqual({});
+        expect(await value("P")).toEqual([1, 1]);
+    });
+
+    it("refuses unknown names and malformed requests", async () => {
+        const { request } = await loaded();
+        expect(
+            await request("rename", { names: { A: "P", Z: "Q" } }),
+        ).toMatchObject({ ok: false, error: "No object named Z" });
+        expect((await request("value", { name: "A" })).result).toEqual([0, 0]);
+        for (const names of [{ A: " " }, { A: 1 }, ["A"], null])
+            expect(await request("rename", { names })).toMatchObject({
+                ok: false,
+                error: "Invalid request",
+            });
+    });
+});
+
 describe("hidden iframe", () => {
     // Loaded while its parent isn't displayed, the figure is placed once
     // shown, as if loaded then.
@@ -716,6 +807,25 @@ describe("hidden iframe", () => {
         await request("reset");
         expect(await view()).toMatchObject({ o: [200, 150], w: 400, h: 300 });
         expect((await request("value", { name: "A" })).result).toEqual([0, 0]);
+        parent.remove();
+    });
+
+    it("keeps the names once shown", async () => {
+        const parent = document.createElement("div");
+        parent.style.display = "none";
+        document.body.append(parent);
+        const { request } = await loaded(undefined, parent);
+        await request("setHidden", { name: "k", hidden: true });
+        await request("rename", { names: { A: "P", k: "n" } });
+        await request("setState", { state: { P: [1, 1] } });
+        await request("rename", { names: { P: "Q" } });
+        parent.style.display = "block";
+        const view = async () =>
+            (await decoded((await request("save")).result.data)).v;
+        await expect.poll(view).toMatchObject({ o: [200, 150] });
+        expect((await request("getState")).result).toEqual({ Q: [1, 1] });
+        const { result: targets } = await request("targets");
+        expect(targets[6]).toMatchObject({ name: "n", hidden: true });
         parent.remove();
     });
 

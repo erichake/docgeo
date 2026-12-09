@@ -196,7 +196,9 @@ les modifier.
 Ils ne doivent pas devenir des outils de création ou d'édition : ni créer, ni
 supprimer, ni redéfinir d'objet, et ne changer que ce qu'une manipulation
 change déjà (points libres et sur objet, curseurs, champs de saisie, cases à
-cocher). Le protocole reste générique et versionné, sans hypothèse propre à
+cocher). Exceptions, choix de l'auteur du projet : la visibilité d'un point
+ou d'une expression (`setHidden`) et le nom des objets (`rename`, pour les
+variantes aléatoires de DocEval), demandés par l'hôte. Le protocole reste générique et versionné, sans hypothèse propre à
 DocTools ni à une autre application hôte.
 
 L'éditeur dispose aussi de son mode intégré `editor.html?embed`, décrit

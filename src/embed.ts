@@ -27,6 +27,18 @@ export interface Embedder extends DgpadLike {
 
 type Message = Record<string, unknown>;
 type Answer = [unknown, Transferable[]?];
+// Objects' new names, by their old ones.
+type Names = Map<string, string>;
+
+// `figure` whose objects are renamed: their references are indices.
+const renamedFigure = (figure: DgoFigure, names: Names): DgoFigure => ({
+    ...figure,
+    o: figure.o.map(([tag, name, ...rest]) => [
+        tag,
+        names.get(name as string) ?? name,
+        ...rest,
+    ]),
+});
 
 export function embed(app: Embedder): void {
     // The figure loaded, which reset and setState start from, and its
@@ -42,6 +54,8 @@ export function embed(app: Embedder): void {
     const visibility = new Map<string, boolean>();
     // What rebase changed in the base figure since it was loaded.
     let rebased: FigureState = {};
+    // The renames since the figure was loaded, in their order.
+    const renames: Names[] = [];
     // The figure loaded in a window of no size, an iframe in a hidden
     // element, which is placed once the window has one.
     let unplaced: { blob: Blob; format: string } | null = null;
@@ -89,6 +103,17 @@ export function embed(app: Embedder): void {
             values: figureValues(app.scene, view),
         };
         reported = "{}";
+    };
+    const renameBase = (names: Names): void => {
+        base = {
+            figure: renamedFigure(base!.figure, names),
+            values: new Map(
+                [...base!.values].map(([name, value]) => [
+                    names.get(name) ?? name,
+                    value,
+                ]),
+            ),
+        };
     };
     // Makes the figure the base one.
     const open = async (blob: Blob, format: string): Promise<string[]> => {
@@ -139,6 +164,7 @@ export function embed(app: Embedder): void {
             unlocked = null;
             visibility.clear();
             rebased = {};
+            renames.length = 0;
             const unsupported = await open(
                 new Blob([data as ArrayBuffer]),
                 format as string,
@@ -153,6 +179,9 @@ export function embed(app: Embedder): void {
         },
         async targets() {
             return [figureTargets(app.scene)];
+        },
+        async names() {
+            return [base!.figure.o.map((entry) => entry[1])];
         },
         async value({ name }) {
             if (typeof name !== "string") invalid();
@@ -176,6 +205,62 @@ export function embed(app: Embedder): void {
             rebased = { ...rebased, ...state() };
             rebase();
             return [null];
+        },
+        // All at once: a name another object keeps, or that another rename
+        // takes first, gets the first free "_1", "_2"… suffix.
+        async rename({ names }) {
+            if (!(
+                typeof names === "object" &&
+                names !== null &&
+                !Array.isArray(names) &&
+                Object.values(names).every(
+                    (name) => typeof name === "string" && name.trim(),
+                )
+            ))
+                invalid();
+            const wanted = Object.entries(names as Record<string, string>);
+            const taken = new Set(
+                base!.figure.o.map((entry) => entry[1] as string),
+            );
+            wanted.forEach(([name]) => {
+                if (!taken.has(name))
+                    throw new Error(`No object named ${name}`);
+            });
+            wanted.forEach(([name]) => taken.delete(name));
+            const applied: Names = new Map(
+                wanted.map(([name, wish]) => {
+                    const trimmed = wish.trim();
+                    let free = trimmed;
+                    for (let i = 1; taken.has(free); i++)
+                        free = `${trimmed}_${i}`;
+                    taken.add(free);
+                    return [name, free];
+                }),
+            );
+            const renamed = (name: string) => applied.get(name) ?? name;
+            const rekeyed = (values: FigureState): FigureState =>
+                Object.fromEntries(
+                    Object.entries(values).map(([name, value]) => [
+                        renamed(name),
+                        value,
+                    ]),
+                );
+            const current = state();
+            const figure = renamedFigure(
+                stateFigure(app.scene, base!.figure, current),
+                applied,
+            );
+            renameBase(applied);
+            renames.push(applied);
+            rebased = rekeyed(rebased);
+            const hidden = [...visibility];
+            visibility.clear();
+            hidden.forEach(([name, value]) =>
+                visibility.set(renamed(name), value),
+            );
+            unlocked = unlocked?.map(renamed) ?? null;
+            rebuild(figure, rekeyed(current));
+            return [Object.fromEntries(applied)];
         },
         async lock({ except }) {
             if (!(
@@ -254,6 +339,10 @@ export function embed(app: Embedder): void {
             if (!unplaced || !app.scene.width || !app.scene.height) return;
             const current = state();
             await open(unplaced.blob, unplaced.format);
+            if (renames.length) {
+                renames.forEach(renameBase);
+                rebuild(base!.figure);
+            }
             visibility.forEach((hidden, name) => {
                 base!.figure = hideTarget(
                     app.scene,
