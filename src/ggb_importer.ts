@@ -289,9 +289,49 @@ function settleTargets(
 
 // The objects built from nested commands, each written in the line of the
 // only object given it, as the editor writes a nested command (see
-// embedded): not one that a formula reads, written by its name, nor one
-// that the editor writes otherwise than "name = …".
+// embedded), or in the only formula of it that reads it (see unnested): not
+// one that the editor writes otherwise than "name = …".
 const TRANSFORMATIONS = ["Sym", "Refl", "Rot", "Dil", "Tra", "Inv"];
+// Written otherwise than by a command, which a formula wouldn't read; a
+// point given by a formula too, when written as its coordinates.
+const UNCALLED = ["Fl", "Pts", "EqL", "EqC", "EqQ", "EqA", "PlE"];
+// Whose formulas the editor reads otherwise.
+const UNREAD = [
+    "Txt",
+    "Reg",
+    "Surf",
+    "PCur",
+    "Seq",
+    "ItL",
+    "Pts",
+    "Fl",
+    "EqL",
+    "EqC",
+    "EqQ",
+    "EqA",
+    "PlE",
+];
+
+// A formula and what its names stand for: [text, {name: reference}].
+const isFormula = (
+    value: unknown,
+): value is [string, Record<string, unknown>] =>
+    Array.isArray(value) &&
+    value.length === 2 &&
+    typeof value[0] === "string" &&
+    !!value[1] &&
+    typeof value[1] === "object" &&
+    !Array.isArray(value[1]);
+
+// A point's formula, as written in a .dgo file.
+function pointSource(point: construction_object): string {
+    const [formula] = point.dgo({
+        index: () => 0,
+        image: (url) => url,
+        screen: (position) => position,
+    })[1] as [string | [string]];
+    return (typeof formula === "string" ? formula : formula[0]).trimStart();
+}
 
 function embedNested(c: construction, objects: construction_object[]): void {
     const MARK = "\0";
@@ -318,13 +358,19 @@ function embedNested(c: construction, objects: construction_object[]): void {
                 ["Cur", "Reg", "Surf"].includes(tag)
             )
                 return;
+            // Where it is written: in the arguments, or in formulas.
             let direct = false;
+            let formulas = 0;
             let read = false;
             const visit = (value: unknown, listed: boolean): void => {
                 if (value === MARK) {
                     if (listed) direct = true;
                     else read = true;
-                } else if (Array.isArray(value))
+                } else if (isFormula(value))
+                    Object.values(value[1]).forEach((ref) =>
+                        ref === MARK ? formulas++ : visit(ref, true),
+                    );
+                else if (Array.isArray(value))
                     value.forEach((item) => visit(item, true));
                 else if (value && typeof value === "object")
                     Object.values(value).forEach((item) => visit(item, false));
@@ -336,8 +382,14 @@ function embedNested(c: construction, objects: construction_object[]): void {
             // A point given by a formula, only where the editor writes one:
             // not as what a transformation maps.
             if (
-                !direct ||
                 read ||
+                (formulas
+                    ? direct ||
+                      formulas > 1 ||
+                      UNCALLED.includes(tag) ||
+                      UNREAD.includes(image) ||
+                      (tag === "Fp" && pointSource(object).startsWith("["))
+                    : !direct) ||
                 (tag === "Fp" && TRANSFORMATIONS.includes(image))
             )
                 return;

@@ -278,6 +278,7 @@ vitest.browser.config.ts`, `npm run build` (poids des cinq morceaux
 | 2026-11-22 | 333 / 460 (72 %)   | moteur +1,1 Ko | item 95 (branche `cas`) : `Sum` symbolique, `Limit`, intégrale définie, `TaylorPolynomial` ; toutes les lignes `symbolic` dans la vue CAS (+0) |
 | 2026-11-24 | 333 / 460 (72 %)   | moteur +3,8 Ko (tout le chantier `PARAMETRIQUES.md`) | item 98 : `CurveCartesian` en courbes paramétrées (+0, un écart et deux éléments gagnés) |
 | 2026-11-29 | 333 / 460 (72 %)   | moteur +0      | `Intersect` d'une droite ou d'un cercle et d'un cercle par un même point (défini par lui ou posé sur l'objet) : ce point et l'autre gardés à part, comme GeoGebra, en `AutreIntersection` (+0) |
+| 2026-12-09 | 333 / 460 (72 %)   | moteur +0      | item 99 : commandes imbriquées intégrées aux formules qui les lisent (+0, 255 objets de moins) |
 
 ## À faire, par rapport gain / coût
 
@@ -1724,7 +1725,7 @@ objet2)` d'objets (arcs, secteurs, coniques…) que rien d'autre ne lit :
       pas, est intégré à la ligne du seul objet qui le reçoit en argument,
       comme l'éditeur écrit une commande imbriquée (pas dans un lieu, une
       image, une formule ni une transformation d'un point-formule, comme
-      l'éditeur). pringles : 94 → 59 lignes. Corpus : 2 488 objets intégrés,
+      l'éditeur ; dans une formule depuis l'item 99). pringles : 94 → 59 lignes. Corpus : 2 488 objets intégrés,
       lignes `nom = …` 331 → 268 (figures 120 → 95), aller-retour `.dgo`
       identique sur tout le corpus, aucune figure perdue. Moteur
       356,9 → 357,5 Ko.
@@ -1936,3 +1937,21 @@ objet2)` d'objets (arcs, secteurs, coniques…) que rien d'autre ne lit :
       t)`, absent du corpus. npEHF4Pz tire ses nombres au hasard : ses
       écarts changent à chaque mesure. Importeur GeoGebra 106,9 →
       107,1 Ko.
+- [x] **99. Commandes imbriquées dans les formules** (2026-12-09) :
+      l'éditeur lit une commande appelée dans une formule
+      (`E = C + 1/2*Vecteur(A, B)`, voir `EDITOR.md`, « Objets écrits dans
+      une définition ») ; `embedNested` (`ggb_importer.ts`) intègre donc
+      aussi un objet construit par une commande imbriquée à la seule
+      formule de son seul objet qui le lit, même plusieurs fois (l'éditeur
+      donne un seul objet aux appels écrits de même). Pas dans une formule
+      qu'il lit autrement (texte, région, surface, courbe paramétrée,
+      suite, liste, équation), ni un objet qu'il n'y écrit pas par une
+      commande (équation, liste, point écrit par ses coordonnées). Ainsi
+      `Slope(f)` s'écrit
+      `m = (y(DirectionPoint(f, FixedPoint(0, 0))/d(DirectionPoint(f, …`
+      sans ligne auxiliaire. **+0 figure** (333 / 460), aucune perdue,
+      aucune ligne `= …` ; 255 objets intégrés de plus dans 23 figures
+      (corpus et `tests/ggb`, dont 200 dans `fractales/mandel.ggb`) ;
+      chaque ligne touchée, relue, redonne la même ligne et la même valeur
+      (`tools/editability`). Importeur GeoGebra 107,8 → 108,3 Ko (+0,17 Ko
+      en gzip) ; moteur inchangé.

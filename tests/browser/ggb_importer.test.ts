@@ -5789,6 +5789,43 @@ ${point("K", 3, 0, 0)}${point("L", 0, 3, 0)}${point("M", 0, 0, 1)}
         expect(restored.getObj("i")!.embeds!.length).toBe(4);
     });
 
+    it("writes in a formula the nested commands it alone reads", async () => {
+        const c = createConstruction();
+        const xml = `<geogebra><construction>
+<element type="point" label="A"><coords x="0" y="0" z="1"/></element>
+<element type="point" label="B"><coords x="4" y="2" z="1"/></element>
+<element type="point" label="C"><coords x="0" y="4" z="1"/></element>
+<command name="Line"><input a0="A" a1="B"/><output a0="f"/></command>
+<element type="line" label="f"/>
+<command name="Slope"><input a0="f"/><output a0="m"/></command>
+<element type="numeric" label="m"><value val="0.5"/></element>
+</construction></geogebra>`;
+        expect(importGgb(c, xml)).toEqual([]);
+        // The direction of f, read four times, in m's line only.
+        const lines = (c: construction) => {
+            const all = figureObjects(c);
+            return all.map((object) => lineOf(object, figureIndex(c), all));
+        };
+        const direction = "DirectionPoint(f, FixedPoint(0, 0))";
+        const slope = `m = (y(${direction}/d(${direction},[0,0]))/x(${direction}/d(${direction},[0,0])))`;
+        expect(lines(c).slice(0, 5)).toEqual([
+            "A = (0, 0)",
+            "B = (4, 2)",
+            "C = (0, 4)",
+            "f = Line(A, B)",
+            slope,
+        ]);
+        expect(c.getObj("m")!.scriptValue(false)).toBeCloseTo(0.5);
+        const restored = createConstruction();
+        readDgo(restored, await describeDgo(c));
+        expect(lines(restored)[4]).toBe(slope);
+        const B = restored.getObj("B") as point_object;
+        B.coords = [4, 4, 0];
+        restored.invalidateGeometry(B);
+        restored.flush();
+        expect(restored.getObj("m")!.scriptValue(false)).toBeCloseTo(1);
+    });
+
     it("draws a surface z = f(x, y), meets it with a line and traces a point's locus by a slider", async () => {
         const c = createConstruction();
         const xml = `<geogebra><construction>
