@@ -117,6 +117,7 @@ import {
     type Overload,
 } from "./catalog";
 import {
+    commandCalls,
     externalSource,
     formatName,
     coordinatesText,
@@ -412,7 +413,7 @@ function renamed(
     return renameFormula(source, (name, called) => {
         const ref = refs.get(name);
         return ref
-            ? formatName(ref.name)
+            ? formatArg(ref)
             : (fresh.get(name) ?? (called ? casName(name) : undefined));
     });
 }
@@ -755,11 +756,7 @@ export function resolve(
                 return arg instanceof expression_object &&
                     text.kind === "name" &&
                     givesPoint(c, formatName(text.name))
-                    ? embeddedPoint(
-                          c,
-                          ...pointProgram(c, formatName(text.name)),
-                          c.space,
-                      )
+                    ? pointArg(c, formatName(text.name))
                     : arg;
             });
             overload = overloadFor(command, points, c.space);
@@ -1006,7 +1003,7 @@ export function resolveArgument(
                         c.space,
                     );
                 }
-                return embeddedPoint(c, ...pointProgram(c, source), c.space);
+                return pointArg(c, source);
             }
         }
         if (
@@ -1085,11 +1082,7 @@ export function resolveArgument(
                   ? line.definition.source
                   : null;
         if (point !== null || givesPoint(c, arg.source))
-            return embeddedPoint(
-                c,
-                ...pointProgram(c, point ?? arg.source),
-                c.space,
-            );
+            return pointArg(c, point ?? arg.source);
         return formulaArg(c, arg.source);
     }
     const object = c.getObj(arg.name);
@@ -1480,6 +1473,49 @@ const readable = (c: construction): Map<string, construction_object> =>
         ),
     ]);
 
+// A formula's calls of the catalog's commands, `Vector(A, B)` in
+// `C + Vector(A, B)/2`, as objects written in its object's definition: the
+// formula naming them, one per call written alike, and them by those names,
+// which no line gives.
+function unnested(
+    c: construction,
+    text: string,
+): [string, Map<string, construction_object>] {
+    const own = readable(c);
+    const nested = new Map<string, construction_object>();
+    let program: Program;
+    try {
+        program = withObjects(new Set(own.keys()), () => parseProgram(text));
+    } catch {
+        return [text, nested];
+    }
+    const called = programReferences(program);
+    const names = new Map<string, string>();
+    let source = "";
+    let from = 0;
+    for (const [start, end] of commandCalls(
+        text,
+        (name) => called.has(name) && !own.has(name) && isCommand(name),
+    )) {
+        const call = text.slice(start, end);
+        let name = names.get(call);
+        if (!name) {
+            name = `‧${names.size + 1}`;
+            names.set(call, name);
+            nested.set(
+                name,
+                resolveArgument(c, {
+                    kind: "formula",
+                    source: call,
+                }) as construction_object,
+            );
+        }
+        source += text.slice(from, start) + formatName(name);
+        from = end;
+    }
+    return [source + text.slice(from), nested];
+}
+
 // Whether a program sets values (SET_EXP, a global), which trying it would.
 export const setsValues = (source: string): boolean =>
     programNodes(parseProgram(source)).some(
@@ -1525,11 +1561,12 @@ const shownName = (name: string): string =>
 // `free`: the variables of the Sequences it colors, which it may read.
 function expression(
     c: construction,
-    source: string,
+    text: string,
     target?: construction_object,
     free: string[] = [],
 ): { overload: Overload; args: Arg[] } {
-    const own = readable(c);
+    const [source, nested] = unnested(c, text);
+    const own = new Map([...readable(c), ...nested]);
     let content: ExpressionContent;
     try {
         content = withObjects(new Set(own.keys()), () =>
@@ -1792,18 +1829,19 @@ const formulaParameter = (
 // A point's formula, and the objects it names.
 function pointProgram(
     c: construction,
-    source: string,
-): [Program, Map<string, construction_object>] {
-    const own = readable(c);
+    text: string,
+): [Program, Map<string, construction_object>, string] {
+    const [source, nested] = unnested(c, text);
+    const own = new Map([...readable(c), ...nested]);
     let program: Program;
     try {
         program = withObjects(new Set(own.keys()), () => parseProgram(source));
     } catch {
-        throw new TextError("syntax", source);
+        throw new TextError("syntax", text);
     }
     // `(a, 1)` with a list `a`: never a point, unlike a coordinate undefined
     // for now.
-    const value = probe(c, source);
+    const value = probe(c, text);
     if (Array.isArray(value) && value.some(Array.isArray))
         throw new TextError("coordinate_list");
     return [
@@ -1816,7 +1854,14 @@ function pointProgram(
                 return [name, object];
             }),
         ),
+        source,
     ];
+}
+
+// A point written in a definition, computed by this formula.
+function pointArg(c: construction, source: string): formula_point_object {
+    const [program, refs] = pointProgram(c, source);
+    return embeddedPoint(c, program, refs, c.space);
 }
 
 // A formula's value, tried on an expression added and removed at once;
@@ -1852,12 +1897,12 @@ function formulaPoint(
     c: construction,
     source: string,
 ): { overload: Overload; args: Arg[] } {
-    const [, named] = pointProgram(c, source);
+    const [, named, written] = pointProgram(c, source);
     return {
         overload: {
             params: [],
             tag: "Fp",
-            encode: (_, index) => [formulaParameter(source, named, index)],
+            encode: (_, index) => [formulaParameter(written, named, index)],
         },
         args: [...named.values()],
     };
@@ -1867,19 +1912,23 @@ function formulaPoint(
 // these variables.
 function formulaArg(
     c: construction,
-    source: string,
+    text: string,
     variables: string[] = [],
 ): FormulaArg {
-    const own = new Map(
-        figureObjects(c).map((object) => [object.name, object]),
-    );
+    const [source, nested] = unnested(c, text);
+    const own = new Map([
+        ...figureObjects(c).map(
+            (object) => [object.name, object] as [string, construction_object],
+        ),
+        ...nested,
+    ]);
     let node: FormulaNode;
     try {
         node = withObjects(new Set(own.keys()), () =>
             parseFormula(source, variables),
         );
     } catch {
-        throw new TextError("syntax", source);
+        throw new TextError("syntax", text);
     }
     checkExternals(formulaNodes(node));
     const names = formulaIdentifiers(node);

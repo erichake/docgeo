@@ -108,6 +108,11 @@ describe("Editor text", () => {
                 definition: { kind: "pointFormula", source },
             });
         expect(read("M = Point(c, 0.5)").definition!.kind).toBe("call");
+        // A call closed before the end, in a formula.
+        expect(read("M = Milieu(A, B) + (1, 0)").definition).toEqual({
+            kind: "formula",
+            source: "Milieu(A, B) + [1, 0]",
+        });
         // Coordinates in a formula, but a call's brackets.
         expect(read("A + (0, 0, 4)").definition).toEqual({
             kind: "formula",

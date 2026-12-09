@@ -3240,7 +3240,8 @@ garde un seul objet nommé, ces objets lui sont intégrés.
 - Leurs points écrits en coordonnées restent fixes, et l'objet qui en
   prend ne se glisse pas (`drag_points.ts`), comme pour les points.
 - Ils ne sont ni un initial de macro, ni ce que montre une case à cocher,
-  ni ce que trace un lieu, ni ce que lit une formule.
+  ni ce que trace un lieu. Une formule en lit depuis le 2026-12-09 (voir
+  plus bas).
 - Ne s'écrit pas dans une définition ce que l'on déplace, édite, montre ou
   applique pour lui-même (`UNEMBEDDED` de `dgo.ts`) : point libre ou sur
   objet, curseur, texte, image, bouton, application de macro.
@@ -3258,6 +3259,27 @@ reprend les objets intégrés de son modèle. Dans l'éditeur,
 
 `tests/browser/nested_objects.test.ts`. Moteur +0,42 Ko (+0,20 Ko en
 gzip) ; éditeur +0,58 Ko (+0,13 Ko en gzip).
+
+**Dans une formule** (2026-12-09, comme dans GeoGebra, à la demande de
+l'auteur : `D = C + 1/2*u` passait, `E = C + 1/2*Vecteur(A, B)` non) :
+une commande du catalogue appelée dans une formule, que ce soit une
+expression, un point `Point(…)`, un argument
+(`Cercle(A, d(A, Milieu(A, B)))`) ou une courbe, construit un objet écrit dans la définition, que la
+formule lit comme un objet nommé : `E = C + 1/2*Vecteur(A, B)`,
+`F = Milieu(A, B) + u`, `k = d(A, Milieu(B, C)) + 1`, à toute profondeur.
+`unnested` (`figure.ts`) remplace chaque appel par un nom qu'aucune ligne
+ne donne (`‧1`, `‧2`…), le même pour les appels écrits de même,
+associé à l'objet résolu par `resolveArgument` ;
+seuls sont pris les noms appelés qui ne sont ni un objet de la figure, ni
+une fonction de formule, ni une commande de calcul formel. `renamed`
+écrit chaque objet lu par `formatArg`, donc ces objets par leur commande :
+la ligne se relit telle que saisie. Une ligne qui commence par une
+commande suivie d'une opération (`Milieu(A, B) + u`) est une formule
+(`parseLine`). Le moteur n'a pas changé : une référence de formule pouvait
+déjà être un objet écrit dans la définition (`DGO.md`, références), et
+`addParents` le calcule avant l'objet qui le lit. Éditeur +0,74 Ko
+(+0,30 Ko en gzip) ; moteur inchangé. L'import GeoGebra en profite
+(`GGB_IMPORT.md`, item 99).
 
 ### Vues multiples — 2026-11-16
 

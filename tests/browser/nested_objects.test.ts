@@ -146,6 +146,47 @@ describe("Objects written in a definition", () => {
         ]);
     });
 
+    it("are read in formulas, as in GeoGebra", async () => {
+        const c = square(
+            "u = Vector(A, B)",
+            "E = C + 1/2*Vector(A, B)",
+            "F = Midpoint(A, B) + u",
+            "G = Point(C + Vector(A, Midpoint(A, B)))",
+            "k = d(A, Midpoint(B, C)) + 1",
+            "c = Circle(A, d(A, Midpoint(A, B)))",
+        );
+        const typed = [
+            "E = C + 1/2*Vector(A, B)",
+            "F = Midpoint(A, B) + u",
+            "G = Point(C + Vector(A, Midpoint(A, B)))",
+            "k = d(A, Midpoint(B, C)) + 1",
+            "c = Circle(A, d(A, Midpoint(A, B)))",
+        ];
+        expect(names(c).slice(4)).toEqual(["u", "E", "F", "G", "k", "c"]);
+        expect(lines(c).slice(5)).toEqual(typed);
+        const value = (c: construction, name: string) =>
+            (c.getObj(name) as unknown as { value: unknown }).value;
+        expect(value(c, "E")).toEqual([2, 4]);
+        expectClose(coords(c, "G"), [2, 4, 0]);
+        // In the entry that reads them, by names that no line gives.
+        const figure = await describeDgo(c);
+        expect(figure.o[5][2]).toMatchObject({
+            s: ["C + 1/2*`‧1`", { C: 2, "‧1": ["Vec", [0, 1]] }],
+        });
+        const read = scene(false);
+        readDgo(read, figure);
+        expect(lines(read).slice(5)).toEqual(typed);
+        move(read, "B", [8, 0, 0]);
+        expect(value(read, "F")).toEqual([12, 0]);
+        expectClose(coords(read, "G"), [4, 4, 0]);
+        expectClose(value(read, "k") as number, Math.hypot(4, 2) + 1);
+        // One object for the calls written alike.
+        type(c, "s = x(Midpoint(A, B)) + y(Midpoint(A, B))");
+        expect((await describeDgo(c)).o[10][2]).toMatchObject({
+            s: ["x(`‧1`) + y(`‧1`)", { "‧1": ["Mid", [0, 1]] }],
+        });
+    });
+
     it("are refused where the object would have to name them", () => {
         const c = square(
             "c = [[1, 2], [5, 2], [3, 0]]",

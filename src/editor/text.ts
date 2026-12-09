@@ -117,6 +117,28 @@ function group(
     return null;
 }
 
+// Where the calls of these commands start and end in a formula, the
+// outermost ones: `Vector(A, B)` in `C + Vector(A, B)/2`.
+export function commandCalls(
+    source: string,
+    called: (name: string) => boolean,
+): [number, number][] {
+    const { tokens, starts, ends } = lex(source);
+    const calls: [number, number][] = [];
+    for (let index = 0; index < tokens.length; index++) {
+        const { type, value } = tokens[index];
+        const call =
+            type === "identifier" &&
+            tokens[index + 1]?.type === "(" &&
+            called(value as string) &&
+            group(tokens, index + 1);
+        if (!call) continue;
+        calls.push([starts[index], ends[call.end]]);
+        index = call.end;
+    }
+    return calls;
+}
+
 // Coordinates in a formula, `A + (0, 0, 4)`, as the formulas write them:
 // `A + [0, 0, 4]`. A call's brackets are kept, and what is between them,
 // read again as its arguments: `SolveODE(y' = y, (0, 1))`.
@@ -244,10 +266,19 @@ export function parseLine(
     // forms (`Integral(f)`, `Integral(x^2, 0, 1)`, `Integral(f, x, a, b)`)
     // the computer algebra command.
     const commas = whole(position + 1)?.commas;
+    // Followed by an operation, a call is read in a formula:
+    // `Vector(A, B)/2`.
+    const closed = peek(1)?.type === "(" && group(tokens, position + 1);
     if (
         head.type === "identifier" &&
         peek(1)?.type === "(" &&
         isCommand(head.value as string) &&
+        !(
+            closed &&
+            ["+", "-", "*", "/", "^"].includes(
+                tokens[closed.end + 1]?.type ?? "eof",
+            )
+        ) &&
         !(
             casArity(head.value as string) &&
             (commas?.length !== 2 || commas[0] !== position + 3)
