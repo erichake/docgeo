@@ -1,0 +1,8 @@
+# The editor's service worker keeps its name from one version to the next:
+# revalidate it, unlike the hashed build assets that the parent folders cache
+# forever, or a browser may keep running an old one and its cached editor.
+<IfModule mod_headers.c>
+  <Files "editor_sw.js">
+    Header set Cache-Control "no-cache"
+  </Files>
+</IfModule>
