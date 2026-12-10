@@ -124,10 +124,15 @@ const FILES = ${JSON.stringify(files)};
 const PATHS = new Set(FILES.map((file) => new URL(file, location).pathname));
 const ASSETS = new URL("assets/", location).pathname;
 
+// One file at a time: the host refuses a burst of requests (429), the
+// editor's page included, which would then stay on its splash screen.
 self.addEventListener("install", (event) => {
     event.waitUntil(
         caches.open(CACHE).then((cache) =>
-            cache.addAll(FILES.map((file) => new Request(file, { cache: "reload" }))),
+            FILES.reduce(
+                (done, file) => done.then(() => cache.add(new Request(file, { cache: "reload" }))),
+                Promise.resolve(),
+            ),
         ).then(() => self.skipWaiting()),
     );
 });
