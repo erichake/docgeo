@@ -522,6 +522,18 @@ GLOBAL_GET("côté")`);
         expect(saved).toEqual([0, [0, 0]]);
         expect(programReferences(item)).toEqual(new Set([globalName("côté")]));
         expect(programTargets(item)).toEqual(new Set([globalName("côté")]));
+        // Items added to a global's list, or taken from it.
+        side = saved;
+        const pushed = parseProgram(
+            'GLOBAL_GET("côté").push(1);GLOBAL_GET("côté").push(2);GLOBAL_GET("côté")[1].pop();GLOBAL_GET("côté").shift()',
+        );
+        expect(evaluateProgram(pushed, env)).toBe(0);
+        expect(side).toEqual([[0], 1, 2]);
+        expect(saved).toEqual([0, [0, 0]]);
+        expect(programReferences(pushed)).toEqual(
+            new Set([globalName("côté")]),
+        );
+        expect(programTargets(pushed)).toEqual(new Set([globalName("côté")]));
         expect(
             run(
                 "function f(p) { return p.slice(-1)[0]; } [f([1,2,3]), [4,5,6].slice(1,-1), null + 1]",

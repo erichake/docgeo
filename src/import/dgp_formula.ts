@@ -1638,14 +1638,18 @@ class FormulaParser {
     }
 }
 
-// "m[i][j]": an item of one of the script's own lists.
+// "m[i][j]": an item of one of the script's own lists, or of a global's,
+// or the latter's list.
 function listItem(node: FormulaNode): { name: string; indices: FormulaNode[] } {
     const indices: FormulaNode[] = [];
     while (node.kind === "index") {
         indices.unshift(node.index);
         node = node.target;
     }
-    if (node.kind !== "identifier" || indices.length === 0)
+    if (
+        node.kind !== "identifier" ||
+        (indices.length === 0 && globalOf(node.name) === null)
+    )
         throw new Error("Invalid DGP formula syntax");
     return { name: node.name, indices };
 }
@@ -1826,7 +1830,9 @@ function nodeNames(node: FormulaNode): string[] {
         case "derivative":
             return [node.name];
         case "method":
-            return READ_METHODS.has(node.method) ? [node.object] : [];
+            return READ_METHODS.has(node.method) || globalList(node)
+                ? [node.object]
+                : [];
         case "assignItem":
             return [node.name];
         // SolveODE's constants, sliders that its answer reads.
@@ -1884,9 +1890,10 @@ export function programTargets(program: Program): Set<string> {
     return new Set(
         programNodes(program).flatMap((node) =>
             node.kind === "method" &&
-            !READ_METHODS.has(node.method) &&
-            !LIST_METHODS.has(node.method) &&
-            !SKIPPED_METHODS.has(node.method)
+            ((!READ_METHODS.has(node.method) &&
+                !LIST_METHODS.has(node.method) &&
+                !SKIPPED_METHODS.has(node.method)) ||
+                globalList(node))
                 ? [node.object]
                 : node.kind === "assignItem" && globalOf(node.name) !== null
                   ? [node.name]
@@ -1894,6 +1901,10 @@ export function programTargets(program: Program): Set<string> {
         ),
     );
 }
+
+// An item added to a Blockly global's list, or taken from it.
+const globalList = (node: Extract<FormulaNode, { kind: "method" }>) =>
+    LIST_METHODS.has(node.method) && globalOf(node.object) !== null;
 
 function someNode(
     node: FormulaNode,
@@ -3853,14 +3864,22 @@ function compileMethod(
         };
     const slot = scope.slots.get(object);
     const indices = node.indices.map((index) => compileNode(index, scope));
+    // A global's list changed in place, as in DGPad: the global set to the
+    // changed list (see assignItem).
+    const global = slot === undefined && globalOf(object) !== null;
     return (frame) => {
-        const list =
-            slot === undefined
-                ? null
-                : ownItem(ownSlot(slot, frame), indices, frame);
+        const read = global && frame.env.resolveIdentifier(object);
+        const owned = Array.isArray(read) ? own(read, frame) : null;
+        const list = ownItem(
+            slot === undefined ? owned : ownSlot(slot, frame),
+            indices,
+            frame,
+        );
         const values = args.map((arg) => arg(frame));
         if (!list || values.includes(null)) return null;
-        return listMethod(method, list, values as ScriptValue[]);
+        const result = listMethod(method, list, values as ScriptValue[]);
+        if (owned) frame.env.callMethod?.(object, "setExpression", [owned]);
+        return result;
     };
 }
 
@@ -4439,7 +4458,11 @@ function translateNode(
             )}:null)`;
         }
         case "method": {
-            if (!LIST_METHODS.has(node.method) || node.indices.length > 0)
+            if (
+                !LIST_METHODS.has(node.method) ||
+                node.indices.length > 0 ||
+                globalList(node)
+            )
                 break;
             const slot = scope.slots.get(node.object);
             const list = slot === undefined ? "null" : `ownSlot(${slot},f)`;

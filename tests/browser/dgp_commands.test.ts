@@ -12,6 +12,7 @@ import type { fixed_angle_object } from "../../src/objects/fixed_angle_object";
 import { panel_object, parsePanel } from "../../src/objects/panel_object";
 import type { point_object } from "../../src/objects/point_object";
 import type { two_points_line_object } from "../../src/objects/two_points_line_object";
+import type { Vec3 } from "../../src/vec";
 import {
     createConstruction,
     disposeFigures,
@@ -98,6 +99,59 @@ BLK(A,{"onlogo":{"xml":"<xml/>","sync":"var blockly_var_t;\\nTURTLE_PRINT(TURTLE
         expect(JSON.stringify(value(c, "blk_turtle_exp_A"))).toContain("L'arc");
         expect(c.getObj("blk_turtle_list_A")).toBeTruthy();
         expect(c.getObj("blk_turtle_list_B")).toBeFalsy();
+    });
+
+    it("makes the point a point's oncompute sets the point of the turtle it says", () => {
+        const c = createConstruction();
+        const unsupported = importDgp(
+            c,
+            `A=Point("A",0,0);
+M=Point("M",5,5);
+E1=Expression("E1","Distance AM = ","","","d(A,M)","0","0");
+k=Expression("k","Position de M : k = ","1","3","2","0","0");
+blk_turtle_exp_A=Expression("blk_turtle_exp_A","","","","var bl_a=function(){\\nTURTLE_INIT(\\"A\\",A);\\nfor (var i = 0; i < 3; i++) {\\nTURTLE_MV(1,false);\\n}\\nreturn TURTLE_RESULT()\\n};\\nbl_a()","0","0");
+blk_turtle_list_A=List("blk_turtle_list_A",blk_turtle_exp_A);
+P=Point("P","var bl_p=function(){\\nvar blockly_var_temp_var = TURTLE_GET(\\"A\\",(Math.plus((k),1))) ;\\nSET_EXP(\\"M\\",blockly_var_temp_var);\\n};\\nbl_p()","0");
+Q=Point("Q","var bl_q=function(){\\nSET_EXP(\\"k\\",1);\\n};\\nbl_q()","0");
+STL(P,"c:#0000b2;s:6;f:30");
+BLK(P,{"oncompute":{"xml":"<xml/>","sync":"var blockly_var_temp_var = TURTLE_GET(\\"A\\",(Math.plus((k),1))) ;\\nSET_EXP(\\"M\\",blockly_var_temp_var);"}});`,
+        );
+        c.OBJS.update();
+        // What else a point sets, or styles, is reported.
+        expect(unsupported).toHaveLength(1);
+        expect(unsupported[0]).toContain('Point("Q"');
+        expect(c.getObj("P")).toBeFalsy();
+        const M = c.getObj("M") as point_object;
+        const points = (c.getObj("blk_turtle_list_A") as expression_list_object)
+            .points as Vec3[];
+        for (const k of [2, 3]) {
+            const slider = c.getObj("k") as expression_object;
+            slider.value = k;
+            c.invalidateGeometry(slider);
+            c.OBJS.update();
+            expectClose(M.coords.slice(0, 2), points[k].slice(0, 2));
+            expect(value(c, "E1")).toBeCloseTo(Math.hypot(...points[k].slice(0, 2)));
+        }
+    });
+
+    it("computes again what a program sets as it is computed, with what reads it", () => {
+        const c = createConstruction();
+        importDgp(
+            c,
+            `k=Expression("k","","0","10","2","0","0");
+M=Point("M",0,0);
+s=Expression("s","","","","SET_EXP(\\"M\\",[k,1]);x(M)","0","0");
+e=Expression("e","","","","x(M)","0","0");`,
+        );
+        c.OBJS.update();
+        const M = c.getObj("M") as point_object;
+        const screen = [...M.screen];
+        const k = c.getObj("k") as expression_object;
+        k.value = 5;
+        c.invalidateGeometry(k);
+        c.OBJS.update();
+        expect([value(c, "s"), value(c, "e")]).toEqual([5, 5]);
+        expect(M.screen[0]).toBeCloseTo(screen[0] + 3 * c.GRID.UNIT[0]);
     });
 
     it("shares DGPad's Blockly globals between programs and buttons", () => {

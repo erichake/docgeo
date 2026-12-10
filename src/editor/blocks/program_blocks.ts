@@ -1630,15 +1630,11 @@ export const isProcedure = (block: BlockState): boolean =>
     block.type === "procedures_defnoreturn" ||
     block.type === "procedures_defreturn";
 
-// A list a program can change an item of.
+// A list a program can change: a variable's or a global's, or an item of.
 const assignable = (block: BlockState | undefined): boolean =>
     block?.type === "variables_get" ||
     block?.type === "dg_global_get" ||
     (block?.type === "dg_list_get" && assignable(block.inputs?.LIST?.block));
-
-const pushable = (block: BlockState | undefined): boolean =>
-    block?.type === "variables_get" ||
-    (block?.type === "dg_list_get" && pushable(block.inputs?.LIST?.block));
 
 // DGPad's "break the list": a point that cannot be drawn, where the line
 // through the list's points stops.
@@ -1967,19 +1963,18 @@ class Generator {
                 return line(
                     `${this.item(block)} = ${this.arg(block, "VALUE")};`,
                 );
-            // Of a variable's list or of one of its items.
             case "dg_list_push":
-                if (!pushable(block.inputs?.LIST?.block)) return [];
+                if (!assignable(block.inputs?.LIST?.block)) return [];
                 return line(
                     `${this.operand(block, "LIST", ATOM, "[]")}.push(${this.arg(block, "VALUE")});`,
                 );
             case "dg_list_break":
-                if (!pushable(block.inputs?.LIST?.block)) return [];
+                if (!assignable(block.inputs?.LIST?.block)) return [];
                 return line(
                     `${this.operand(block, "LIST", ATOM, "[]")}.push([NaN, NaN, NaN]);`,
                 );
             case "dg_list_remove":
-                if (!pushable(block.inputs?.LIST?.block)) return [];
+                if (!assignable(block.inputs?.LIST?.block)) return [];
                 return line(
                     `${this.operand(block, "LIST", ATOM, "[]")}.${fields.WHERE}();`,
                 );

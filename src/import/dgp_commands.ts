@@ -178,6 +178,7 @@ import {
     programReferences,
     programTargets,
     realPart,
+    turtleList,
     type FormulaNode,
     type FormulaValue,
     type Program,
@@ -1809,8 +1810,16 @@ const COMMANDS = new Map<string, CommandDefinition>([
                         );
                     return;
                 }
+                const program = parsePointFormula(source, lineNumber);
+                // What it sets or styles, as DGPad's SET_EXP in its
+                // "oncompute" (see pointsSetByPrograms), which a point
+                // doesn't do.
+                if (programTargets(program).size)
+                    throw new Error(
+                        `Unsupported DGP point expression at line ${lineNumber}`,
+                    );
                 validateReferences(
-                    programReferences(parsePointFormula(source, lineNumber)),
+                    programReferences(program),
                     variables,
                     lineNumber,
                 );
@@ -4487,6 +4496,115 @@ function compileBlocklyPrograms(calls: DgpCall[]): DgpCall[] {
     });
 }
 
+// DGPad's "set the point M to …" in the "oncompute" of a point P, there
+// to place M: each computation of P moves the free point M. M becomes
+// the point the program gives, declared where P was, followed by the
+// objects reading it declared since; P, which nothing reads, is dropped
+// with its style and blocks.
+function pointsSetByPrograms(calls: DgpCall[]): DgpCall[] {
+    const owner = (call: DgpCall) => {
+        const first = call.arguments[0];
+        return first?.type === "reference" ? first.name : null;
+    };
+    const set = /var (\w+) = (.+) ;\nSET_EXP\("([^"\\]+)",\1\);\n?/y;
+    return calls.reduce((calls, blk) => {
+        const name = owner(blk);
+        const source = blk.arguments[1];
+        if (blk.name !== "BLK" || !name || source?.type !== "literal")
+            return calls;
+        const sync = JSON.parse(String(source.value)).oncompute?.sync;
+        const at = calls.findIndex((call) => call.variable === name);
+        if (typeof sync !== "string" || calls[at]?.name !== "Point")
+            return calls;
+        const points = new Map<string, string>();
+        let end = 0;
+        for (let match; (match = set.exec(sync)); end = set.lastIndex)
+            points.set(match[3], pointSource(match[2]));
+        const index = (point: string) =>
+            calls.findIndex((call) => call.variable === point);
+        if (
+            !points.size ||
+            end !== sync.length ||
+            // Free points declared before P.
+            [...points.keys()].some((point) => {
+                const i = index(point);
+                return (
+                    !(i >= 0 && i < at) ||
+                    calls[i].name !== "Point" ||
+                    typeof (calls[i].arguments[1] as { value?: unknown })
+                        .value !== "number"
+                );
+            }) ||
+            // Nothing reads P: a BLK's blocks hold random ids.
+            calls.some(
+                (call, i) =>
+                    i !== at &&
+                    call.name !== "BLK" &&
+                    owner(call) !== name &&
+                    call.arguments.flatMap(referencedNames).includes(name),
+            )
+        )
+            return calls;
+        const reading = new Set(points.keys());
+        const from = Math.min(...[...reading].map(index));
+        // What M's formula reads stays, though its text may name M.
+        const read = new Set(
+            [...points.values()].flatMap((formula) =>
+                referencedNames({ type: "literal", value: formula }),
+            ),
+        );
+        for (let i = at - 1; i > from; i--)
+            if (read.has(calls[i].variable ?? ""))
+                calls[i].arguments
+                    .flatMap(referencedNames)
+                    .forEach((name) => read.add(name));
+        const moved: DgpCall[] = [];
+        return calls.flatMap((call, i) => {
+            if (owner(call) === name || points.has(call.variable ?? ""))
+                return [];
+            if (i === at)
+                return [
+                    ...[...points].map(([point, formula]) => ({
+                        ...call,
+                        variable: point,
+                        arguments: [
+                            { type: "literal", value: point },
+                            { type: "literal", value: formula },
+                            { type: "literal", value: "0" },
+                        ] satisfies DgpValue[],
+                    })),
+                    ...moved,
+                ];
+            if (
+                i > from &&
+                i < at &&
+                !read.has(call.variable ?? "") &&
+                call.arguments
+                    .flatMap(referencedNames)
+                    .some((named) => reading.has(named))
+            ) {
+                if (call.variable) reading.add(call.variable);
+                moved.push(call);
+                return [];
+            }
+            return [call];
+        });
+    }, calls);
+}
+
+// The point of rank n of a turtle, TURTLE_GET("A", n), as Element(L, n)
+// writes it.
+function pointSource(value: string): string {
+    const turtle = /^TURTLE_GET\("([^"\\]+)",(.+)\)$/.exec(value);
+    const [statement] = tryParseProgram(value)?.body ?? [];
+    return turtle &&
+        statement?.kind === "expression" &&
+        statement.node.kind === "turtle" &&
+        statement.node.fn === "TURTLE_GET"
+        ? `${turtleList(turtle[1])}[(${turtle[2]})-1]`
+        : value;
+}
+
 // DGPad finds the objects a script styles when it runs: a script styling
 // objects the file declares later is moved after them, with the objects
 // that read it (e.g. the List drawing a turtle styling a later point).
@@ -4632,7 +4750,11 @@ function executeCalls(
             orderSliderBounds(
                 attachButtonPrograms(
                     textExpressions(
-                        compileBlocklyPrograms(convertLegacyPoint3D(calls)),
+                        pointsSetByPrograms(
+                            compileBlocklyPrograms(
+                                convertLegacyPoint3D(calls),
+                            ),
+                        ),
                     ),
                 ),
             ),

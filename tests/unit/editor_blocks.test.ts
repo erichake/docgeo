@@ -485,6 +485,17 @@ return [t, [a]][2 - 1][1 - 1] + t.slice(-1)[0] + [t][1 - 1].slice(-1)[0];`);
         vi.restoreAllMocks();
     });
 
+    it("adds to a global's list and takes from it", () => {
+        expect(
+            roundTrip(`GLOBAL_SET("L", []);
+GLOBAL_GET("L").push(a);
+GLOBAL_GET("L").push([a, 2]);
+GLOBAL_GET("L")[2 - 1].pop();
+GLOBAL_GET("L").shift();
+return GLOBAL_GET("L");`),
+        ).toContain('GLOBAL_GET("L").push(a);');
+    });
+
     it("waits in a button's program, as a robot moved step by step", () => {
         const robot = `t = (a) ; $v1 = "M" ; N = 0 ; while ( ( x(M) < t ) && ( x(M) > - t ) && ( y(M) < t ) && ( y(M) > - t ) ) { b = Math.ceil ( 4 * Math.random ( ) ) ; if ( b == 1 ) { SET_EXP("M",[x(M) + 1,y(M)]) ; } else { SET_EXP("M",[x(M),y(M) - 1]) ; } WAIT(200) ; N = N + 1 ; } p = $v1 ; M.setSize(5);M.setOpacity(1) ; M.setRGBColor(0,0,178) ; SET_EXP("M",[0,0]) ; ALERT("Gagné en " + N + " coups ! ") ;`;
         expect(JSON.stringify(programBlocks(robot, true))).toContain(

@@ -322,7 +322,7 @@ export const functionOf =
 // DGPad's SET_EXP, as a manipulation: the value of a constant expression,
 // a Blockly global among them, where a free point is, or a point on an
 // object, where a drag would bring it. Read later by the program, or
-// computed after it as its child. Whether it was set.
+// computed after it as its child. Whether it changed.
 export function setValue(
     target: construction_object,
     value: ScriptValue | null,
@@ -332,6 +332,8 @@ export function setValue(
         !target.formula &&
         !target.program
     ) {
+        if (same(target.value, value) && target.defined === (value !== null))
+            return false;
         target.value = value;
         target.defined = value !== null;
         target.C.invalidateRender(target);
@@ -347,22 +349,28 @@ export function setValue(
     const coords: Vec3 = [value[0], value[1], (value[2] as number) ?? target.z];
     if ("alphaFor" in target) {
         const point = target as point_on_object;
-        point.alpha = point.alphaFor(coords) ?? point.alpha;
-        return true;
+        const alpha = point.alpha;
+        point.alpha = point.alphaFor(coords) ?? alpha;
+        return !same(point.alpha, alpha);
     }
     // A formula point moves the free point it follows (GeoGebra's
     // DynamicCoordinates).
     const follows = (target as { follows?: point_object | null }).follows;
     if (follows) {
+        if (same(follows.coords, coords)) return false;
         follows.coords = coords;
         target.C.invalidateGeometry(follows);
         return true;
     }
-    if (target.constructor !== point_object) return false;
+    if (target.constructor !== point_object || same(target.coords, coords))
+        return false;
     target.coords = coords;
     if (target.pinned) target.pin();
     return true;
 }
+
+const same = (a: unknown, b: unknown): boolean =>
+    a === b || (Array.isArray(a) && String(a) === String(b));
 
 // DGPad's arrows at the end of a List's segments, [length, half width] in
 // pixels: none unless both are given.
@@ -938,8 +946,12 @@ export class expression_object extends construction_object {
                 // None for an object declared after it (see DGO.md).
                 const target = targets.get(name);
                 if (!target) return;
-                if (method === "setExpression") setValue(target, args[0]);
-                else styleObject(this.C, target, method, args);
+                // Computed again, with the objects reading it, unless set
+                // as it was: a program reading what it sets stops there.
+                if (method !== "setExpression")
+                    styleObject(this.C, target, method, args);
+                else if (setValue(target, args[0]))
+                    this.C.invalidateGeometry(target);
             },
         });
         // An input box of a function shows its formula.
