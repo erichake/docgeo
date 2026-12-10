@@ -954,3 +954,57 @@ describe("scaled iframe", () => {
         );
     });
 });
+
+describe("clicked part of a list", () => {
+    // The parts of a figure in DocEval: a tap of the finger toggles one as
+    // a click of the mouse, though the list cannot be dragged.
+    it.each([false, true])("touch: %s", async (touch) => {
+        const { request, drag } = await host();
+        const vertex = (x: string, y: string) => [
+            "Fp",
+            [`[${x}, ${y}]`, { k: ["var", "k"] }],
+        ];
+        await request("load", {
+            data: encoded({
+                ...FIGURE,
+                o: [
+                    ["Ex", "L", { t: "", v: [0, 0], xy: [0, 0] }],
+                    [
+                        "Seq",
+                        "d",
+                        [
+                            "object",
+                            [["k", "0", "1"]],
+                            [
+                                "Poly",
+                                [
+                                    vertex("k", "0"),
+                                    vertex("k+1", "0"),
+                                    vertex("k+1", "1"),
+                                    vertex("k", "1"),
+                                ],
+                            ],
+                        ],
+                    ],
+                    [
+                        "Evt",
+                        "f",
+                        {
+                            on: 1,
+                            e: "down",
+                            s: [
+                                "var t = L;\nt[k] = 1 - t[k];\nL.setExpression(t);",
+                                { L: 0 },
+                            ],
+                        },
+                    ],
+                ],
+            }),
+            format: "dgo",
+        });
+        await drag([260, 130], [260, 130], touch);
+        await expect
+            .poll(async () => (await request("value", { name: "L" })).result)
+            .toEqual([0, 1]);
+    });
+});

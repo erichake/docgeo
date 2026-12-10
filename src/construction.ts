@@ -954,11 +954,15 @@ export class construction {
             )
             .drag(
                 (event, delta) => this.mousedrag(event, delta),
+                // Not from what a finger presses: the capture would take
+                // its release from it, and its click (a part of a list).
                 (event) =>
                     !(
-                        this.panLocked &&
-                        this.GRID.is2D &&
-                        event.pointerType !== "mouse"
+                        event.pointerType !== "mouse" &&
+                        ((this.panLocked && this.GRID.is2D) ||
+                            (event.target as Element).closest(
+                                ".docgeo-clickable",
+                            ))
                     ),
                 undefined,
                 2,
