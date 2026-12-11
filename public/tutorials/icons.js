@@ -126,6 +126,11 @@ window.DG_ICONS = {
             1,
             '<g class="dge-construction-icon" transform="scale(.75)"><path d="M5 25L27 7M21.103189211476632 8.107981283395365L27 7L24.746273635380117 12.560640023721842" stroke="var(--dge-icon-ink, #202d40)" stroke-width="1.55" /><circle cx="5" cy="25" r="2.25" stroke="var(--dge-icon-ink, #202d40)" stroke-width="1.05" fill="var(--dge-icon-blue, #3574e8)"/></g>',
         ],
+        FixedAngle: [
+            215,
+            1,
+            '<g class="dge-construction-icon" transform="scale(.75)"><path d="M5 25h10a10 10 0 0 0-3.57-7.66Z" stroke="var(--dge-icon-red, #e3473c)" stroke-width="0.8" fill="var(--dge-icon-red, #e3473c)" fill-opacity="0.13"/><path d="M5 25H29" stroke="var(--dge-icon-ink, #202d40)" stroke-width="1.25" /><path d="M5 25 23 3.55" stroke="var(--dge-icon-red, #e3473c)" stroke-width="1.65" /><circle cx="5" cy="25" r="2.25" stroke="var(--dge-icon-ink, #202d40)" stroke-width="1.05" fill="var(--dge-icon-blue, #3574e8)"/><circle cx="24" cy="25" r="2.25" stroke="var(--dge-icon-ink, #202d40)" stroke-width="1.05" fill="var(--dge-icon-blue, #3574e8)"/><text x="15.5" y="22.5" fill="var(--dge-icon-red, #e3473c)" stroke="none" font-family="Georgia,serif" font-size="8.5" font-style="italic">α</text></g>',
+        ],
         Perpendicular: [
             265,
             1,
