@@ -877,6 +877,27 @@ describe("hidden iframe", () => {
         parent.remove();
     });
 
+    it("keeps a lock naming renamed objects once shown", async () => {
+        const parent = document.createElement("div");
+        parent.style.display = "none";
+        document.body.append(parent);
+        const { request, drag } = await loaded(undefined, parent);
+        await request("rename", { names: { M: "N" } });
+        await request("setState", { state: { k: 4 } });
+        await request("rebase");
+        await request("lock", { except: ["N"] });
+        parent.style.display = "block";
+        const view = async () =>
+            (await decoded((await request("save")).result.data)).v;
+        await expect.poll(view).toMatchObject({ o: [200, 150] });
+        expect((await request("value", { name: "k" })).result).toBe(4);
+        await drag([200, 150], [240, 110]);
+        expect((await request("value", { name: "A" })).result).toEqual([0, 0]);
+        await drag([120, 190], [100, 250]);
+        expectNear((await request("getState")).result.N, [-2.5, -2.5], 1e-9);
+        parent.remove();
+    });
+
     it("keeps the rebased figure once shown", async () => {
         const parent = document.createElement("div");
         parent.style.display = "none";

@@ -372,6 +372,9 @@ export function embed(app: Embedder): void {
         queue = queue.then(async () => {
             if (!unplaced || !app.scene.width || !app.scene.height) return;
             const current = state();
+            // Names the lock with the renames, settled by the last rebuild.
+            const locked = unlocked;
+            unlocked = null;
             await open(unplaced.blob, unplaced.format);
             if (renames.length) {
                 renames.forEach(renameBase);
@@ -389,6 +392,7 @@ export function embed(app: Embedder): void {
                 rebuild(stateFigure(app.scene, base!.figure, rebased), rebased);
                 rebase();
             }
+            unlocked = locked;
             rebuild(stateFigure(app.scene, base!.figure, current), current);
         });
     });
