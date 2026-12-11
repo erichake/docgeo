@@ -696,6 +696,30 @@ describe("setHidden", () => {
 describe("view", () => {
     it("hides the axes and the grid until the next load", async () => {
         const { request } = await loaded();
+        const shown = async (figure: object) =>
+            (
+                await request("load", {
+                    data: encoded(figure),
+                    format: "dgo",
+                })
+            ).result;
+        expect(await shown(FIGURE)).toMatchObject({ axes: true, grid: true });
+        expect(
+            await shown({ ...FIGURE, v: { ...FIGURE.v, ox: 0, oy: 0, gr: 0 } }),
+        ).toMatchObject({ axes: false, grid: false });
+        expect(
+            await shown({ ...FIGURE, v: { ...FIGURE.v, ax: 0 } }),
+        ).toMatchObject({ axes: false, grid: false });
+        expect(
+            await shown({ ...FIGURE, v: { ...FIGURE.v, gr: 0 } }),
+        ).toMatchObject({ axes: true, grid: false });
+        expect(
+            await shown({ ...FIGURE, v: { ...FIGURE.v, "3d": 1 } }),
+        ).toMatchObject({ axes: true, grid: true });
+        expect(
+            await shown({ ...FIGURE, v: { ...FIGURE.v, "3d": 1, fl: 0 } }),
+        ).toMatchObject({ axes: true, grid: false });
+        await shown(FIGURE);
         const view = async () =>
             (await decoded((await request("save")).result.data)).v;
         expect(

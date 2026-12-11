@@ -180,7 +180,22 @@ export function embed(app: Embedder): void {
                 new Blob([data as ArrayBuffer]),
                 format as string,
             );
-            return [{ unsupported }];
+            const grids = app.scene.views.map(({ grid }) => grid);
+            return [
+                {
+                    unsupported,
+                    axes: grids.some(
+                        (grid) =>
+                            grid.isVisible &&
+                            (!grid.is2D || grid.showOx || grid.showOy),
+                    ),
+                    grid: grids.some((grid) =>
+                        grid.is2D
+                            ? grid.isVisible && grid.showGrid
+                            : grid.SHOWFLOOR,
+                    ),
+                },
+            ];
         },
         async save() {
             const data = await (

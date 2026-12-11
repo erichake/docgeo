@@ -67,7 +67,7 @@ Après un `change`, l'hôte lit l'état ou la valeur voulue par une requête.
 
 | `type`      | Paramètres                                               | `result`                                                                                             |
 | ----------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `load`      | `data` (`ArrayBuffer`), `format` (`dgo`, `dgp` ou `ggb`) | `{ unsupported: string[] }` : la figure chargée devient la **figure de base**                        |
+| `load`      | `data` (`ArrayBuffer`), `format` (`dgo`, `dgp` ou `ggb`) | `{ unsupported: string[], axes, grid }` : la figure chargée devient la **figure de base**            |
 | `save`      | —                                                        | `{ data: ArrayBuffer }` : le `.dgo` de la figure courante                                            |
 | `targets`   | —                                                        | `[{ name, kind: "point" \| "expression", hidden, movable }]`                                         |
 | `names`     | —                                                        | `string[]` : les noms de tous les objets de la figure, dans l'ordre de construction                  |
@@ -86,7 +86,9 @@ Après un `change`, l'hôte lit l'état ou la valeur voulue par une requête.
 
 Remplace la figure courante. `.dgp` et `.ggb` sont importés, `.dgo` est lu
 (gzip ou JSON clair). `unsupported` liste les éléments non importés, qui sont
-perdus (toujours vide pour un `.dgo`). Un fichier malformé est refusé
+perdus (toujours vide pour un `.dgo`). `axes` et `grid` (booléens) disent
+si la figure montre des axes, et une grille ou un sol 3D, dans l'une au moins
+de ses vues : ce que `view` peut masquer. Un fichier malformé est refusé
 (`ok: false`) : il ne reste alors aucune figure.
 
 Une figure importée (`.dgp`, `.ggb`) est aussitôt remplacée par sa traduction
