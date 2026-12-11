@@ -28,7 +28,7 @@ En mode intégré :
   dont un ancêtre est en `display: none`) est placée au premier
   redimensionnement de la fenêtre vers une taille non nulle, exactement comme
   si `load` avait eu lieu à ce moment-là, avec ce qu'y ont changé les
-  requêtes reçues entre-temps (`setState`, `lock`, `setHidden`) ; `reset` et
+  requêtes reçues entre-temps (`setState`, `lock`, `setHidden`, `view`) ; `reset` et
   `setState` donnent ensuite ce même placement.
 
 ## Messages
@@ -80,6 +80,7 @@ Après un `change`, l'hôte lit l'état ou la valeur voulue par une requête.
 | `setHidden` | `name`, `hidden` (booléen)                               | `null` : cache ou montre le point ou l'expression, figure de base comprise                           |
 | `rename`    | `names` (objet `{ ancien: nouveau }`)                    | `{ ancien: appliqué }` : renomme des objets, figure de base comprise                                 |
 | `frame`     | `show` (booléen), `w`, `h` (entiers, pixels)             | `null` : affiche ou masque le cadre                                                                  |
+| `view`      | `axes`, `grid` (booléens)                                | `null` : montre ou masque les axes et la grille de toutes les vues                                   |
 
 ### `load`
 
@@ -238,6 +239,24 @@ nom change, étiquette comprise.
   (`Invalid request`).
 - Ne sont pas réécrits : les lignes de la vue CAS, les textes fixes, et, dans
   un classeur, les références des autres pages à ces objets.
+
+### `view`
+
+`view { axes, grid }` montre (`true`) ou masque (`false`) le repère de chaque
+vue de la figure, pour qu'une figure conçue avec son repère, utile au
+cadrage, s'affiche sans lui :
+
+- `axes: false` masque les axes, leurs graduations et leurs nombres. En 2D,
+  la grille reste affichée si elle l'était ; en 3D, le trièdre disparaît ;
+- `grid: false` masque la grille, et le sol d'une vue 3D ;
+- `true` laisse ce que la figure chargée affiche : une figure enregistrée
+  sans axes ou sans grille ne les montre pas pour autant.
+
+Le réglage survit à `reset`, `setState`, `rebase` et `rename` ; `load` le
+remet à `{ axes: true, grid: true }`. Il ne fait pas partie de l'état et
+n'émet pas de `change`. `save` enregistre la figure telle qu'elle est
+affichée, repère masqué compris. La requête reconstruit la figure dans son
+état courant (comme `setState`) : l'hôte l'envoie juste après `load`.
 
 ### `frame`
 

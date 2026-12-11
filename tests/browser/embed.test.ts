@@ -693,6 +693,30 @@ describe("setHidden", () => {
     });
 });
 
+describe("view", () => {
+    it("hides the axes and the grid until the next load", async () => {
+        const { request } = await loaded();
+        const view = async () =>
+            (await decoded((await request("save")).result.data)).v;
+        expect(
+            await request("view", { axes: false, grid: true }),
+        ).toMatchObject({ ok: true, result: null });
+        expect(await view()).toMatchObject({ ox: 0, oy: 0 });
+        expect((await view()).gr).toBeUndefined();
+        await request("setState", { state: { k: 3 } });
+        await request("view", { axes: true, grid: false });
+        await request("reset");
+        expect(await view()).toMatchObject({ gr: 0 });
+        expect((await view()).ox).toBeUndefined();
+        await request("load", { data: encoded(FIGURE), format: "dgo" });
+        expect((await view()).gr).toBeUndefined();
+        expect(await request("view", { axes: false })).toMatchObject({
+            ok: false,
+            error: "Invalid request",
+        });
+    });
+});
+
 describe("rename", () => {
     it("renames all at once, references kept", async () => {
         const { request } = await loaded();

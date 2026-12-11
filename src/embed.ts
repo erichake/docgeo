@@ -56,6 +56,8 @@ export function embed(app: Embedder): void {
     let rebased: FigureState = {};
     // The renames since the figure was loaded, in their order.
     const renames: Names[] = [];
+    // What view shows of the coordinate systems.
+    let shown = { axes: true, grid: true };
     // The figure loaded in a window of no size, an iframe in a hidden
     // element, which is placed once the window has one.
     let unplaced: { blob: Blob; format: string } | null = null;
@@ -76,6 +78,14 @@ export function embed(app: Embedder): void {
     // Once the figure is built.
     const settle = (): void => {
         if (unlocked) lockFigure(app.scene, unlocked);
+        app.scene.views.forEach(({ grid }) => {
+            if (!shown.axes) {
+                if (grid.is2D) grid.showOx = grid.showOy = false;
+                else grid.hidden = 1;
+            }
+            if (!shown.grid) grid.showGrid = grid.SHOWFLOOR = false;
+            app.scene.invalidateRender(grid);
+        });
         app.scene.flush();
         view = builtView(app.scene);
         reported = JSON.stringify(state());
@@ -165,6 +175,7 @@ export function embed(app: Embedder): void {
             visibility.clear();
             rebased = {};
             renames.length = 0;
+            shown = { axes: true, grid: true };
             const unsupported = await open(
                 new Blob([data as ArrayBuffer]),
                 format as string,
@@ -282,6 +293,14 @@ export function embed(app: Embedder): void {
                 hidden as boolean,
             );
             visibility.set(name as string, hidden as boolean);
+            return [null];
+        },
+        async view({ axes, grid }) {
+            if (typeof axes !== "boolean" || typeof grid !== "boolean")
+                invalid();
+            shown = { axes: axes as boolean, grid: grid as boolean };
+            const current = state();
+            rebuild(stateFigure(app.scene, base!.figure, current), current);
             return [null];
         },
         async frame({ show, w, h }) {
