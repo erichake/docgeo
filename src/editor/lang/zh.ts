@@ -574,6 +574,7 @@ const zh: Texts = {
         Perpendicular: "垂线",
         PerpendicularBisector: "中垂线",
         AngleBisector: "角平分线",
+        FixedAngle: "定角",
         Circle: "圆",
         Circumcircle: "外接圆",
         Compass: "圆规",

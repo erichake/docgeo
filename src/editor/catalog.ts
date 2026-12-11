@@ -976,6 +976,57 @@ export const COMMANDS: Command[] = [
         name: "AngleBisector",
         overloads: [objects("Bis", ["point", "point", "point"])],
     },
+    // The ray from O turned from A by an angle, in the figure's unit, written
+    // counterclockwise: a number stored is in degrees, clockwise when the
+    // flag is 0.
+    {
+        name: "FixedAngle",
+        overloads: [
+            {
+                params: ["point", "point", "real"],
+                tag: "FA",
+                encode: ([a, o, angle], index) => [
+                    index(a as construction_object),
+                    index(o as construction_object),
+                    typeof angle === "number"
+                        ? String(angle)
+                        : realParameter(angle, index),
+                    1,
+                ],
+                decode: (parameters, at) => {
+                    const [a, o, angle, trigo] = parameters as unknown[];
+                    if (!isIndex(a) || !isIndex(o)) return null;
+                    const sign = trigo ? "" : "-";
+                    if (typeof angle === "number")
+                        return [
+                            at(a),
+                            at(o),
+                            new FormulaArg(`${sign}${angle}°`, new Map()),
+                        ];
+                    const arg = realArgument(angle, at);
+                    return [
+                        at(a),
+                        at(o),
+                        trigo
+                            ? arg
+                            : typeof arg === "number"
+                              ? -arg
+                              : arg instanceof FormulaArg
+                                ? new FormulaArg(`-(${arg.source})`, arg.refs)
+                                : new FormulaArg(
+                                      `-${formatName((arg as construction_object).name)}`,
+                                      new Map([
+                                          [
+                                              (arg as construction_object).name,
+                                              arg as construction_object,
+                                          ],
+                                      ]),
+                                  ),
+                    ];
+                },
+            },
+        ],
+    },
     {
         name: "Circle",
         overloads: [

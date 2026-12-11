@@ -612,6 +612,7 @@ const hi: Texts = {
         Perpendicular: "लंबरेखा",
         PerpendicularBisector: "लम्बसमद्विभाजक",
         AngleBisector: "कोणसमद्विभाजक",
+        FixedAngle: "स्थिरकोण",
         Circle: "वृत्त",
         Circumcircle: "परिवृत्त",
         Compass: "परकार",

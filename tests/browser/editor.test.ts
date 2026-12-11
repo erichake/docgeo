@@ -3157,6 +3157,7 @@ STL(E4,"p:-1");`,
                 ["Line", "Line"],
                 ["Ray", "Ray"],
                 ["Vector", "Vec"],
+                ["FixedAngle", "FA"],
             ],
             [
                 ["Perpendicular", "Perp", ""],

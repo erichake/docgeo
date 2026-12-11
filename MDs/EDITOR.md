@@ -580,6 +580,15 @@ la GeoGebra, l'outil choisi avant les objets.
   (arrondie à un chiffre), les bornes dans l'unité d'angle de la figure (0 à 360 ou 0 à 2π, deux tours
   pour l'hélice) ; l'outil se repose et les propriétés s'ouvrent, où la
   définition se change (`placeCurve` dans `main.ts`, mode `control`).
+- **Angle fixe** (2026-12-11, demandé par l'auteur, famille « Droites »,
+  absent de l'anneau, dont les places sont prises) : `AngleFixe(A, O, α)`,
+  la demi-droite d'origine O tournée de α depuis A, dans le sens direct,
+  α dans l'unité de la figure (60° par défaut, que la ligne change). Le
+  sens horaire de DGPad (drapeau `trigo` de `FA` à 0) s'écrit par un angle
+  opposé (`-48°`, `-(k*24)`), et une ligne réécrite le garde dans le sens
+  direct ; un nombre de `FA` est en degrés, d'où `48°`. L'étiquette montre
+  la taille de l'angle, sans signe, affichée dès sa création. À l'import d'une figure DGPad en
+  radians, un angle numérique reste un nombre de l'unité de la figure.
 - **Famille « Contrôles »** (décidé avec l'auteur le 2026-11-05, d'après la
   zone de CaRMetal et le menu de GeoGebra), avant « Programmes », absente de
   l'anneau : `Curseur`, `Case`, `Menu`, `ChampDeSaisie`, « Texte » et

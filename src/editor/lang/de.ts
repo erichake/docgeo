@@ -634,6 +634,7 @@ const de: Texts = {
         Perpendicular: "Senkrechte",
         PerpendicularBisector: "Mittelsenkrechte",
         AngleBisector: "Winkelhalbierende",
+        FixedAngle: "FesterWinkel",
         Circle: "Kreis",
         Circumcircle: "Umkreis",
         Compass: "Zirkel",

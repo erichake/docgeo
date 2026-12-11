@@ -196,7 +196,7 @@ export class fixed_angle_object extends primitive_line_object {
             )
             .att("x", this.labelOffset)
             .att("text-anchor", this.labelAnchor)
-            .text(formatDegrees(this.valueDegrees, this.precision));
+            .text(formatDegrees(Math.abs(this.valueDegrees), this.precision));
     }
 
     static createSVG(_this: construction_object): DOMElement {

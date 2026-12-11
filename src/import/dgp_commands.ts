@@ -2129,11 +2129,9 @@ const COMMANDS = new Map<string, CommandDefinition>([
             execute: (context, args) => {
                 const source = args[3] as string;
                 let angle: number | FixedAngleFormula;
-                if (STYLE_NUMBER.test(source)) {
-                    angle = context.construction.degrees
-                        ? Number(source)
-                        : (Number(source) * 180) / Math.PI;
-                } else {
+                if (STYLE_NUMBER.test(source) && context.construction.degrees)
+                    angle = Number(source);
+                else {
                     const formula = parseFormula(source);
                     angle = {
                         formula,
@@ -4751,9 +4749,7 @@ function executeCalls(
                 attachButtonPrograms(
                     textExpressions(
                         pointsSetByPrograms(
-                            compileBlocklyPrograms(
-                                convertLegacyPoint3D(calls),
-                            ),
+                            compileBlocklyPrograms(convertLegacyPoint3D(calls)),
                         ),
                     ),
                 ),

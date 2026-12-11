@@ -3569,14 +3569,12 @@ function designateNumber(object: construction_object): void {
 
 // About 150 pixels, rounded to two significant digits.
 // The number a tool gives: a circle's radius of about 150 px, a quarter
-// turn, a ratio of 2, a square, a flat net.
+// turn, a fixed angle of 60°, a ratio of 2, a square, a flat net.
 const defaultReal = (tag: string): number | undefined =>
     ["C1", "Sph1", "Cyl", "Cone"].includes(tag)
         ? Number((150 / scene().GRID.UNIT[0]).toPrecision(2))
-        : tag === "Rot"
-          ? scene().degrees
-              ? 90
-              : Math.PI / 2
+        : tag === "Rot" || tag === "FA"
+          ? (scene().degrees ? 90 : Math.PI / 2) / (tag === "FA" ? 1.5 : 1)
           : tag === "Dil"
             ? 2
             : tag === "RegP"
@@ -3665,7 +3663,7 @@ function describe(tool: Tool, args: (Arg | undefined)[]): string {
         );
     return `${line}\n${message(
         numberFirst
-            ? tool.overload.tag === "Rot"
+            ? tool.overload.tag === "Rot" || tool.overload.tag === "FA"
                 ? "designate_angle_first"
                 : "designate_ratio_first"
             : tool.overload.tag === "Part" && param === "point"

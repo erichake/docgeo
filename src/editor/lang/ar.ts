@@ -590,6 +590,7 @@ const ar: Texts = {
         Perpendicular: "عمودي",
         PerpendicularBisector: "منصفعمودي",
         AngleBisector: "منصفالزاوية",
+        FixedAngle: "زاويةثابتة",
         Circle: "دائرة",
         Circumcircle: "دائرةمحيطة",
         Compass: "بركار",

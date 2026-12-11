@@ -618,6 +618,7 @@ const es: Texts = {
         Perpendicular: "Perpendicular",
         PerpendicularBisector: "Mediatriz",
         AngleBisector: "Bisectriz",
+        FixedAngle: "ÁnguloFijo",
         Circle: "Circunferencia",
         Circumcircle: "CircunferenciaCircunscrita",
         Compass: "Compás",

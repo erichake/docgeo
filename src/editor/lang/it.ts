@@ -615,6 +615,7 @@ const it: Texts = {
         Perpendicular: "Perpendicolare",
         PerpendicularBisector: "AsseSegmento",
         AngleBisector: "Bisettrice",
+        FixedAngle: "AngoloFisso",
         Circle: "Circonferenza",
         Circumcircle: "CirconferenzaCircoscritta",
         Compass: "Compasso",

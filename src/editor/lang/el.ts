@@ -630,6 +630,7 @@ const el: Texts = {
         Perpendicular: "Κάθετη",
         PerpendicularBisector: "Μεσοκάθετη",
         AngleBisector: "Διχοτόμος",
+        FixedAngle: "ΣταθερήΓωνία",
         Circle: "Κύκλος",
         Circumcircle: "ΠεριγεγραμμένοςΚύκλος",
         Compass: "Διαβήτης",

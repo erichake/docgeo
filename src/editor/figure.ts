@@ -2874,6 +2874,8 @@ function createdStyle(tag: string): Record<string, unknown> | undefined {
         return { ...CREATED_COLORS[tag], o: 0.2 };
     // Its value shown, as by DGPad's calculator.
     if (tag === "Ex") return { p: 2, f: 18 };
+    // Its measure shown, as by DGPad's tool.
+    if (tag === "FA") return { ...CREATED_COLORS.FA, p: 0 };
     if (tag === "Html") return { c: "#94A3B8", fc: "#F1F5F9", o: 0.8 };
     return CREATED_COLORS[tag];
 }

@@ -157,6 +157,13 @@ export const CONSTRUCTION_ICONS = {
             p("M10.1 18.7l1.8 3.6M20.1 13.7l1.8 3.6", ink, 0.9) +
             dots([6, 23], [26, 13]),
     ),
+    FixedAngle: icon(
+        fill("M5 25h10a10 10 0 0 0-3.57-7.66Z", red, 0.13, 0.8) +
+            p("M5 25H29") +
+            p("M5 25 23 3.55", red, 1.65) +
+            dots([5, 25], [24, 25]) +
+            letter(15.5, 22.5, "α", red, 8.5),
+    ),
     AngleBisector: icon(
         fill("M4 26h10a10 10 0 0 0-5-8.66Z", red, 0.13, 0.8) +
             p("M4 26H29M4 26 16.5 4.35") +

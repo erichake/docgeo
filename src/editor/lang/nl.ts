@@ -623,6 +623,7 @@ const nl: Texts = {
         Perpendicular: "Loodlijn",
         PerpendicularBisector: "Middelloodlijn",
         AngleBisector: "Bissectrice",
+        FixedAngle: "VasteHoek",
         Circle: "Cirkel",
         Circumcircle: "OmgeschrevenCirkel",
         Compass: "Passer",

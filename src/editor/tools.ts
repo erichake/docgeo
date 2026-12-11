@@ -164,6 +164,10 @@ const FAMILIES: [
             [tool("Ray", 0, CONSTRUCTION_ICONS.Ray)],
             [tool("Vector", 0, CONSTRUCTION_ICONS.Vector)],
         ],
+        [
+            // A point, then the vertex: 60°, which the line changes.
+            tool("FixedAngle", 0, CONSTRUCTION_ICONS.FixedAngle),
+        ],
     ],
     [
         "family_constructions",
