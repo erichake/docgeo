@@ -27,6 +27,15 @@ export interface Embedder extends DgpadLike {
 
 type Message = Record<string, unknown>;
 type Answer = [unknown, Transferable[]?];
+// A graphic view's zoom, pan and camera, its origin from its center: null
+// for a sheet or computer algebra view. See EMBED.md, « getView et setView ».
+type Framing = {
+    o: [number, number];
+    u: number;
+    uy?: number;
+    th?: number;
+    ph?: number;
+} | null;
 // Objects' new names, by their old ones.
 type Names = Map<string, string>;
 
@@ -61,6 +70,11 @@ export function embed(app: Embedder): void {
     // The figure loaded in a window of no size, an iframe in a hidden
     // element, which is placed once the window has one.
     let unplaced: { blob: Blob; format: string } | null = null;
+    // The views the last viewchange event reported, or the figure was
+    // built or setView framed with.
+    let reportedViews = "";
+    // What setView framed since the figure was last built.
+    let framed: Framing[] | null = null;
 
     const post = (message: Message, transfer: Transferable[] = []): void =>
         window.parent.postMessage(
@@ -70,6 +84,39 @@ export function embed(app: Embedder): void {
         );
     const invalid = (): never => {
         throw new Error("Invalid request");
+    };
+    const viewSize = (index: number): [number, number] =>
+        app.scene.inView(index, () => [app.scene.width, app.scene.height]);
+    const framings = (): Framing[] =>
+        app.scene.views.map(({ grid, sheet, cas }, index) => {
+            if (sheet || cas) return null;
+            const [w, h] = viewSize(index);
+            const [u, uy] = grid.UNIT;
+            return {
+                o: [grid.ORG[0] - w / 2, grid.ORG[1] - h / 2],
+                u,
+                ...(uy !== u && { uy }),
+                ...(!grid.is2D && { th: grid.THETA, ph: grid.PHI }),
+            };
+        });
+    const frameViews = (wanted: Framing[]): void => {
+        wanted.forEach((framing, index) => {
+            if (!framing) return;
+            const { grid } = app.scene.views[index];
+            const [w, h] = viewSize(index);
+            const { o, u, uy = u, th, ph } = framing;
+            grid.ORG = [o[0] + w / 2, o[1] + h / 2];
+            grid.UNIT = [u, uy, u];
+            if (th !== undefined) {
+                grid.THETA = th;
+                grid.PHI = ph!;
+            }
+        });
+        app.scene.traceEpoch++;
+        app.scene.invalidateProjection();
+        app.scene.flush();
+        framed = wanted;
+        reportedViews = JSON.stringify(framings());
     };
     const renew = (): void => {
         app.scene.dispose();
@@ -89,6 +136,8 @@ export function embed(app: Embedder): void {
         app.scene.flush();
         view = builtView(app.scene);
         reported = JSON.stringify(state());
+        reportedViews = JSON.stringify(framings());
+        framed = null;
         app.scene.reveal();
     };
     // `values`: the state whose coordinates place points on objects, and
@@ -310,6 +359,38 @@ export function embed(app: Embedder): void {
             visibility.set(name as string, hidden as boolean);
             return [null];
         },
+        async getView() {
+            return [framings()];
+        },
+        async setView({ view: wanted }) {
+            const current = framings();
+            const finite = (value: unknown) =>
+                typeof value === "number" && Number.isFinite(value);
+            const positive = (value: unknown) =>
+                finite(value) && (value as number) > 0;
+            if (!(
+                Array.isArray(wanted) &&
+                wanted.length === current.length &&
+                wanted.every((framing, index) =>
+                    current[index] === null
+                        ? framing === null
+                        : typeof framing === "object" &&
+                          framing !== null &&
+                          Array.isArray(framing.o) &&
+                          framing.o.length === 2 &&
+                          framing.o.every(finite) &&
+                          positive(framing.u) &&
+                          (framing.uy === undefined || positive(framing.uy)) &&
+                          (current[index]!.th === undefined
+                              ? framing.th === undefined &&
+                                framing.ph === undefined
+                              : finite(framing.th) && finite(framing.ph)),
+                )
+            ))
+                invalid();
+            frameViews(wanted as Framing[]);
+            return [null];
+        },
         async view({ axes, grid }) {
             if (typeof axes !== "boolean" || typeof grid !== "boolean")
                 invalid();
@@ -372,6 +453,7 @@ export function embed(app: Embedder): void {
         queue = queue.then(async () => {
             if (!unplaced || !app.scene.width || !app.scene.height) return;
             const current = state();
+            const views = framed;
             // Names the lock with the renames, settled by the last rebuild.
             const locked = unlocked;
             unlocked = null;
@@ -394,15 +476,22 @@ export function embed(app: Embedder): void {
             }
             unlocked = locked;
             rebuild(stateFigure(app.scene, base!.figure, current), current);
+            if (views) frameViews(views);
         });
     });
 
     // Once a manipulation is over: a drag released, a checkbox ticked, an
-    // input box's number typed. After the event's own handlers, which make
-    // the change.
+    // input box's number typed, the wheel stopped. After the event's own
+    // handlers, which make the change.
     const released = (): void => {
         setTimeout(() => {
             if (!base) return;
+            const views = framings();
+            const json = JSON.stringify(views);
+            if (json !== reportedViews) {
+                reportedViews = json;
+                post({ event: "viewchange", view: views });
+            }
             const current = JSON.stringify(state());
             if (current === reported) return;
             reported = current;
@@ -414,6 +503,16 @@ export function embed(app: Embedder): void {
     body.on("pointerup", released, options);
     body.on("pointercancel", released, options);
     body.on("change", released, options);
+    // A wheel or a trackpad has no end: stopped for a while.
+    let wheeling = 0;
+    body.on(
+        "wheel",
+        () => {
+            clearTimeout(wheeling);
+            wheeling = window.setTimeout(released, 300);
+        },
+        { ...options, passive: true },
+    );
 
     post({ event: "ready" });
 }

@@ -244,9 +244,11 @@ describe("state", () => {
             1e-9,
         );
 
-        // Neither a pan nor a click on nothing changes it.
+        // Neither a pan nor a click on nothing changes it: a pan reports
+        // the view only.
         await drag([300, 250], [320, 260]);
-        expect(events).toHaveLength(1);
+        await expect.poll(() => events).toHaveLength(2);
+        expect(events[1].event).toBe("viewchange");
 
         await request("reset");
         expect((await request("getState")).result).toEqual({});
@@ -482,12 +484,17 @@ describe("pinned point", () => {
             1e-9,
         );
         expect((await request("getState")).result).toEqual({});
-        expect(events).toEqual([]);
+        const viewchange = {
+            docgeo: 1,
+            event: "viewchange",
+            view: [{ o: [40, -40], u: 40 }],
+        };
+        await expect.poll(() => events).toEqual([viewchange]);
 
         await drag([240, 110], [280, 150]);
         await expect
             .poll(() => events)
-            .toEqual([{ docgeo: 1, event: "change" }]);
+            .toEqual([viewchange, { docgeo: 1, event: "change" }]);
         const { result: state } = await request("getState");
         expect(Object.keys(state)).toEqual(["P"]);
         expectNear(state.P, [2, 0], 1e-9);
@@ -741,6 +748,107 @@ describe("view", () => {
     });
 });
 
+describe("getView and setView", () => {
+    const VIEW = async (request: Host["request"]) =>
+        (await request("getView")).result;
+    const wheel = (iframe: HTMLIFrameElement) =>
+        iframe.contentDocument!.querySelector("svg")!.dispatchEvent(
+            new WheelEvent("wheel", {
+                deltaY: -200,
+                ctrlKey: true,
+                clientX: 200,
+                clientY: 150,
+                bubbles: true,
+                cancelable: true,
+            }),
+        );
+
+    it("reports the view a pan or the wheel changes, apart from the state", async () => {
+        const { request, drag, events, iframe } = await loaded();
+        expect(await VIEW(request)).toEqual([{ o: [0, 0], u: 40 }]);
+        await drag([300, 250], [340, 210]);
+        await expect
+            .poll(() => events)
+            .toEqual([
+                {
+                    docgeo: 1,
+                    event: "viewchange",
+                    view: [{ o: [40, -40], u: 40 }],
+                },
+            ]);
+        expect((await request("getState")).result).toEqual({});
+        // Neither a click on nothing nor a point's drag reports it again.
+        await drag([340, 210], [340, 210]);
+        await drag([240, 110], [280, 150]);
+        await expect.poll(() => events).toHaveLength(2);
+        expect(events[1]).toEqual({ docgeo: 1, event: "change" });
+
+        wheel(iframe);
+        await expect.poll(() => events).toHaveLength(3);
+        const [zoomed] = events[2].view;
+        expect(events[2].event).toBe("viewchange");
+        expect(zoomed.u).toBeGreaterThan(40);
+        expect(await VIEW(request)).toEqual([zoomed]);
+    });
+
+    it("frames the views until the next rebuild", async () => {
+        const { request, events } = await loaded();
+        const framing = [{ o: [40, -40], u: 80 }];
+        expect(await request("setView", { view: framing })).toMatchObject({
+            ok: true,
+            result: null,
+        });
+        expect(await VIEW(request)).toEqual(framing);
+        const saved = await decoded((await request("save")).result.data);
+        expect(saved.v).toMatchObject({ o: [240, 110], u: 80 });
+        // Coordinates don't depend on the view.
+        expect((await request("value", { name: "B" })).result).toEqual([2, 1]);
+        expect(events).toEqual([]);
+
+        await request("setState", { state: { A: [1, 1] } });
+        expect(await VIEW(request)).toEqual([{ o: [0, 0], u: 40 }]);
+        await request("setView", { view: framing });
+        await request("reset");
+        expect(await VIEW(request)).toEqual([{ o: [0, 0], u: 40 }]);
+    });
+
+    it("keeps a 3D view's camera", async () => {
+        const embedded = await host();
+        await embedded.request("load", {
+            data: encoded({ ...FIGURE, v: { ...FIGURE.v, "3d": 1 } }),
+            format: "dgo",
+        });
+        const [base] = await VIEW(embedded.request);
+        expect(base).toMatchObject({ o: [0, 0], u: 40 });
+        expect(typeof base.th).toBe("number");
+        const framing = [{ o: [10, 20], u: 50, th: 0.3, ph: 1.2 }];
+        await embedded.request("setView", { view: framing });
+        expect(await VIEW(embedded.request)).toEqual(framing);
+        expect(
+            await embedded.request("setView", { view: [{ o: [0, 0], u: 50 }] }),
+        ).toMatchObject({ ok: false, error: "Invalid request" });
+    });
+
+    it("refuses malformed views", async () => {
+        const { request } = await loaded();
+        for (const view of [
+            undefined,
+            [],
+            [null],
+            [{ o: [0], u: 40 }],
+            [{ o: [0, 0], u: 0 }],
+            [{ o: [0, 0], u: 40, uy: -1 }],
+            [{ o: [0, 0], u: 40, th: 1, ph: 1 }],
+            [{ o: [0, 0], u: 40 }, null],
+        ])
+            expect(await request("setView", { view })).toMatchObject({
+                ok: false,
+                error: "Invalid request",
+            });
+        expect(await VIEW(request)).toEqual([{ o: [0, 0], u: 40 }]);
+    });
+});
+
 describe("rename", () => {
     it("renames all at once, references kept", async () => {
         const { request } = await loaded();
@@ -915,6 +1023,23 @@ describe("hidden iframe", () => {
         expect((await request("getState")).result).toEqual({});
         expect((await request("value", { name: "A" })).result).toEqual([1, 1]);
         expect((await request("value", { name: "k" })).result).toBe(4);
+        parent.remove();
+    });
+
+    it("keeps the view framed once shown", async () => {
+        const parent = document.createElement("div");
+        parent.style.display = "none";
+        document.body.append(parent);
+        const { request } = await loaded(undefined, parent);
+        await request("setState", { state: { A: [1, 1] } });
+        const framing = [{ o: [40, -40], u: 80 }];
+        await request("setView", { view: framing });
+        parent.style.display = "block";
+        const saved = async () =>
+            (await decoded((await request("save")).result.data)).v;
+        await expect.poll(saved).toMatchObject({ o: [240, 110], u: 80 });
+        expect((await request("getView")).result).toEqual(framing);
+        expect((await request("getState")).result).toEqual({ A: [1, 1] });
         parent.remove();
     });
 });

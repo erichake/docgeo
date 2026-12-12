@@ -28,7 +28,8 @@ En mode intégré :
   dont un ancêtre est en `display: none`) est placée au premier
   redimensionnement de la fenêtre vers une taille non nulle, exactement comme
   si `load` avait eu lieu à ce moment-là, avec ce qu'y ont changé les
-  requêtes reçues entre-temps (`setState`, `lock`, `setHidden`, `view`) ; `reset` et
+  requêtes reçues entre-temps (`setState`, `lock`, `setHidden`, `view`,
+  `setView`) ; `reset` et
   `setState` donnent ensuite ce même placement.
 
 ## Messages
@@ -55,11 +56,12 @@ l'expéditeur.
 
 ## Événements
 
-| `event`  | Quand                                                                                                                                                                                                           | Données    |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| `ready`  | l'application est prête à recevoir des requêtes (aucune figure encore)                                                                                                                                          | —          |
-| `change` | à la fin d'une manipulation qui a changé l'état (relâchement d'un point, d'un curseur ou d'un cercle, case cochée, nombre saisi), jamais pendant le glisser ; pas après `load`, `setState`, `reset` ou `rebase` | —          |
-| `frame`  | le cadre a été déplacé ou redimensionné (fin du glisser), ou réduit pour tenir dans une fenêtre devenue plus petite                                                                                             | `{ w, h }` |
+| `event`      | Quand                                                                                                                                                                                                                           | Données                |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| `ready`      | l'application est prête à recevoir des requêtes (aucune figure encore)                                                                                                                                                          | —                      |
+| `change`     | à la fin d'une manipulation qui a changé l'état (relâchement d'un point, d'un curseur ou d'un cercle, case cochée, nombre saisi), jamais pendant le glisser ; pas après `load`, `setState`, `reset` ou `rebase`                 | —                      |
+| `frame`      | le cadre a été déplacé ou redimensionné (fin du glisser), ou réduit pour tenir dans une fenêtre devenue plus petite                                                                                                             | `{ w, h }`             |
+| `viewchange` | à la fin d'un zoom, d'un déplacement ou d'une rotation 3D de la vue (relâchement, molette ou pavé tactile arrêtés depuis 300 ms) ; pas après `load`, `setState`, `reset`, `setView` ni aucune requête qui reconstruit la figure | `{ view }` (`getView`) |
 
 Après un `change`, l'hôte lit l'état ou la valeur voulue par une requête.
 
@@ -81,6 +83,8 @@ Après un `change`, l'hôte lit l'état ou la valeur voulue par une requête.
 | `rename`    | `names` (objet `{ ancien: nouveau }`)                    | `{ ancien: appliqué }` : renomme des objets, figure de base comprise                                 |
 | `frame`     | `show` (booléen), `w`, `h` (entiers, pixels)             | `null` : affiche ou masque le cadre                                                                  |
 | `view`      | `axes`, `grid` (booléens)                                | `null` : montre ou masque les axes et la grille de toutes les vues                                   |
+| `getView`   | —                                                        | vue de chaque colonne de la figure (ci-après)                                                        |
+| `setView`   | `view` (tableau, comme `getView`)                        | `null` : zoome, déplace et tourne les vues                                                           |
 
 ### `load`
 
@@ -259,6 +263,40 @@ remet à `{ axes: true, grid: true }`. Il ne fait pas partie de l'état et
 n'émet pas de `change`. `save` enregistre la figure telle qu'elle est
 affichée, repère masqué compris. La requête reconstruit la figure dans son
 état courant (comme `setState`) : l'hôte l'envoie juste après `load`.
+
+### `getView` et `setView`
+
+La vue (zoom, déplacement, rotation 3D) ne fait pas partie de l'état. Une
+page hôte peut cependant la garder, par exemple pour montrer une figure
+attendue cadrée sur un détail. `getView` renvoie un tableau, un élément par
+vue de la figure (`VUES.md`), dans l'ordre :
+
+- `null` pour une vue tableur ou CAS ;
+- pour une vue graphique, `{ o: [x, y], u, uy?, th?, ph? }` : `o` l'origine
+  du repère en pixels **depuis le centre de la vue**, `u` les pixels par
+  unité, `uy` ceux de l'axe Oy s'ils diffèrent (figure plane), et, pour une
+  vue 3D, les angles θ et φ de la caméra (`th`, `ph`, comme dans `DGO.md`).
+
+Repérée par rapport au centre, une vue garde le même contenu au centre
+d'une fenêtre d'une autre taille, comme la figure chargée (centrée en mode
+intégré).
+
+`setView { view }` applique un tel tableau, de la même longueur que celui de
+`getView`, `null` exactement aux vues tableur et CAS, `th` et `ph` exactement
+aux vues 3D (sinon `Invalid request`, et la vue n'est pas modifiée). C'est
+ce que ferait un zoom de l'utilisateur : les coordonnées des objets ne
+changent pas (celles d'un point punaisé exceptées), l'état non plus, les
+traces sont effacées, et aucun événement n'est émis. Le verrouillage de la
+vue (`lk`, `lock`) ne s'y oppose pas.
+
+Toute requête qui reconstruit la figure (`load`, `setState`, `reset`,
+`rename`, `view`) revient à la vue de base : l'hôte envoie `setView` après
+`setState`. `save` enregistre la vue courante.
+
+L'événement `viewchange` signale la fin d'un changement de vue par
+l'utilisateur, et donne la nouvelle vue (`view`, comme `getView`). Il n'est
+pas émis tant que la vue est celle que la figure avait à sa dernière
+reconstruction ou que `setView` a donnée.
 
 ### `frame`
 
