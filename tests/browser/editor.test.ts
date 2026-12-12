@@ -521,6 +521,23 @@ describe("Editor", () => {
             "A = Midpoint(B, K)",
             "d = Line(A, B)",
         ]);
+        // Refused where what is built from it can't take it, the figure
+        // as it was.
+        const number = parseLine("K = 2", isCommand);
+        const before = studied.scene;
+        await expect(
+            redefine(
+                studied,
+                before.getObj("K")!,
+                resolve(before, number, before.getObj("K")),
+            ),
+        ).rejects.toThrow(TextError);
+        expect(lines(studied.scene)).toEqual([
+            "B = (3, 1)",
+            "K = (1, 2, 3)",
+            "A = Midpoint(B, K)",
+            "d = Line(A, B)",
+        ]);
     });
 
     it("writes and reads expressions, their nature told by the text", async () => {

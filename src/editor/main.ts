@@ -1091,7 +1091,7 @@ const properties = propertiesPanel({
                 added,
             ),
         );
-        await redefine(studio, object, spec);
+        await redefined(object, spec);
         properties.select(scene().getObj(spec.name)!);
         changed();
     },
@@ -2669,7 +2669,7 @@ async function enterLine(
                 done(target);
                 return false;
             }
-            await redefine(studio, target, spec);
+            await redefined(target, spec);
             const result = made(scene().getObj(spec.name));
             // The figure was built again.
             if (spec.shown)
@@ -2696,6 +2696,20 @@ async function enterLine(
             error.key !== "off_plane"
         )
             await reframe({}, history[position]);
+        throw error;
+    }
+}
+
+// Refused, the figure rebuilt as it was, shown again.
+async function redefined(
+    object: construction_object,
+    spec: Spec,
+): Promise<void> {
+    const c = scene();
+    try {
+        await redefine(studio, object, spec);
+    } catch (error) {
+        if (scene() !== c) await reframe({}, history[position]);
         throw error;
     }
 }

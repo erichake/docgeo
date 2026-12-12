@@ -22,6 +22,7 @@ const zh: Texts = {
         surface_branch: "交点编号为 1 或 2",
         name_taken: "名称 % 已被占用",
         cycle: "对象不能依赖于自身",
+        dependents: "由 % 构造的对象不接受此定义",
         locus_still: "没有可绘制的内容：该对象不依赖于 %",
         read_only: "此对象暂时无法写成文本",
         image_file: "图像随其文件而来：它的行只能改变它的角点",

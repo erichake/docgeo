@@ -3169,6 +3169,11 @@ export async function redefine(
         (parameters as unknown[])[0] = Object.keys(figure.img!).find(
             (key) => figure.img![key] === (parameters as unknown[])[0],
         );
+    const unchanged = {
+        ...figure,
+        o: [...figure.o],
+        st: figure.st && [...figure.st],
+    };
     const entry: unknown[] = [overload.tag, name, parameters];
     if (style !== undefined || overload.style) {
         const before = style === undefined ? {} : figure.st![style];
@@ -3188,7 +3193,13 @@ export async function redefine(
         entry.push(figure.st.length - 1);
     }
     figure.o[position] = entry;
-    rebuild(studio, figure);
+    // The objects built from it may not take what it has become.
+    try {
+        rebuild(studio, figure);
+    } catch {
+        rebuild(studio, unchanged);
+        throw new TextError("dependents", formatName(target.name));
+    }
 }
 
 export function rebuild(studio: Studio, figure: DgoFigure): void {

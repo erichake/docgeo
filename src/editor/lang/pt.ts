@@ -22,6 +22,8 @@ const pt: Texts = {
         surface_branch: "O número da interseção é 1 ou 2",
         name_taken: "O nome % já está em uso",
         cycle: "Um objeto não pode depender de si mesmo",
+        dependents:
+            "Os objetos construídos a partir de % não aceitam esta definição",
         locus_still: "Nada a traçar: este objeto não depende de %",
         read_only: "Este objeto ainda não pode ser escrito como texto",
         image_file:

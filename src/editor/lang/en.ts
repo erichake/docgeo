@@ -20,6 +20,7 @@ export default {
     surface_branch: "The intersection number is 1 or 2",
     name_taken: "The name % is taken",
     cycle: "An object can't depend on itself",
+    dependents: "The objects built from % do not accept this definition",
     locus_still: "Nothing to trace: this object doesn't depend on %",
     read_only: "This object has no text form yet",
     image_file:

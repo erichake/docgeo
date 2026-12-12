@@ -22,6 +22,8 @@ const de: Texts = {
         surface_branch: "Die Nummer des Schnittpunkts ist 1 oder 2",
         name_taken: "Der Name % ist bereits vergeben",
         cycle: "Ein Objekt kann nicht von sich selbst abhängen",
+        dependents:
+            "Die aus % konstruierten Objekte akzeptieren diese Definition nicht",
         locus_still: "Nichts zu zeichnen: Dieses Objekt hängt nicht von % ab",
         read_only: "Dieses Objekt lässt sich noch nicht als Text schreiben",
         image_file:

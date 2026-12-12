@@ -22,6 +22,8 @@ const nl: Texts = {
         surface_branch: "Het nummer van het snijpunt is 1 of 2",
         name_taken: "De naam % is al in gebruik",
         cycle: "Een object kan niet van zichzelf afhangen",
+        dependents:
+            "De objecten die uit % zijn opgebouwd, aanvaarden deze definitie niet",
         locus_still: "Niets te tekenen: dit object hangt niet van % af",
         read_only: "Dit object kan nog niet als tekst worden geschreven",
         image_file:
