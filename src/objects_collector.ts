@@ -131,16 +131,33 @@ export class objects_collector {
         // updated in this same pass, once a few times over: a view kept
         // turning would otherwise never end it.
         const updated = new Set<construction_object>();
+        const magnetized = this.V.filter(
+            (object) => object instanceof point_object && object.magnets.length,
+        ) as point_object[];
+        let following = new Set<construction_object>();
         for (let round = 0; this.dirty.size && round < 3; round++) {
             const marked = [...this.dirty].sort(
                 (a, b) => a.sequence - b.sequence,
             );
             this.dirty.clear();
+            // A point lying on a magnet target about to move follows it as
+            // a point on it, unless it moved itself: it is placed at the
+            // next round where it was on it (see hold below).
+            const moving = new Set(marked);
+            const held = magnetized.filter(
+                (point) =>
+                    !moving.has(point) &&
+                    !updated.has(point) &&
+                    !!point.held &&
+                    moving.has(point.held.target),
+            );
             marked.forEach((object) => {
                 updated.add(object);
                 c.view = object.view;
                 if (object.geometryDirty) {
                     reading.object = object;
+                    if (following.has(object))
+                        (object as point_object).follow();
                     object.embeds?.forEach((point) => point.computeGeometry());
                     object.computeGeometry();
                     object.virtualParts?.forEach((part) =>
@@ -151,7 +168,19 @@ export class objects_collector {
             });
             // The cells that read them, and the objects that read these.
             provide(c, marked);
+            following = new Set(held);
+            held.forEach((object) => this.markGeometryDirty(object));
         }
+        magnetized.forEach((point) => {
+            if (
+                point.held === undefined ||
+                updated.has(point) ||
+                point.magnets.some(({ target }) => updated.has(target))
+            ) {
+                c.view = point.view;
+                point.hold();
+            }
+        });
         reading.object = null;
         const objects = [...updated].sort((a, b) => a.sequence - b.sequence);
         // The grid (its projectionFrame's cached rotation trig) and points

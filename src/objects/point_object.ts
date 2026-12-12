@@ -52,32 +52,63 @@ const LINE_MAGNET_RANK = 1e5;
 // drawn, rather than rejected by the SVG.
 export const MAX_SCREEN = 1e7;
 
-// The closest point to `point` lying on `target` (segment/ray bounds
-// respected, same convention as point_on_object's own projection). A point
-// target has no projection: it's a plain snap onto that point's own coords.
-function projectOntoMagnet(target: magnet_target, point: Vec3): Vec3 {
-    if (target instanceof point_object) return target.coords;
+type magnet_alpha = number | readonly [number, number] | null;
+
+// Where `point` is on `target`, as a point on it keeps it when it moves
+// (segment/ray bounds respected, same convention as point_on_object's
+// alphaFor). A point target has no parameter.
+function magnetAlpha(target: magnet_target, point: Vec3): magnet_alpha {
+    if (target instanceof point_object) return null;
     if (target.familytype === "list")
-        return (target as list_object).nearestPoint(point) ?? point;
+        return (target as list_object).nearestIndex(point);
     if (target.familytype === "curve")
-        return (target as plotted_object).nearestPoint(point) ?? point;
-    if (target instanceof primitive_circle_object)
-        return target.pointAt(target.alphaOf(point));
-    if (target instanceof primitive_quadric_object)
-        return target.projectPoint(point);
+        return (target as plotted_object).alphaOf(point);
+    if (
+        target instanceof primitive_circle_object ||
+        target instanceof primitive_quadric_object
+    )
+        return target.alphaOf(point);
     if (target instanceof two_points_line_object) {
         const direction = vSub(target.P2.coords, target.P1.coords);
-        let alpha =
+        const alpha =
             vDot(vSub(point, target.P1.coords), direction) /
             vDot(direction, direction);
         if (target instanceof segment_object)
-            alpha = Math.max(0, Math.min(1, alpha));
-        else if (target instanceof ray_line_object) alpha = Math.max(0, alpha);
-        return vAdd(target.P1.coords, vScale(direction, alpha));
+            return Math.max(0, Math.min(1, alpha));
+        return target instanceof ray_line_object ? Math.max(0, alpha) : alpha;
     }
     const support = target as primitive_line_object;
-    const alpha = vDot(vSub(point, support.P1.coords), support.VEC);
-    return vAdd(support.P1.coords, vScale(support.VEC, alpha));
+    return vDot(vSub(point, support.P1.coords), support.VEC);
+}
+
+function magnetPoint(target: magnet_target, alpha: magnet_alpha): Vec3 | null {
+    if (target instanceof point_object) return target.coords;
+    if (alpha === null) return null;
+    if (target.familytype === "list")
+        return (target as list_object).pointAt(alpha as number);
+    if (target.familytype === "curve")
+        return (target as plotted_object).pointAt(alpha as number);
+    if (target instanceof primitive_circle_object)
+        return target.pointAt(alpha as number);
+    if (target instanceof primitive_quadric_object)
+        return target.pointAt(alpha as readonly [number, number]);
+    if (target instanceof two_points_line_object)
+        return vAdd(
+            target.P1.coords,
+            vScale(vSub(target.P2.coords, target.P1.coords), alpha as number),
+        );
+    const support = target as primitive_line_object;
+    return vAdd(support.P1.coords, vScale(support.VEC, alpha as number));
+}
+
+// The closest point to `point` lying on `target`. A point target has no
+// projection: it's a plain snap onto that point's own coords.
+function projectOntoMagnet(target: magnet_target, point: Vec3): Vec3 {
+    if (target.familytype === "curve")
+        return (target as plotted_object).nearestPoint(point) ?? point;
+    if (target instanceof primitive_quadric_object)
+        return target.projectPoint(point);
+    return magnetPoint(target, magnetAlpha(target, point)) ?? point;
 }
 
 export class point_object extends construction_object {
@@ -131,6 +162,10 @@ export class point_object extends construction_object {
     // The magnet currently holding this point, if any — see
     // MAGNET_HYSTERESIS.
     private activeMagnet: magnet_target | null = null;
+    // The magnet target it lies on, and where on it: it follows it as a
+    // point on it when it moves (see objects_collector.update); not read
+    // yet if undefined.
+    held?: { target: magnet_target; alpha: magnet_alpha } | null;
 
     constructor(
         c: construction,
@@ -329,6 +364,40 @@ export class point_object extends construction_object {
         if (this.activeMagnet !== magnet.target) this.breakTraces();
         this.activeMagnet = magnet.target;
         return magnet.point;
+    }
+
+    // The magnet target it lies on, and where on it, read once the figure
+    // is up to date: the one that held it when dragged first, then a point.
+    hold(): void {
+        const screen = this.C.pt3D(this.coords);
+        let rank = 3;
+        this.held = null;
+        for (const { target } of this.magnets) {
+            if (!target.defined) continue;
+            const alpha = magnetAlpha(target, this.coords);
+            const on = magnetPoint(target, alpha);
+            if (!on || !(vNorm(vSub(this.C.pt3D(on), screen)) < 0.01)) continue;
+            const r =
+                target === this.activeMagnet
+                    ? 0
+                    : target instanceof point_object
+                      ? 1
+                      : 2;
+            if (r >= rank) continue;
+            rank = r;
+            this.held = { target, alpha };
+        }
+    }
+
+    // Where it was on the target holding it, now moved.
+    follow(): void {
+        const { target, alpha } = this.held!;
+        const coords = target.defined && magnetPoint(target, alpha);
+        if (coords) this.place(coords);
+    }
+
+    protected place(coords: Vec3): void {
+        this.coords = coords;
     }
 
     private nearestMagnet(

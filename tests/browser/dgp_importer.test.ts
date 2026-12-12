@@ -936,6 +936,45 @@ STL(M,"mg:[A,20],[B,20],[a,5000]");`,
         expect(m.coords[1]).toBe(0);
     });
 
+    it("keeps a point lying on a magnet target on it as a point on it while the target moves", () => {
+        const c = createConstruction();
+        importDgp(
+            c,
+            `A=Point("A",0,0);
+C1=Circle1("C1",A,3);
+B=Point("B",4,1);
+s=Segment("s",A,B);
+M=Point("M",0,3);
+N=Point("N",2,0.5);
+P=Point("P",1,1);
+Q=Point("Q",5,5);
+STL(M,"mg:[C1,5000]");
+STL(N,"mg:[s,20]");
+STL(P,"mg:[M,20]");
+STL(Q,"mg:[C1,20]");`,
+        );
+        c.OBJS.update();
+        const [a, m, n, p, q] = ["A", "M", "N", "P", "Q"].map(
+            (name) => c.getObj(name) as point_object,
+        );
+        p.coords = m.coords;
+        c.invalidateGeometry(p);
+        c.OBJS.update();
+
+        a.coords = [1, 2, 0];
+        c.invalidateGeometry(a);
+        c.OBJS.update();
+
+        // M keeps its angle on the circle, N its place along the segment,
+        // P follows M, Q, off its target, stays where it was.
+        expect(m.coords[0]).toBeCloseTo(1, 9);
+        expect(m.coords[1]).toBeCloseTo(5, 9);
+        expect(n.coords[0]).toBeCloseTo(2.5, 9);
+        expect(n.coords[1]).toBeCloseTo(1.5, 9);
+        expect(p.coords).toEqual(m.coords);
+        expect(q.coords).toEqual([5, 5, 0]);
+    });
+
     it("snaps a point on an object onto its magnets, from where it lands on its support", async () => {
         const c = createConstruction();
         await importDgpFromUrl(c, figure("aimantation.dgp"));

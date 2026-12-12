@@ -1024,6 +1024,15 @@ Le moteur garde parmi les aimants une cible supprimée : l'éditeur les
 retire après chaque changement, sinon l'enregistrement ne pourrait pas la
 nommer.
 
+Décidé le 2026-12-12 : un point posé sur l'une de ses cibles, quelle que
+soit l'attraction, la suit comme un point sur objet quand elle bouge, en
+gardant sa place sur elle (angle sur un cercle, abscisse sur une droite),
+et non par projection comme DGPad. Sa place est lue quand la figure est à
+jour (`point_object.hold`), il y est remis quand la cible bouge
+(`objects_collector.update`) ; seul le glisser lui-même l'en détache. À
+égalité, la cible qui le tenait au dernier glisser, puis un point. Rien
+dans le `.dgo` : la cible est retrouvée à l'ouverture.
+
 ## Punaise
 
 Décidé le 2026-10-12, l'outil punaise de DGPad (`FloatingObjectConstructor`,

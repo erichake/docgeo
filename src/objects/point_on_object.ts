@@ -637,6 +637,10 @@ export class point_on_object extends point_object {
         );
     }
 
+    protected place(coords: Vec3): void {
+        this.alpha = this.alphaFor(coords) ?? this.alpha;
+    }
+
     alphaFor(target: Vec3): Alpha | null {
         if (this.support.familytype === "curve")
             return (this.support as plotted_object).alphaOf(target);
