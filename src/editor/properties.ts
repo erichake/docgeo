@@ -1714,6 +1714,10 @@ export function propertiesPanel(options: {
                           ],
                     key: object?.name ?? "",
                     degrees: c.degrees,
+                    free:
+                        owner instanceof sequence_object
+                            ? owner.variables
+                            : [],
                     figure: blocksFigure(c, owner),
                     owner: owner?.name ?? "",
                     starts: owner ? starts(owner) : [],

@@ -27,6 +27,9 @@ export interface BlocksView {
     // The one being edited, among them.
     key: string;
     degrees: boolean;
+    // A Sequence's variables, which its programs read: its "i" is no
+    // imaginary unit.
+    free?: string[];
     figure: Pick<BlocksFigure, "objects" | "turtles" | "globals">;
     // The object, and the programs it can still have ("turtle", or a
     // gesture).
@@ -312,7 +315,7 @@ export function blocksView(view: BlocksView) {
             !blocks.load(
                 view.programs.map((hat) => ({
                     hat,
-                    program: parsed(hat.source),
+                    program: parsed(hat.source, view.free),
                 })),
                 view.key,
                 view.degrees,
@@ -328,9 +331,9 @@ export function blocksView(view: BlocksView) {
 }
 
 // Null for a text the grammar doesn't read, shown as text with its error.
-function parsed(source: string): Program | null {
+function parsed(source: string, free?: string[]): Program | null {
     try {
-        return parseProgram(source);
+        return parseProgram(source, free);
     } catch {
         return null;
     }

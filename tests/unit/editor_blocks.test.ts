@@ -258,6 +258,12 @@ return k;`;
         expect(roundTrip(source)).toBe(source);
     });
 
+    it("reads a Sequence's variable i in its programs, not the imaginary unit", () => {
+        const source = "g.setExpression(i + 1);";
+        const blocks = blocksOf(parseProgram(source, ["i"]), true, formatName);
+        expect(blocksProgram(blocks!)).toBe(source);
+    });
+
     it("keeps DGPad's prefix of a variable named as an object it reads", () => {
         expect(
             roundTrip(`blockly_var_k = (a);
