@@ -150,7 +150,15 @@ export default defineConfig({
             enabled: true,
             provider: playwright(),
             headless: true,
-            instances: [{ browser: "chromium" }],
+            instances: [
+                { browser: "chromium" },
+                // Safari's event loop: only what depends on it, the other
+                // files driving touch and the processor through Chromium.
+                {
+                    browser: "webkit",
+                    include: ["tests/browser/embed_press.test.ts"],
+                },
+            ],
             commands: { drag, hover, keyboard, mouse, pinch, throttle },
         },
     },

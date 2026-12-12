@@ -482,21 +482,24 @@ export function embed(app: Embedder): void {
 
     // Once a manipulation is over: a drag released, a checkbox ticked, an
     // input box's number typed, the wheel stopped. After the event's own
-    // handlers, which make the change.
+    // handlers, which make the change, and after the next update, where
+    // the press and click programs run: Safari runs a bare timeout first.
     const released = (): void => {
-        setTimeout(() => {
-            if (!base) return;
-            const views = framings();
-            const json = JSON.stringify(views);
-            if (json !== reportedViews) {
-                reportedViews = json;
-                post({ event: "viewchange", view: views });
-            }
-            const current = JSON.stringify(state());
-            if (current === reported) return;
-            reported = current;
-            post({ event: "change" });
-        });
+        requestAnimationFrame(() =>
+            setTimeout(() => {
+                if (!base) return;
+                const views = framings();
+                const json = JSON.stringify(views);
+                if (json !== reportedViews) {
+                    reportedViews = json;
+                    post({ event: "viewchange", view: views });
+                }
+                const current = JSON.stringify(state());
+                if (current === reported) return;
+                reported = current;
+                post({ event: "change" });
+            }),
+        );
     };
     const body = $("body");
     const options = { prevent: false, capture: true };
