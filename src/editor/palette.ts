@@ -111,7 +111,9 @@ export function toolPalette(host: {
         return button;
     };
     const switches = SWITCHES.map((key) => {
-        const box = $.create("input").att("type", "checkbox");
+        const box = $.create("input")
+            .att("type", "checkbox")
+            .att("role", "switch");
         box.on("change", () => {
             if ((box.dom() as HTMLInputElement).checked)
                 draft!.switches.add(key);
@@ -145,27 +147,35 @@ export function toolPalette(host: {
             $.create("div")
                 .cls("dge-palette-starts")
                 .add(
-                    start(message("kiosk_all"), () => wholeKiosk(names())),
-                    start(message("kiosk_none"), () => ({
-                        tools: new Set(),
-                        macros: new Set(),
-                        switches: new Set(),
-                    })),
-                    ...PRESETS.map(([label, tools, on]) =>
-                        start(message(label), () => ({
-                            tools: new Set(tools),
+                    $.create("div").add(
+                        start(message("kiosk_all"), () => wholeKiosk(names())),
+                        start(message("kiosk_none"), () => ({
+                            tools: new Set(),
                             macros: new Set(),
-                            switches: new Set(on),
+                            switches: new Set(),
                         })),
                     ),
-                    start(message("kiosk_figure"), () => {
-                        const kiosk = host.figureTools();
-                        for (const key of draft!.switches)
-                            if (key !== "calc") kiosk.switches.add(key);
-                        return kiosk;
-                    }),
+                    $.create("div").add(
+                        ...PRESETS.map(([label, tools, on]) =>
+                            start(message(label), () => ({
+                                tools: new Set(tools),
+                                macros: new Set(),
+                                switches: new Set(on),
+                            })),
+                        ),
+                    ),
+                    $.create("div").add(
+                        start(message("kiosk_figure"), () => {
+                            const kiosk = host.figureTools();
+                            for (const key of draft!.switches)
+                                if (key !== "calc") kiosk.switches.add(key);
+                            return kiosk;
+                        }),
+                    ),
                 ),
-            ...switches.map(([, , label]) => label),
+            $.create("div")
+                .cls("dge-palette-switches")
+                .add(...switches.map(([, , label]) => label)),
             $.create("div").cls("dge-dialog-actions").add(dismiss, validate),
         );
     const zones = $.create("div");

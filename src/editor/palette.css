@@ -226,42 +226,109 @@
 }
 /* Setting the student's tools (see KIOSQUE.md). */
 .dge-palette-setup {
-    padding: 8px;
+    padding: 10px;
     border-bottom: 1px solid #e5e7eb;
+    background: #f8fafc;
     font-size: 13px;
 }
 .dge-palette-setup p {
-    margin: 0 0 8px;
+    margin: 0 0 10px;
+    font-size: 12.5px;
+    line-height: 1.45;
     color: #64748b;
 }
+/* Rows that fill the width, whatever the length of the labels. */
 .dge-palette-starts {
+    display: grid;
+    gap: 4px;
+    margin-bottom: 10px;
+}
+.dge-palette-starts > div {
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
-    margin-bottom: 8px;
 }
 .dge-palette-starts button {
-    padding: 3px 9px;
-    border: 1px solid #cbd5e1;
-    border-radius: 999px;
+    flex: 1 1 auto;
+    padding: 5px 8px;
+    border: 1px solid #d5dbe3;
+    border-radius: 6px;
     background: #fff;
-    color: inherit;
+    box-shadow: 0 1px 1px rgb(15 23 42 / 0.05);
+    color: #334155;
     font: inherit;
+    font-weight: 500;
     cursor: pointer;
+    transition:
+        background 0.15s,
+        border-color 0.15s,
+        color 0.15s;
 }
 .dge-palette-starts button:hover {
-    border-color: #2563eb;
-    color: #2563eb;
+    background: #eff6ff;
+    border-color: #93c5fd;
+    color: #1d4ed8;
 }
-.dge-palette-setup label {
+.dge-palette-starts button:active {
+    background: #dbeafe;
+}
+.dge-palette-starts button:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 1px;
+}
+.dge-palette-switches {
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #fff;
+}
+.dge-palette-switches label {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 2px 0;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
     cursor: pointer;
 }
+.dge-palette-switches label + label {
+    border-top: 1px solid #f1f5f9;
+}
+.dge-palette-switches input {
+    order: 1;
+    position: relative;
+    flex: none;
+    width: 28px;
+    height: 16px;
+    margin: 0;
+    border-radius: 8px;
+    background: #cbd5e1;
+    appearance: none;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+.dge-palette-switches input::before {
+    content: "";
+    position: absolute;
+    top: 2px;
+    inset-inline-start: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.25);
+    transition: inset-inline-start 0.15s;
+}
+.dge-palette-switches input:checked {
+    background: #2563eb;
+}
+.dge-palette-switches input:checked::before {
+    inset-inline-start: 14px;
+}
+.dge-palette-switches input:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
 .dge-palette-setup .dge-dialog-actions {
-    margin-top: 8px;
+    margin-top: 10px;
 }
 .dge-palette-zone:has(> input) {
     position: relative;
