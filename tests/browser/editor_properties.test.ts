@@ -63,6 +63,7 @@ function setup(macros: object = {}) {
         rename: async () => {},
         define: async () => {},
         line: () => null,
+        written: () => true,
         enter: async () => {},
         condition: () => {},
         dynamicColor: () => {},
@@ -614,6 +615,7 @@ describe("Object properties", () => {
             },
             condition: () => {},
             dynamicColor: () => {},
+            written: () => true,
             enter: async (object, line) => {
                 const spec = resolve(
                     studio.scene,
@@ -988,6 +990,7 @@ describe("Figure settings", () => {
             line: () => null,
             condition: () => {},
             dynamicColor: () => {},
+            written: () => true,
             enter: async () => {},
             bind: () => {},
             create: async () => {},

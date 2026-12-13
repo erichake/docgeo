@@ -12,6 +12,7 @@ const fr: Texts = {
         unknown_command: "Commande inconnue : %",
         unknown_object: "Objet inconnu : %",
         circular_reference: "Référence circulaire : %",
+        kiosk_refused: "Cette construction n'est pas permise dans cette figure.",
         unknown_method:
             "Méthode inconnue : % (setHidden, setRGBColor, setOpacity, setSize…)",
         arguments: "Arguments incorrects pour %",

@@ -12,6 +12,7 @@ const zh_TW: Texts = {
         unknown_command: "未知指令：%",
         unknown_object: "未知物件：%",
         circular_reference: "循環參照：%",
+        kiosk_refused: "此圖形不允許這種作圖。",
         unknown_method:
             "未知方法：%（setHidden、setRGBColor、setOpacity、setSize…）",
         arguments: "% 的參數不正確",

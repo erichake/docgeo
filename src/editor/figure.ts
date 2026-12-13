@@ -536,15 +536,12 @@ export function valueText(
     return line?.endsWith(` = ${text}`) ? "" : `= ${text}`;
 }
 
-export function lineOf(
+// What the references of its entry designate.
+function references(
     object: construction_object,
     index: ReadonlyMap<construction_object, number>,
     objects: construction_object[],
-): string | null {
-    const [tag, parameters] = entryOf(object, index);
-    const name = formatName(object.name);
-    if (tag === "Out")
-        return applicationLine(object.output!.node as macro_object);
+): (ref: DgoRef) => Arg {
     // Written in its definition, the finals of macros in a Sequence too.
     const written = (object.embeds ?? []).flatMap((inner) => [
         inner,
@@ -552,7 +549,7 @@ export function lineOf(
             ? inner.finals.filter(({ output }) => output?.node === inner)
             : []),
     ]);
-    const at = (ref: DgoRef) =>
+    return (ref) =>
         typeof ref === "number"
             ? objects[ref]
             : ref.length === 2
@@ -563,6 +560,46 @@ export function lineOf(
                         ) === JSON.stringify(ref),
                 )!
               : partOf(ref[0], objects[ref[1]], ref[2]);
+}
+
+// The command, its form and its arguments that write it, null if it isn't
+// written by a command.
+export function decodeObject(
+    object: construction_object,
+    index: ReadonlyMap<construction_object, number>,
+    objects: construction_object[],
+    [tag, parameters] = entryOf(object, index),
+) {
+    return decodeEntry(
+        tag,
+        object instanceof expression_object
+            ? {
+                  ...(parameters as object),
+                  cB: object.checkbox,
+                  iB: object.inputLength,
+                  shown: object.children
+                      .filter(
+                          (child) =>
+                              child.condition === object && index.has(child),
+                      )
+                      .sort((a, b) => index.get(a)! - index.get(b)!),
+              }
+            : parameters,
+        references(object, index, objects),
+    );
+}
+
+export function lineOf(
+    object: construction_object,
+    index: ReadonlyMap<construction_object, number>,
+    objects: construction_object[],
+): string | null {
+    const entry = entryOf(object, index);
+    const [tag, parameters] = entry;
+    const name = formatName(object.name);
+    if (tag === "Out")
+        return applicationLine(object.output!.node as macro_object);
+    const at = references(object, index, objects);
     // An image by a macro that maps points.
     if (tag === "Mac" && typeof (parameters as unknown[])[3] === "string") {
         const [macro, , initials] = parameters as [number, number, unknown[]];
@@ -667,23 +704,7 @@ export function lineOf(
             : object) as unknown as { equation: Equation };
         return `${name} = ${equation.map((side) => oneLine(renamed(side.source, side.refs))).join(" = ")}`;
     }
-    const decoded = decodeEntry(
-        tag,
-        object instanceof expression_object
-            ? {
-                  ...(parameters as object),
-                  cB: object.checkbox,
-                  iB: object.inputLength,
-                  shown: object.children
-                      .filter(
-                          (child) =>
-                              child.condition === object && index.has(child),
-                      )
-                      .sort((a, b) => index.get(a)! - index.get(b)!),
-              }
-            : parameters,
-        at,
-    );
+    const decoded = decodeObject(object, index, objects, entry);
     if (decoded)
         return `${name} = ${commandName(decoded.command)}(${decoded.args.map(formatArg).join(", ")})`;
     const { mn, mx } = parameters as Record<string, unknown>;

@@ -12,6 +12,7 @@ const hi: Texts = {
         unknown_command: "अज्ञात कमांड: %",
         unknown_object: "अज्ञात ऑब्जेक्ट: %",
         circular_reference: "चक्रीय संदर्भ: %",
+        kiosk_refused: "इस आकृति में यह रचना अनुमत नहीं है।",
         unknown_method:
             "अज्ञात मेथड: % (setHidden, setRGBColor, setOpacity, setSize…)",
         arguments: "% के लिए गलत आर्गुमेंट",

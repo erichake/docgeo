@@ -12,6 +12,7 @@ const ar: Texts = {
         unknown_command: "أمر غير معروف: %",
         unknown_object: "عنصر غير معروف: %",
         circular_reference: "مرجع دائري: %",
+        kiosk_refused: "هذا الإنشاء غير مسموح به في هذا الشكل.",
         unknown_method:
             "طريقة غير معروفة: % (setHidden, setRGBColor, setOpacity, setSize…)",
         arguments: "وسائط غير صحيحة للأمر %",

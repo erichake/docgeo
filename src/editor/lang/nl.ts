@@ -12,6 +12,7 @@ const nl: Texts = {
         unknown_command: "Onbekende opdracht: %",
         unknown_object: "Onbekend object: %",
         circular_reference: "Kringverwijzing: %",
+        kiosk_refused: "Deze constructie is in deze figuur niet toegestaan.",
         unknown_method:
             "Onbekende methode: % (setHidden, setRGBColor, setOpacity, setSize…)",
         arguments: "Ongeldige argumenten voor %",

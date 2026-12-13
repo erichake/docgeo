@@ -2010,17 +2010,18 @@ export const overloadFor = (
         (overload) => matches(overload, args) && !otherView(overload.tag, vec3),
     );
 
-// The command, and its arguments, that writes this entry.
+// The command, its form and its arguments, that writes this entry.
 export function decodeEntry(
     tag: string,
     parameters: unknown,
     at: (index: DgoRef) => Arg,
-): { command: Command; args: Arg[] } | null {
+): { command: Command; overload: Overload; args: Arg[] } | null {
     for (const command of COMMANDS)
         for (const overload of command.overloads) {
             if (overload.tag !== tag || !overload.decode) continue;
             const args = overload.decode(parameters, at);
-            if (args && matches(overload, args)) return { command, args };
+            if (args && matches(overload, args))
+                return { command, overload, args };
         }
     return null;
 }

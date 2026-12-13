@@ -12,6 +12,7 @@ const it: Texts = {
         unknown_command: "Comando sconosciuto: %",
         unknown_object: "Oggetto sconosciuto: %",
         circular_reference: "Riferimento circolare: %",
+        kiosk_refused: "Questa costruzione non è consentita in questa figura.",
         unknown_method:
             "Metodo sconosciuto: % (setHidden, setRGBColor, setOpacity, setSize…)",
         arguments: "Argomenti non validi per %",

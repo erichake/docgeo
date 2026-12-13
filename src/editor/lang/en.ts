@@ -10,6 +10,7 @@ export default {
     unknown_command: "Unknown command: %",
     unknown_object: "Unknown object: %",
     circular_reference: "Circular reference: %",
+    kiosk_refused: "This construction isn't allowed in this figure.",
     unknown_method:
         "Unknown method: % (setHidden, setRGBColor, setOpacity, setSize…)",
     arguments: "Wrong arguments for %",

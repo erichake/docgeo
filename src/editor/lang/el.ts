@@ -12,6 +12,7 @@ const el: Texts = {
         unknown_command: "Άγνωστη εντολή: %",
         unknown_object: "Άγνωστο αντικείμενο: %",
         circular_reference: "Κυκλική αναφορά: %",
+        kiosk_refused: "Αυτή η κατασκευή δεν επιτρέπεται σε αυτό το σχήμα.",
         unknown_method:
             "Άγνωστη μέθοδος: % (setHidden, setRGBColor, setOpacity, setSize…)",
         arguments: "Λανθασμένα ορίσματα για %",

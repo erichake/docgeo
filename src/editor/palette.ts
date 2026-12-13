@@ -2,6 +2,7 @@ import { $, type DOMElement } from "../dom";
 import { DIR } from "../i18n";
 import type { Macro } from "../objects/macro_object";
 import { myMacros, sectionHue, shownMacros, type Library } from "./library";
+import { kioskEntry, type Kiosk } from "./kiosk";
 import { message, type MessageKey } from "./messages";
 import { FOLDER } from "./my_macros";
 import {
@@ -38,6 +39,8 @@ export function toolPalette(host: {
     hover: (entry: Entry | null, library?: Library) => void;
     newProgram: DOMElement;
     close: () => void;
+    // The tools left to the student (see KIOSQUE.md).
+    kiosk: () => Kiosk | null;
 }) {
     const panel = $.create("aside")
         .cls("dge-palette")
@@ -80,18 +83,15 @@ export function toolPalette(host: {
         });
         return tab;
     });
+    const tablist = $.create("div")
+        .cls("dge-palette-tabs")
+        .att("role", "tablist")
+        .add(...tabs);
+    const heading = $.create("h2").text(message("palette"));
     panel.add(
         $.create("div")
             .cls("dge-panel-header")
-            .add(
-                host.supplied
-                    ? $.create("div")
-                          .cls("dge-palette-tabs")
-                          .att("role", "tablist")
-                          .add(...tabs)
-                    : $.create("h2").text(message("palette")),
-                close,
-            ),
+            .add(host.supplied ? tablist : heading, close),
         zones,
     );
     let folded: string[] = [];
@@ -110,6 +110,7 @@ export function toolPalette(host: {
         { hue, tone }: Pick<Family, "hue" | "tone">,
         entries: [Entry, string, string][],
         library?: Library,
+        first?: DOMElement,
     ): void {
         const open = !folded.includes(key);
         const title = $.create("button")
@@ -134,7 +135,7 @@ export function toolPalette(host: {
             .cls("dge-palette-grid")
             .att("role", "group")
             .att("aria-label", name);
-        if (key === "family_programs") grid.add(host.newProgram);
+        if (first) grid.add(first);
         entries.forEach(([entry, icon, label]) => {
             const button = $.create("button")
                 .att("type", "button")
@@ -159,24 +160,44 @@ export function toolPalette(host: {
         );
     }
 
-    function toolZones(vec3: boolean, macros: Macro[]): void {
+    // Those the kiosk leaves, the families left empty taken out.
+    function toolZones(
+        vec3: boolean,
+        macros: Macro[],
+        kiosk: Kiosk | null,
+    ): void {
+        const keeps = (id: string) => !kiosk || kiosk.tools.has(id);
         TOOL_FAMILIES.forEach((family) => {
             const entries: [Entry, string, string][] = [
                 ...family.items.flatMap((item): [Entry, string, string][] => {
                     const tool = item.tools.find((tool) => usable(tool, vec3));
-                    return tool ? [[item, tool.icon, itemLabel(item)]] : [];
+                    return tool && keeps(tool.id)
+                        ? [[item, tool.icon, itemLabel(item)]]
+                        : [];
                 }),
-                ...(family.name === "family_macros" ? macros : []).map(
-                    (macro): [Entry, string, string] => [
+                ...(family.name === "family_macros" ? macros : [])
+                    .filter(({ name }) => !kiosk || kiosk.macros.has(name))
+                    .map((macro): [Entry, string, string] => [
                         macro,
                         macroIcon(macro),
                         macro.name,
-                    ],
-                ),
+                    ]),
             ];
             const name: MessageKey =
                 family.name === "family_macros" ? "figure_macros" : family.name;
-            if (entries[0]) zone(family.name, message(name), family, entries);
+            const first =
+                family.name === "family_programs" && keeps("NewProgram")
+                    ? host.newProgram
+                    : undefined;
+            if (entries[0] || first)
+                zone(
+                    family.name,
+                    message(name),
+                    family,
+                    entries,
+                    undefined,
+                    first,
+                );
         });
     }
 
@@ -212,11 +233,19 @@ export function toolPalette(host: {
     function refresh(): void {
         const vec3 = host.vec3();
         const macros = host.macros();
-        const mine = macrosTab ? myMacros() : null;
-        const supplied = macrosTab ? host.supplied!() : null;
+        const kiosk = host.kiosk();
+        // No library left to the student.
+        const tabbed =
+            !!host.supplied && (!kiosk || kiosk.switches.has("library"));
+        if (host.supplied)
+            (tabbed ? heading : tablist)
+                .dom()
+                .replaceWith((tabbed ? tablist : heading).dom());
+        const mine = tabbed && macrosTab ? myMacros() : null;
+        const supplied = mine && host.supplied!();
         const now = mine
             ? JSON.stringify([mine, supplied!.macros.length])
-            : `${vec3}${macros.map(({ name, icon }) => `\n${name} ${icon}`)}`;
+            : `${vec3}${JSON.stringify(kioskEntry(kiosk))}${macros.map(({ name, icon }) => `\n${name} ${icon}`)}`;
         if (now !== shown) {
             shown = now;
             buttons.clear();
@@ -234,7 +263,7 @@ export function toolPalette(host: {
                     (folder) => folder,
                     (folder) => sectionHue(supplied!, folder),
                 );
-            } else toolZones(vec3, macros);
+            } else toolZones(vec3, macros, kiosk);
         }
         buttons.forEach(([entry, library], button) => {
             const off = !host.takes(entry, library);

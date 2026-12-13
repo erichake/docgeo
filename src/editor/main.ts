@@ -175,7 +175,14 @@ import {
     type MenuItems,
 } from "./menus";
 import { embedded, embedEditor, requestSave } from "./embed";
-import { kioskEntry, readKiosk, type Kiosk } from "./kiosk";
+import {
+    kioskEntry,
+    leavesCommand,
+    readKiosk,
+    refusedObjects,
+    type Kiosk,
+    type Switch,
+} from "./kiosk";
 import { toolsMenu as applicationToolsMenu } from "./about";
 import { hideGhosts, showGhosts, toggleGhost, withHidden } from "./eraser";
 import { message, type MessageKey } from "./messages";
@@ -1105,6 +1112,7 @@ const properties = propertiesPanel({
     enter: async (object, line) => {
         await enterLine(line, object);
     },
+    written: () => switchedOn("input"),
     condition: (objects, source) => {
         setConditions(scene(), objects, source);
         changed();
@@ -1172,6 +1180,35 @@ const properties = propertiesPanel({
         (propertiesButton.dom() as HTMLButtonElement).focus();
     },
 });
+// The tools the teacher leaves to the student, those of the file opened (see
+// KIOSQUE.md).
+let kiosk: Kiosk | null = null;
+const keeps = (id: string): boolean => !kiosk || kiosk.tools.has(id);
+const keepsMacro = (name: string): boolean => !kiosk || kiosk.macros.has(name);
+const switchedOn = (key: Switch): boolean =>
+    !kiosk || kiosk.switches.has(key);
+
+function setKiosk(tools: Kiosk | null): void {
+    kiosk = tools;
+    input.stl("display", switchedOn("input") ? "" : "none");
+    // The palette with them, if open.
+    refreshRows();
+}
+
+// Whether the change adds an object the kiosk doesn't leave, the figure
+// then as it was.
+async function refusedByKiosk(before: Set<string> | null): Promise<boolean> {
+    if (!before) return false;
+    const after = refusedObjects(scene(), kiosk!);
+    if ([...after].every((key) => before.has(key))) return false;
+    await reframe({}, history[position]);
+    return true;
+}
+
+async function refuseKiosk(before: Set<string> | null): Promise<void> {
+    if (await refusedByKiosk(before)) throw new TextError("kiosk_refused");
+}
+
 // The tool of the menu, or the macro being applied.
 const inHand = (entry: Entry): boolean =>
     "tools" in entry ? armed === entry : applying?.name === entry.name;
@@ -1183,6 +1220,7 @@ const palette = toolPalette({
         setProperties(true);
         properties.create(nextName(scene(), false));
     }).removeClass("dge-action"),
+    kiosk: () => kiosk,
     takes: (entry, library) =>
         "tools" in entry
             ? !!takes(entry)
@@ -1359,7 +1397,7 @@ const menus: Menu[] = [
                     {
                         label: message("new_cas_view"),
                         run: () => void addView("c"),
-                        enabled: () => casView() < 0,
+                        enabled: () => casView() < 0 && switchedOn("calc"),
                     },
                     {
                         label: message("delete_cas_view"),
@@ -1868,6 +1906,9 @@ const PALETTE_STORAGE = "docgeo-palette-open";
 // Without the ring, the tools alone make objects: a click in the void makes
 // no point, a click on an object only chooses it.
 let ringOn = false;
+// A click in the void or where two objects cross makes a point, if the
+// kiosk leaves the point.
+const ringPoints = (): boolean => ringOn && keeps("Point");
 const RING_STORAGE = "docgeo-ring";
 // The point whose magnets are being chosen, and the one whose reach is set.
 let magnetizing: {
@@ -2153,7 +2194,7 @@ function addRow(
                     formatName(object.owner.name),
                 )
               : `${formatName(object.name)} = …`));
-    if (final) row.att("readonly", "");
+    if (final || !switchedOn("input")) row.att("readonly", "");
     else if (line === null)
         row.att("readonly", "").att("title", message("read_only"));
     else bindRow(row, object);
@@ -2575,6 +2616,7 @@ async function enterLine(
     const sliders: construction_object[] = [];
     let borrowed = false;
     const cyclic = new Set(cycles.keys());
+    const before = kiosk && refusedObjects(c, kiosk);
     try {
         const line = parseLine(text, isCall);
         // A library's macros, copied into the figure to be applied: in a
@@ -2612,6 +2654,7 @@ async function enterLine(
                 resolveWithSliders(c, line, undefined, sliders),
             );
             const made = specs.map((spec) => add(c, spec));
+            await refuseKiosk(before);
             done(made.at(-1));
             return true;
         }
@@ -2630,6 +2673,7 @@ async function enterLine(
             if (target && !node && !image)
                 throw new TextError("macro_taken", formatName(target.name));
             const made = await applyMacroLine(studio, spec, node, image);
+            await refuseKiosk(before);
             done(made[0]);
             return !node && !image;
         }
@@ -2678,6 +2722,7 @@ async function enterLine(
                     spec.shown.map(({ name }) => scene().getObj(name)!),
                 );
             await refuseFlaws(cyclic);
+            await refuseKiosk(before);
             done(result);
             return false;
         }
@@ -2685,6 +2730,7 @@ async function enterLine(
         const result = made(add(c, built));
         if (built.shown) showOnly(result as expression_object, built.shown);
         await refuseFlaws(cyclic);
+        await refuseKiosk(before);
         if (ON_AXES.has(built.overload.tag)) revealAxes();
         if (result instanceof button_object) showProgram(result);
         done(result);
@@ -2790,15 +2836,20 @@ function updateCompletion(field: LineField): void {
             completions.push(
                 ...calls(
                     commandsStarting(prefix).filter(
-                        (command) => !command.reference,
+                        (command) =>
+                            !command.reference &&
+                            (!kiosk || leavesCommand(kiosk, command)),
                     ),
                 ),
                 ...[
-                    ...new Set(
-                        [scene(), ...libraries()].flatMap(({ macros }) =>
-                            macros.map(({ name }) => name),
+                    ...new Set([
+                        ...scene()
+                            .macros.map(({ name }) => name)
+                            .filter(keepsMacro),
+                        ...(switchedOn("library") ? libraries() : []).flatMap(
+                            ({ macros }) => macros.map(({ name }) => name),
                         ),
-                    ),
+                    ]),
                 ]
                     .filter((name) =>
                         name.toLowerCase().startsWith(prefix.toLowerCase()),
@@ -2836,7 +2887,7 @@ function updateCompletion(field: LineField): void {
                     ),
                 ),
             );
-        if (functions)
+        if (functions && switchedOn("calc"))
             completions.push(...calls(commandsStarting(prefix, FUNCTIONS)));
     }
     // A slot that takes a number takes a formula: nothing to point at.
@@ -3361,7 +3412,8 @@ function wantsPoint(hits: Hit[]): boolean {
         );
     }
     const field = editing();
-    if (!field) return !propertiesOpen && ringOn && !ghosts && !magnetizing;
+    if (!field)
+        return !propertiesOpen && ringPoints() && !ghosts && !magnetizing;
     const call = typedCall(field);
     return (
         expectsPoint(field, call) &&
@@ -4139,8 +4191,11 @@ function openRing(hit: Hit, client: Vec2): void {
     highlight(hit.object);
     showActions();
     if (paletteOpen || !ringOn) return;
-    const tools = toolsFor(hit.object, vec3()).filter(
-        (tool) => tool.mode !== "macros" || ringMacros(hit.object).length > 0,
+    // At their places, those the kiosk takes out leaving holes.
+    const tools = toolsFor(hit.object, vec3()).filter((tool) =>
+        tool.mode === "macros"
+            ? ringMacros(hit.object).length > 0
+            : keeps(tool.id),
     );
     if (!tools[0]) return;
     // Each family's sector, even its places without a tool for the object.
@@ -4212,6 +4267,7 @@ function openRing(hit: Hit, client: Vec2): void {
 // The figure's macros that may take the object first, by their index.
 const ringMacros = (object: construction_object): number[] =>
     scene().macros.flatMap((macro, index) =>
+        keepsMacro(macro.name) &&
         takesNext(
             designation(macro, withFixed(scene(), macro, []), scene().macros),
             object,
@@ -4750,9 +4806,17 @@ function copy(): void {
 async function paste(text: string, image: Blob | null): Promise<void> {
     if (text.startsWith(COPIED)) return pasteObjects(text);
     const pasted = pastedFrame(text);
+    const picture = !pasted && image && imageText(text);
+    // An image, or else a frame, which the kiosk may not leave.
+    if (
+        kiosk &&
+        (picture
+            ? !keeps("Image")
+            : !leavesCommand(kiosk, findCommand("Html")!))
+    )
+        return showHint(message("kiosk_refused"), true);
     if (!pasted) {
-        if (image && imageText(text))
-            return placeImage(await pastedImage(image), true);
+        if (picture) return placeImage(await pastedImage(image), true);
         if (!text.trim()) return showHint(message("paste_none"), true);
         const html = pastedText(text);
         return placeFrame(html, textSize(html, FRAME_WIDTH));
@@ -4785,6 +4849,7 @@ async function paste(text: string, image: Blob | null): Promise<void> {
 async function pasteObjects(text: string): Promise<void> {
     cancel();
     const c = scene();
+    const before = kiosk && refusedObjects(c, kiosk);
     let added: construction_object[];
     try {
         added = pasteFigure(c, text, copyView(c));
@@ -4793,6 +4858,8 @@ async function pasteObjects(text: string): Promise<void> {
         return showHint(message("paste_none"), true);
     }
     if (await refusedOffPlane()) return showHint(message("off_plane"), true);
+    if (await refusedByKiosk(before))
+        return showHint(message("kiosk_refused"), true);
     if (propertiesOpen) properties.select(added);
     changed();
 }
@@ -4882,10 +4949,15 @@ async function placeImage(
 function drawFrom(as: Exclude<Choice, "expression">): void {
     const source = target() as expression_object;
     closeRing();
+    const before = kiosk && refusedObjects(scene(), kiosk);
     const drawn = derive(source, as);
-    void refusedOffPlane().then((refused) =>
-        refused ? showHint(message("off_plane"), true) : done(drawn),
-    );
+    void (async () => {
+        if (await refusedOffPlane())
+            return showHint(message("off_plane"), true);
+        if (await refusedByKiosk(before))
+            return showHint(message("kiosk_refused"), true);
+        done(drawn);
+    })();
 }
 
 function remove(
@@ -5226,31 +5298,44 @@ function macrosMenu(): MenuItems {
     const shown = shownMacros(mine, supplied);
     // Not the copies of the library's.
     const own = shownMacros(figureLibrary(), supplied);
+    // Those the kiosk leaves.
+    const kept = c.macros.filter(({ name }) => keepsMacro(name));
     return [
-        {
-            label: message("new_macro"),
-            run: () => {
-                cancel();
-                startMacro(picked);
-            },
-        },
-        null,
+        ...(keeps("NewMacro")
+            ? [
+                  {
+                      label: message("new_macro"),
+                      run: () => {
+                          cancel();
+                          startMacro(picked);
+                      },
+                  },
+                  null,
+              ]
+            : []),
         // A figure may have many.
         {
             label: message("figure_macros"),
             items: () =>
-                c.macros.map((macro, index) =>
+                kept.map((macro) =>
                     macroItem(
                         macro,
                         () => {
                             cancel();
-                            startApply(index, objects);
+                            startApply(c.macros.indexOf(macro), objects);
                         },
                         () => beginsMacro(macro, objects),
                     ),
                 ),
-            enabled: () => c.macros.length > 0,
+            enabled: () => kept.length > 0,
         },
+        ...(switchedOn("library") ? libraryMenu(mine, shown, own) : []),
+    ];
+}
+
+function libraryMenu(mine: Library, shown: number[], own: number[]): MenuItems {
+    const c = scene();
+    return [
         {
             label: message("macro_library"),
             items: () =>
@@ -7677,7 +7762,7 @@ $("body").on(
         }
         if (stepping) return;
         if (named) return editName(named);
-        const cross = ringOn && crossing(c, screen, hits);
+        const cross = ringPoints() && crossing(c, screen, hits);
         if (cross) return done(addCrossing(cross));
         if (hits[0])
             return chooseHit(hits, client, (hit) => openRing(hit, client));
@@ -7707,7 +7792,7 @@ $("body").on(
                 client,
             );
         const field = typing;
-        if ((!ringOn || activated) && !field) return;
+        if ((!ringPoints() || activated) && !field) return;
         const point = addFreePoint(screen);
         if (!point) return;
         done(point);
@@ -8052,10 +8137,6 @@ const write = async (): Promise<Blob> =>
         await (book ? describeBook(book, scene()) : describeDgo(scene())),
     );
 
-// The tools the teacher leaves to the student, those of the file opened (see
-// KIOSQUE.md).
-let kiosk: Kiosk | null = null;
-
 const withKiosk = (file: object): Promise<Blob> =>
     gzipped({ ...file, ...kioskEntry(kiosk) });
 
@@ -8138,7 +8219,7 @@ async function openFile(
         await from,
     );
     setBook(found);
-    kiosk = tools;
+    setKiosk(tools);
     return unsupported;
 }
 
@@ -9070,6 +9151,8 @@ async function enterCas(
     field: HTMLInputElement,
 ): Promise<void> {
     await recording;
+    if (!switchedOn("calc"))
+        return showHint(message("kiosk_refused"), true);
     const c = scene();
     const { lines } = view.cas!;
     let text = casText(field.value);
@@ -9670,7 +9753,7 @@ async function askNewFigure(): Promise<void> {
 
 async function newFigure(): Promise<void> {
     setBook(null);
-    kiosk = null;
+    setKiosk(null);
     await open("figure", async (c) => {
         readDgo(c, blank(c));
         return [];

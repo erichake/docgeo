@@ -12,6 +12,7 @@ const de: Texts = {
         unknown_command: "Unbekannter Befehl: %",
         unknown_object: "Unbekanntes Objekt: %",
         circular_reference: "Zirkelbezug: %",
+        kiosk_refused: "Diese Konstruktion ist in dieser Figur nicht erlaubt.",
         unknown_method:
             "Unbekannte Methode: % (setHidden, setRGBColor, setOpacity, setSize…)",
         arguments: "Ungültige Argumente für %",

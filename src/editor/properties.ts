@@ -219,6 +219,8 @@ export function propertiesPanel(options: {
     line: (object: construction_object) => string | null;
     // The object redefined by a line, throwing a TextError where it's wrong.
     enter: (object: construction_object, line: string) => Promise<void>;
+    // Whether definitions may be written, programs aside (see KIOSQUE.md).
+    written: () => boolean;
     // What decides whether the objects show, throwing a TextError where it's
     // wrong.
     condition: (objects: construction_object[], source: string) => void;
@@ -1696,11 +1698,12 @@ export function propertiesPanel(options: {
             .att("placeholder", object ? "" : PROGRAM_PLACEHOLDER);
         const area = editor.dom() as HTMLTextAreaElement;
         area.value = original;
+        area.readOnly = !program && !options.written();
         // Typed as a line, completed. Before the keys of the area: the
         // completions take theirs first.
         const typed =
             !!line || (object instanceof expression_object && !program);
-        if (typed)
+        if (typed && !area.readOnly)
             options.bind(
                 editor,
                 head ?? `${formatName(object!.name)} = `,
@@ -1755,7 +1758,8 @@ export function propertiesPanel(options: {
                     .att("role", "tablist")
                     .add(...modes),
             );
-        box.add(editor, slot, error, actions, hint);
+        box.add(editor, slot, error);
+        if (!area.readOnly) box.add(actions, hint);
         const update = () => {
             area.rows = Math.min(
                 // The example too, while empty.

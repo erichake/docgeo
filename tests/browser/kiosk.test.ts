@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { describeDgo, readDgo } from "../../src/dgo";
-import { kioskEntry, readKiosk, TOOL_IDS } from "../../src/editor/kiosk";
+import { findCommand, isCommand } from "../../src/editor/catalog";
+import { add, resolve } from "../../src/editor/figure";
+import {
+    kioskEntry,
+    leavesCommand,
+    readKiosk,
+    refusedObjects,
+    TOOL_IDS,
+} from "../../src/editor/kiosk";
+import { parseLine } from "../../src/editor/text";
 import { createConstruction, disposeFigures } from "./figures";
 
 disposeFigures();
@@ -128,5 +137,81 @@ describe("Kiosk", () => {
                 return describeDgo(other);
             })(),
         );
+    });
+
+    // The objects of these lines it refuses, by name.
+    function refused(file: Record<string, unknown>, ...sources: string[]) {
+        const c = createConstruction([800, 600]);
+        readDgo(c, {
+            dgo: 1,
+            v: { o: [400, 300], u: 40, w: 800, h: 600 },
+            o: [],
+        });
+        sources.forEach((source) =>
+            add(c, resolve(c, parseLine(source, isCommand))),
+        );
+        c.flush();
+        return [...refusedObjects(c, readKiosk({ ks: file })!)].map(
+            (key) => key.split(" ")[0],
+        );
+    }
+
+    it("leaves the forms its buttons write", () => {
+        const points = ["A = (0, 0)", "B = (2, 0)", "C = (1, 2)"];
+        expect(
+            refused(
+                { t: ["Point", "Circle", "Midpoint"] },
+                ...points,
+                "c = Circle(A, B)",
+                "d = Circle(A, 3)",
+                "M = Midpoint(A, B)",
+                "s = Segment(A, B)",
+                "N = Midpoint(s)",
+            ),
+        ).toEqual(["d", "s"]);
+        // A form no button writes follows those of its command; a command
+        // without a button, the computations.
+        expect(
+            refused(
+                { t: ["Point", "Sphere"] },
+                ...points,
+                "S = Sphere(A, 2)",
+                "a = 3",
+                "D = (x(A) + 1, 2)",
+            ),
+        ).toEqual(["a", "D"]);
+        expect(
+            refused(
+                { t: ["Point"], g: ["calc"] },
+                ...points,
+                "a = 3",
+                "e = Line(A, B)",
+            ),
+        ).toEqual(["e"]);
+        // Free points are the point's.
+        expect(refused({ t: ["Segment"] }, ...points)).toEqual(["A", "B", "C"]);
+    });
+
+    it("refuses an object written in a definition", () => {
+        expect(
+            refused(
+                { t: ["Point", "Circle"] },
+                "A = (0, 0)",
+                "B = (2, 0)",
+                "c = Circle(Midpoint(A, B), A)",
+            ),
+        ).toHaveLength(1);
+    });
+
+    it("completes the commands it leaves", () => {
+        const kiosk = readKiosk({ ks: { t: ["CircleRadius", "Point"] } })!;
+        const leaves = (name: string) =>
+            leavesCommand(kiosk, findCommand(name)!);
+        expect(leaves("Circle")).toBe(true);
+        expect(leaves("Intersection")).toBe(true);
+        expect(leaves("Segment")).toBe(false);
+        expect(leaves("Vertex")).toBe(false);
+        kiosk.switches.add("calc");
+        expect(leaves("Vertex")).toBe(true);
     });
 });
