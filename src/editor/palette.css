@@ -279,3 +279,19 @@
     );
     pointer-events: none;
 }
+
+.dge-palette-trace {
+    display: inline-flex;
+    margin-inline-end: 2px;
+    color: #c2410c;
+}
+
+.dge-palette-trace svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}

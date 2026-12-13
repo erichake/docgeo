@@ -52,10 +52,15 @@ export function readKiosk(file: unknown): Kiosk | null {
     };
 }
 
+// Whether the file was saved with all the tools shown, its padlock open.
+export const readOpened = (file: unknown): boolean =>
+    (file as { ks?: { o?: unknown } }).ks?.o === 1;
+
 // Its keys in the file, in the palette's order.
-export const kioskEntry = (kiosk: Kiosk | null) =>
+export const kioskEntry = (kiosk: Kiosk | null, opened = false) =>
     kiosk && {
         ks: {
+            ...(opened && { o: 1 }),
             ...(kiosk.tools.size && {
                 t: TOOL_IDS.filter((id) => kiosk.tools.has(id)),
             }),

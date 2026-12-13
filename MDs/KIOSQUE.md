@@ -1,7 +1,7 @@
 # Kiosque — outils choisis par l'enseignant — mémo de chantier
 
 Ouvert le 2026-12-13. Conception décidée avec l'auteur le même jour
-(« Décisions de l'auteur »). Étapes 1 à 3 faites le 2026-12-13.
+(« Décisions de l'auteur »). Étapes 1 à 4 faites le 2026-12-13.
 
 Objectif : le professeur crée une figure et choisit les outils et les
 commandes que verra l'élève (au collège, pas de coniques). L'élève qui
@@ -190,6 +190,18 @@ lignes écrites.
   figure, interrupteurs) retire `ks` de la figure : pas d'autre bouton
   pour retirer le kiosque.
 
+### Cadenas et trace (étape 4, 2026-12-13)
+
+- Le cadenas est dans l'en-tête de la palette dès que le fichier a un jeu
+  d'outils : **fermé**, kiosque appliqué ; **ouvert**, tous les outils
+  (après le cadenas ou « Valider »). L'ouvrir demande confirmation et
+  laisse la trace ; le refermer, sans confirmation, rend la vue élève (le
+  professeur voit ce qu'aura l'élève) et garde la trace.
+- **Trace** : `o: 1` dans `ks`. Rouverte en kiosque, une figure marquée
+  montre un petit cadenas ouvert (orange, non cliquable, bulle « Cette
+  figure a été enregistrée avec tous les outils affichés. ») à côté du
+  cadenas fermé. Seul « Valider » efface la marque.
+
 ### Fuites acceptées
 
 Ce qui contourne le kiosque sans le chercher vraiment n'est pas bouché
@@ -210,7 +222,7 @@ octet pour lui). Le kiosque n'est pas une sécurité.
 - [x] **3. « Préparer pour l'élève ».** Mode réglage de la palette
   (interrupteurs par outil, case à cocher par famille), points de départ dont « Les
   outils de cette figure », jeux types (contenu validé par l'auteur).
-- [ ] **4. Cadenas et trace.** Cadenas de la palette, confirmation,
+- [x] **4. Cadenas et trace.** Cadenas de la palette, confirmation,
   marque dans le `.dgo`, cadenas ouvert à la réouverture.
 - [ ] **5. Page hôte.** `?outils=…` et mode intégré (`EMBED.md`) : côté
   élève sans sortie, côté professeur sans kiosque.
@@ -311,3 +323,28 @@ octet pour lui). Le kiosque n'est pas une sécurité.
   (étape 4). Manuel (étape 6) : le mode « Préparer pour l'élève » (bouton,
   points de départ, jeux types, cases de famille, interrupteurs, Valider,
   « Tout » qui retire le kiosque).
+- **Étape 4 (2026-12-13).** Choix de l'auteur : cadenas toujours présent
+  quand le fichier a un jeu, qui se referme ; trace par un petit cadenas
+  ouvert à côté (« Cadenas et trace »). `kiosk.ts` : `readOpened`, et
+  `kioskEntry(kiosk, opened)` écrit `o: 1`. `main.ts` : `unlocked` (la
+  marque) à côté de `fileKiosk` et `kiosk` ; `setKiosk` la prend en
+  troisième argument, lue à l'ouverture d'un `.dgo`, mise par l'ouverture
+  du cadenas, gardée en le refermant, effacée par « Valider » (`prepare`)
+  et pour une nouvelle figure ; écrite à l'enregistrement. Ouvrir le
+  cadenas : `confirmed` (« Afficher tous les outils ? », « Le professeur a
+  choisi les outils de cette figure. ») ; le refermer lâche l'outil en
+  main (`cancel`). Palette : bouton cadenas (fermé : « Afficher tous les
+  outils » ; ouvert : « Revenir aux outils de l'élève »), masqué pendant
+  le réglage, et marque `dge-palette-trace`, montrée en kiosque seulement.
+  Textes dans les 12 langues. `DGO.md` : clé `o`. Tests :
+  `tests/browser/kiosk.test.ts` (aller-retour de la marque). Essai dans
+  l'éditeur construit (`?embed`, Playwright) : cadenas fermé, confirmation
+  annulée puis acceptée (59 boutons, « Préparer » visible), `ks.o`
+  enregistré, cadenas refermé avec la marque, réouverture marquée en
+  kiosque, « Valider » qui efface la marque, figure sans `ks` sans cadenas.
+  Suite complète verte. Poids : moteur 474 005 → 474 248 o (+243, textes
+  anglais), lecteur 460 403 o inchangé, éditeur initial 838 316 →
+  839 424 o (+1 108). Reste : le cadenas paraît aussi dans le mode intégré
+  (étape 5 : côté élève sans sortie, côté professeur sans kiosque).
+  Manuel (étape 6) : le cadenas (fermé, ouvert, confirmation, retour à la
+  vue élève), la marque et son effacement par « Valider ».

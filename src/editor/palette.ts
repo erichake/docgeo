@@ -30,6 +30,11 @@ export type Entry = Item | Macro;
 const FOLDED = "docgeo-palette-folded";
 const TAB = "docgeo-palette-tab";
 
+const CLOSED =
+    '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>';
+const OPEN =
+    '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.7-1.5"/>';
+
 const svg = (icon: string) =>
     `<svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>`;
 
@@ -53,6 +58,10 @@ export function toolPalette(host: {
     // Those its construction asks for.
     figureTools: () => Kiosk;
     prepare: (kiosk: Kiosk | null) => void;
+    // Whether the file was saved with all the tools shown.
+    opened: () => boolean;
+    // All the tools shown, or the student's again.
+    lock: () => void;
 }) {
     const panel = $.create("aside")
         .cls("dge-palette")
@@ -89,6 +98,15 @@ export function toolPalette(host: {
         panel.dom().scrollTop = 0;
         refresh();
     });
+    const padlock = $.create("button").cls("dge-action").att("type", "button");
+    padlock.on("click", host.lock);
+    let locked: boolean | null = null;
+    const trace = $.create("span")
+        .cls("dge-palette-trace")
+        .att("role", "img")
+        .att("aria-label", message("kiosk_opened"))
+        .att("title", message("kiosk_opened"))
+        .inner(svg(OPEN));
     const leave = () => {
         draft = null;
         refresh();
@@ -196,7 +214,13 @@ export function toolPalette(host: {
     panel.add(
         $.create("div")
             .cls("dge-panel-header")
-            .add(host.supplied ? tablist : heading, prepare, close),
+            .add(
+                host.supplied ? tablist : heading,
+                trace,
+                padlock,
+                prepare,
+                close,
+            ),
         setup,
         zones,
     );
@@ -407,6 +431,16 @@ export function toolPalette(host: {
             (!kiosk || kiosk.switches.has("library"));
         heading.text(message(draft ? "prepare_student" : "palette"));
         prepare.stl("display", kiosk || draft ? "none" : "");
+        padlock.stl("display", host.saved() && !draft ? "" : "none");
+        if (locked !== !!kiosk) {
+            locked = !!kiosk;
+            const key = locked ? "kiosk_unlock" : "kiosk_lock";
+            padlock
+                .att("aria-label", message(key))
+                .att("title", message(key))
+                .inner(svg(locked ? CLOSED : OPEN));
+        }
+        trace.stl("display", kiosk && host.opened() && !draft ? "" : "none");
         setup.stl("display", draft ? "" : "none");
         if (host.supplied)
             (tabbed ? heading : tablist)

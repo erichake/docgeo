@@ -229,6 +229,12 @@ const de: Texts = {
         kiosk_calc: "Ausdrücke und Berechnungen",
         kiosk_library: "Makrobibliothek",
         kiosk_done: "Bestätigen",
+        kiosk_unlock: "Alle Werkzeuge anzeigen",
+        kiosk_lock: "Zurück zu den Werkzeugen der Schüler",
+        kiosk_unlock_title: "Alle Werkzeuge anzeigen?",
+        kiosk_unlock_text:
+            "Die Lehrkraft hat die Werkzeuge dieser Figur ausgewählt.",
+        kiosk_opened: "Diese Figur wurde mit allen Werkzeugen gespeichert.",
         properties_hint:
             "Wählen Sie ein Objekt in der Figur oder in der Liste aus; ⌘-Klick, Strg-Klick oder langes Drücken fügt weitere hinzu. Achsen und Gitter werden im Tab „Figur“ eingestellt.",
         several_objects:

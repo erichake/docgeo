@@ -207,6 +207,11 @@ const zh: Texts = {
         kiosk_calc: "表达式与计算",
         kiosk_library: "宏库",
         kiosk_done: "确定",
+        kiosk_unlock: "显示所有工具",
+        kiosk_lock: "返回学生的工具",
+        kiosk_unlock_title: "显示所有工具？",
+        kiosk_unlock_text: "老师已为此图形选择了工具。",
+        kiosk_opened: "此图形保存时显示了所有工具。",
         properties_hint:
             "在图形中选择一个对象，或从列表中选择；⌘-点击、Ctrl-点击或长按可添加其他对象。坐标轴和网格在“图形”标签页中设置。",
         several_objects: "已选择 % 个对象：仅显示它们的共同设置。",

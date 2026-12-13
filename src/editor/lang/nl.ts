@@ -225,6 +225,13 @@ const nl: Texts = {
         kiosk_calc: "Uitdrukkingen en berekeningen",
         kiosk_library: "Macrobibliotheek",
         kiosk_done: "Bevestigen",
+        kiosk_unlock: "Alle gereedschappen tonen",
+        kiosk_lock: "Terug naar de gereedschappen van de leerling",
+        kiosk_unlock_title: "Alle gereedschappen tonen?",
+        kiosk_unlock_text:
+            "De leraar heeft de gereedschappen van deze figuur gekozen.",
+        kiosk_opened:
+            "Deze figuur is opgeslagen met alle gereedschappen zichtbaar.",
         properties_hint:
             "Selecteer een object in de figuur of kies het uit de lijst; ⌘-klik, Ctrl-klik of lang drukken voegt er meer toe. De assen en het rooster stel je in op het tabblad Figuur.",
         several_objects:

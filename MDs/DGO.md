@@ -139,6 +139,7 @@ manquent, `{}` ne laissant donc rien :
 | `t` | outils, par leur identifiant, dans l'ordre de la palette   |
 | `m` | macros de la figure, par leur nom                          |
 | `g` | interrupteurs : `input` (ligne de saisie), `calc` (expressions et calcul), `library` (bibliothèque de macros) |
+| `o` | `1` : figure enregistrée cadenas ouvert, avec tous les outils (marque effacée par « Valider » dans « Préparer pour l'élève ») |
 
 L'identifiant d'un outil est celui d'un bouton de la palette, en anglais,
 indépendant de la langue : le nom interne de sa commande (`Segment`,
