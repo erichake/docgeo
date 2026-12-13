@@ -1,7 +1,8 @@
 # Kiosque — outils choisis par l'enseignant — mémo de chantier
 
 Ouvert le 2026-12-13. Conception décidée avec l'auteur le même jour
-(« Décisions de l'auteur »). Étapes 1 à 5 faites le 2026-12-13.
+(« Décisions de l'auteur »). Étapes 1 à 6 faites le 2026-12-13 :
+chantier terminé.
 
 Objectif : le professeur crée une figure et choisit les outils et les
 commandes que verra l'élève (au collège, pas de coniques). L'élève qui
@@ -242,7 +243,7 @@ octet pour lui). Le kiosque n'est pas une sécurité.
   marque dans le `.dgo`, cadenas ouvert à la réouverture.
 - [x] **5. Page hôte.** `?outils=…` et mode intégré (`EMBED.md`) : côté
   élève sans sortie, côté professeur sans kiosque.
-- [ ] **6. Manuel.** Dans les 12 langues, sur l'ordre de l'auteur.
+- [x] **6. Manuel.** Dans les 12 langues, sur l'ordre de l'auteur.
 
 ## Avancement
 
@@ -385,3 +386,20 @@ octet pour lui). Le kiosque n'est pas une sécurité.
   initial 839 424 → 839 992 o (+568, mesuré contre HEAD construit à part).
   Manuel (étape 6) : rien pour le professeur dans l'éditeur ; le paramètre
   `tools` relève de la page « Intégration » si le manuel en parle.
+- **Étape 6 (2026-12-13).** Manuel dans les 12 langues : section
+  « Choisir les outils de l'élève » (`menu-outils.html#eleve`) avec la
+  capture `palette-eleve.webp` (réglage parti de 6ᵉ), puis « Ce que voit
+  l'élève » (`#vue-eleve` : palette réduite, anneau à trous, point au clic
+  dans le vide, filtre par bouton, message de refus, ligne de saisie et
+  onglet Macros absents) et « Le cadenas » (`#cadenas` : fermé, ouvert,
+  confirmation, retour à la vue élève, trace effacée par « Valider », pas
+  de mot de passe) ; paragraphe `#lien-eleve` de `demarrage.html`
+  (« Partager une figure par un lien ») pour le paramètre `tools`. Les
+  icônes de la toque et des deux cadenas passent de `palette.ts` à
+  `ACTION_ICONS` (`prepare_student`, `kiosk_unlock`, `kiosk_lock`) pour
+  que le manuel les montre (`data-i`). `npm run manual` : icônes, capture,
+  contrôle sans écart dans les 12 langues. Essai dans l'éditeur construit
+  (Playwright) : « Préparer », 6ᵉ, « Valider », cadenas ouvert puis
+  refermé (16 boutons). Suite complète verte. Poids : moteur 474 248 o et
+  lecteur 460 403 o inchangés, éditeur initial +62 o (entrée et ses
+  dépendances, mesuré contre HEAD construit à part).

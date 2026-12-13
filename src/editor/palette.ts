@@ -11,6 +11,7 @@ import {
     type Kiosk,
 } from "./kiosk";
 import { message, type MessageKey } from "./messages";
+import { ACTION_ICONS } from "./icons";
 import { FOLDER } from "./my_macros";
 import {
     itemLabel,
@@ -29,11 +30,6 @@ export type Entry = Item | Macro;
 
 const FOLDED = "docgeo-palette-folded";
 const TAB = "docgeo-palette-tab";
-
-const CLOSED =
-    '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>';
-const OPEN =
-    '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.7-1.5"/>';
 
 const svg = (icon: string) =>
     `<svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>`;
@@ -86,11 +82,7 @@ export function toolPalette(host: {
         .att("type", "button")
         .att("aria-label", message("prepare_student"))
         .att("title", message("prepare_student"))
-        .append(
-            svg(
-                '<path d="m2 9 10-5 10 5-10 5Z"/><path d="M6 11v5c3 2 9 2 12 0v-5M22 9v6"/>',
-            ),
-        );
+        .append(svg(ACTION_ICONS.prepare_student));
     prepare.on("click", () => {
         const saved = host.saved() ?? wholeKiosk(names());
         draft = {
@@ -109,7 +101,7 @@ export function toolPalette(host: {
         .att("role", "img")
         .att("aria-label", message("kiosk_opened"))
         .att("title", message("kiosk_opened"))
-        .inner(svg(OPEN));
+        .inner(svg(ACTION_ICONS.kiosk_lock));
     const leave = () => {
         draft = null;
         refresh();
@@ -447,7 +439,7 @@ export function toolPalette(host: {
             padlock
                 .att("aria-label", message(key))
                 .att("title", message(key))
-                .inner(svg(locked ? CLOSED : OPEN));
+                .inner(svg(ACTION_ICONS[key]));
         }
         trace.stl(
             "display",

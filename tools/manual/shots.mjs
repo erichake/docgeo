@@ -256,6 +256,28 @@ export const SHOTS = [
         },
     },
     {
+        // « Prepare for students » from grade 6.
+        file: "palette-eleve.webp",
+        page: "editor.html",
+        run: async ({ page, type, button, t }) => {
+            await type(TRIANGLE);
+            await button("palette");
+            await page.waitForTimeout(400);
+            await button("prepare_student");
+            await page
+                .getByRole("button", {
+                    name: await t("kiosk_grade6"),
+                    exact: true,
+                })
+                .click();
+            await page.mouse.move(600, 700);
+            await page.locator(".dge-palette").evaluate((e) => {
+                e.scrollTop = 0;
+            });
+            await page.waitForTimeout(400);
+        },
+    },
+    {
         // A curve put by the tool, its definition changed in the properties.
         file: "courbe.webp",
         page: "editor.html",
