@@ -177,6 +177,7 @@ import {
 import { embedded, embedEditor, requestSave } from "./embed";
 import {
     figureKiosk,
+    hostKiosk,
     kioskEntry,
     leavesCommand,
     readKiosk,
@@ -1188,13 +1189,21 @@ const properties = propertiesPanel({
 let fileKiosk: Kiosk | null = null;
 let kiosk: Kiosk | null = null;
 let unlocked = false;
+// Given by the host page, before `url=`, which takes the rest: the
+// student's side, its tools without exit, the figure's for an empty list;
+// a host page's editor without it is the teacher's, without kiosk.
+const HOST_TOOLS = new URLSearchParams(
+    location.search.replace(/[?&]url=.*$/, ""),
+).get("tools");
+const SIDE = HOST_TOOLS !== null ? "student" : embedded ? "teacher" : null;
+let imposed = HOST_TOOLS ? hostKiosk(HOST_TOOLS) : null;
 const keeps = (id: string): boolean => !kiosk || kiosk.tools.has(id);
 const keepsMacro = (name: string): boolean => !kiosk || kiosk.macros.has(name);
 const switchedOn = (key: Switch): boolean => !kiosk || kiosk.switches.has(key);
 
 function setKiosk(saved: Kiosk | null, applied = saved, trace = false): void {
     fileKiosk = saved;
-    kiosk = applied;
+    kiosk = SIDE === "student" ? imposed : SIDE ? null : applied;
     unlocked = trace;
     palette.drop();
     input.stl("display", switchedOn("input") ? "" : "none");
@@ -1210,6 +1219,14 @@ async function refusedByKiosk(before: Set<string> | null): Promise<boolean> {
     if ([...after].every((key) => before.has(key))) return false;
     await reframe({}, history[position]);
     return true;
+}
+
+// The figure the host page gives, whose tools the student has if it
+// imposes none.
+function hosted(): void {
+    if (HOST_TOOLS !== "") return;
+    imposed = fileKiosk;
+    setKiosk(fileKiosk, null, unlocked);
 }
 
 async function refuseKiosk(before: Set<string> | null): Promise<void> {
@@ -1228,6 +1245,7 @@ const palette = toolPalette({
         properties.create(nextName(scene(), false));
     }).removeClass("dge-action"),
     kiosk: () => kiosk,
+    side: SIDE,
     saved: () => fileKiosk,
     figureTools: () => figureKiosk(scene()),
     prepare: (tools) => {
@@ -9750,7 +9768,9 @@ try {
 }
 
 export const EDITOR_READY =
-    !embedded && FIGURE_URL ? openPublished(FIGURE_URL) : newFigure();
+    !embedded && FIGURE_URL
+        ? openPublished(FIGURE_URL).then(hosted)
+        : newFigure();
 
 if (embedded)
     void EDITOR_READY.then(() =>
@@ -9758,6 +9778,7 @@ if (embedded)
             load: async (file, name) => {
                 await recording;
                 const unsupported = await openFile(file);
+                hosted();
                 if (name) opened(name);
                 return unsupported;
             },

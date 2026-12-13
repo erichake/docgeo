@@ -4,6 +4,7 @@ import { findCommand, isCommand } from "../../src/editor/catalog";
 import { add, resolve } from "../../src/editor/figure";
 import {
     figureKiosk,
+    hostKiosk,
     kioskEntry,
     leavesAll,
     leavesCommand,
@@ -261,5 +262,15 @@ describe("Kiosk", () => {
         all.switches.delete("library");
         expect(leavesAll(all, ["Carré"])).toBe(false);
         expect(leavesAll(wholeKiosk([]), ["Carré"])).toBe(false);
+    });
+
+    it("reads the tools a host page imposes", () => {
+        const kiosk = hostKiosk("grade6,Tangent,calc,Carré");
+        expect(kiosk.tools.has("ReflectLine")).toBe(true);
+        expect(kiosk.tools.has("Tangent")).toBe(true);
+        expect(kiosk.tools.has("Rotation")).toBe(false);
+        expect([...kiosk.switches]).toEqual(["calc"]);
+        expect([...kiosk.macros]).toEqual(["Carré"]);
+        expect([...hostKiosk("middle").switches]).toEqual(["input"]);
     });
 });

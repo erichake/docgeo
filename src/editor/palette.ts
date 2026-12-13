@@ -53,6 +53,9 @@ export function toolPalette(host: {
     close: () => void;
     // The tools left to the student (see KIOSQUE.md), applied.
     kiosk: () => Kiosk | null;
+    // In a host page: the student's, without padlock nor setting, or the
+    // teacher's, without padlock.
+    side: "student" | "teacher" | null;
     // Those the file saves, which the teacher sets; null, all.
     saved: () => Kiosk | null;
     // Those its construction asks for.
@@ -430,8 +433,14 @@ export function toolPalette(host: {
             !draft &&
             (!kiosk || kiosk.switches.has("library"));
         heading.text(message(draft ? "prepare_student" : "palette"));
-        prepare.stl("display", kiosk || draft ? "none" : "");
-        padlock.stl("display", host.saved() && !draft ? "" : "none");
+        prepare.stl(
+            "display",
+            kiosk || draft || host.side === "student" ? "none" : "",
+        );
+        padlock.stl(
+            "display",
+            host.saved() && !draft && !host.side ? "" : "none",
+        );
         if (locked !== !!kiosk) {
             locked = !!kiosk;
             const key = locked ? "kiosk_unlock" : "kiosk_lock";
@@ -440,7 +449,10 @@ export function toolPalette(host: {
                 .att("title", message(key))
                 .inner(svg(locked ? CLOSED : OPEN));
         }
-        trace.stl("display", kiosk && host.opened() && !draft ? "" : "none");
+        trace.stl(
+            "display",
+            kiosk && host.opened() && !draft && !host.side ? "" : "none",
+        );
         setup.stl("display", draft ? "" : "none");
         if (host.supplied)
             (tabbed ? heading : tablist)

@@ -1,7 +1,7 @@
 # Kiosque — outils choisis par l'enseignant — mémo de chantier
 
 Ouvert le 2026-12-13. Conception décidée avec l'auteur le même jour
-(« Décisions de l'auteur »). Étapes 1 à 4 faites le 2026-12-13.
+(« Décisions de l'auteur »). Étapes 1 à 5 faites le 2026-12-13.
 
 Objectif : le professeur crée une figure et choisit les outils et les
 commandes que verra l'élève (au collège, pas de coniques). L'élève qui
@@ -202,6 +202,22 @@ lignes écrites.
   figure a été enregistrée avec tous les outils affichés. ») à côté du
   cadenas fermé. Seul « Valider » efface la marque.
 
+### Page hôte (étape 5, 2026-12-13)
+
+- **Paramètre d'adresse `tools`** (en anglais, comme `embed`, `lang`,
+  `url`), avant `url=` : sa présence fait le côté élève, kiosque **sans
+  aucune sortie** (ni cadenas, ni marque, ni « Préparer »), en mode intégré
+  comme dans un lien direct. Sa valeur : identifiants d'outils,
+  interrupteurs, jeux types (`grade6`, `middle`, `high`, combinables :
+  `tools=grade6,Tangent`) et noms de macros de la figure, séparés par des
+  virgules. Vide, le jeu de la figure que donne l'hôte (`load`, ou `url=`
+  au démarrage). Le jeu imposé ne touche pas au `ks` de la figure et reste
+  quand l'élève ouvre ou crée une autre figure.
+- **Mode intégré sans `tools`** : côté professeur, jamais de kiosque, pas de
+  cadenas ni de marque, « Préparer pour l'élève » toujours là. Pas de
+  paramètre propre à la requête `load`.
+- Hors mode intégré et sans `tools` : le cadenas de l'étape 4.
+
 ### Fuites acceptées
 
 Ce qui contourne le kiosque sans le chercher vraiment n'est pas bouché
@@ -224,7 +240,7 @@ octet pour lui). Le kiosque n'est pas une sécurité.
   outils de cette figure », jeux types (contenu validé par l'auteur).
 - [x] **4. Cadenas et trace.** Cadenas de la palette, confirmation,
   marque dans le `.dgo`, cadenas ouvert à la réouverture.
-- [ ] **5. Page hôte.** `?outils=…` et mode intégré (`EMBED.md`) : côté
+- [x] **5. Page hôte.** `?outils=…` et mode intégré (`EMBED.md`) : côté
   élève sans sortie, côté professeur sans kiosque.
 - [ ] **6. Manuel.** Dans les 12 langues, sur l'ordre de l'auteur.
 
@@ -348,3 +364,24 @@ octet pour lui). Le kiosque n'est pas une sécurité.
   (étape 5 : côté élève sans sortie, côté professeur sans kiosque).
   Manuel (étape 6) : le cadenas (fermé, ouvert, confirmation, retour à la
   vue élève), la marque et son effacement par « Valider ».
+- **Étape 5 (2026-12-13).** Choix de l'auteur : paramètre d'adresse `tools`,
+  jeux types admis (« Page hôte »). `kiosk.ts` : `hostKiosk` lit la liste.
+  `main.ts` : `HOST_TOOLS` (lu dans l'adresse sans `url=`, qui prend la
+  fin), `SIDE` (élève, professeur ou aucun), `imposed` ; `setKiosk`
+  applique le jeu imposé côté élève, aucun côté professeur, sinon comme
+  avant ; `hosted` prend le jeu de la figure donnée par l'hôte (`load`,
+  `url=` au démarrage) quand la liste est vide. Palette : option `side`,
+  cadenas et marque masqués dans une page hôte, « Préparer » côté élève.
+  `EMBED.md` (« Éditeur intégré ») : le paramètre. Tests :
+  `tests/browser/kiosk.test.ts` (lecture de la liste, jeux types). Essai
+  dans l'éditeur construit (Playwright, iframe et lien direct) : côté
+  professeur sur une figure à `ks` (59 boutons, sans cadenas, « Préparer »
+  visible), `?embed&tools` (jeu de la figure, 2 boutons ; figure sans `ks`,
+  tous les outils sans « Préparer »), `tools=grade6,calc` (16 boutons, ligne
+  de saisie masquée, avant et après `load`, `ks` de la figure enregistré
+  intact, marque comprise), lien direct `tools=Segment` et `tools=` avec
+  `url=`, lien sans `tools` toujours à cadenas. Suite complète verte.
+  Poids : moteur 474 248 o inchangé, lecteur 460 403 o inchangé, éditeur
+  initial 839 424 → 839 992 o (+568, mesuré contre HEAD construit à part).
+  Manuel (étape 6) : rien pour le professeur dans l'éditeur ; le paramètre
+  `tools` relève de la page « Intégration » si le manuel en parle.

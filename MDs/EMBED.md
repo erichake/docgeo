@@ -441,6 +441,19 @@ alors `save`, puis enregistre le résultat dans son propre stockage.
 Cmd-Maj-S / Ctrl-Maj-S garde le téléchargement d'une copie locale.
 Le paramètre `url` n'est pas chargé dans ce mode : l'hôte fournit la figure.
 
+Outils de l'élève (`KIOSQUE.md`) : sans paramètre `tools`, l'éditeur intégré
+est celui du professeur, sans kiosque ni cadenas, avec « Préparer pour
+l'élève ». `tools=…` en fait celui de l'élève : un kiosque sans aucune
+sortie (ni cadenas ni réglage), qui ne change pas le jeu enregistré dans la
+figure. Sa valeur est une liste séparée par des virgules d'identifiants
+d'outils (`TOOL_IDS` de `src/editor/kiosk.ts`), d'interrupteurs (`input`,
+`calc`, `library`), de jeux types (`grade6`, `middle`, `high`) et de noms
+de macros de la figure : `editor.html?embed&tools=grade6,Tangent,input`.
+Vide (`?embed&tools`), c'est le jeu de la figure chargée par `load` (tous
+les outils si elle n'en a pas). Les figures que l'élève ouvre ou crée
+gardent ce jeu. Le même paramètre vaut hors du mode intégré, avant `url=` :
+`editor.html?tools=Segment,Circle&url=…`.
+
 ## Exemple
 
 ```js

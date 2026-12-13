@@ -272,3 +272,24 @@ export const PRESETS: [MessageKey, string[], Switch[]][] = [
         ["input", "calc"],
     ],
 ];
+
+// Those a host page imposes (`?tools=`): tool ids, switches, starting points
+// by their name (grade6…), the figure's macros by theirs.
+export function hostKiosk(list: string): Kiosk {
+    const kiosk: Kiosk = {
+        tools: new Set(),
+        macros: new Set(),
+        switches: new Set(),
+    };
+    for (const item of list.split(",")) {
+        const preset = PRESETS.find(([key]) => key === `kiosk_${item}`);
+        if (preset) {
+            preset[1].forEach((id) => kiosk.tools.add(id));
+            preset[2].forEach((id) => kiosk.switches.add(id));
+        } else if (TOOL_IDS.includes(item)) kiosk.tools.add(item);
+        else if (SWITCHES.includes(item as Switch))
+            kiosk.switches.add(item as Switch);
+        else kiosk.macros.add(item);
+    }
+    return kiosk;
+}
