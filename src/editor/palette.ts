@@ -57,8 +57,6 @@ export function toolPalette(host: {
     // Those its construction asks for.
     figureTools: () => Kiosk;
     prepare: (kiosk: Kiosk | null) => void;
-    // Whether the file was saved with all the tools shown.
-    opened: () => boolean;
     // All the tools shown, or the student's again.
     lock: () => void;
 }) {
@@ -96,12 +94,6 @@ export function toolPalette(host: {
     const padlock = $.create("button").cls("dge-action").att("type", "button");
     padlock.on("click", host.lock);
     let locked: boolean | null = null;
-    const trace = $.create("span")
-        .cls("dge-palette-trace")
-        .att("role", "img")
-        .att("aria-label", message("kiosk_opened"))
-        .att("title", message("kiosk_opened"))
-        .inner(svg(ACTION_ICONS.kiosk_lock));
     const leave = () => {
         draft = null;
         refresh();
@@ -209,13 +201,7 @@ export function toolPalette(host: {
     panel.add(
         $.create("div")
             .cls("dge-panel-header")
-            .add(
-                host.supplied ? tablist : heading,
-                trace,
-                padlock,
-                prepare,
-                close,
-            ),
+            .add(host.supplied ? tablist : heading, padlock, prepare, close),
         setup,
         zones,
     );
@@ -441,10 +427,6 @@ export function toolPalette(host: {
                 .att("title", message(key))
                 .inner(svg(ACTION_ICONS[key]));
         }
-        trace.stl(
-            "display",
-            kiosk && host.opened() && !draft && !host.side ? "" : "none",
-        );
         setup.stl("display", draft ? "" : "none");
         if (host.supplied)
             (tabbed ? heading : tablist)

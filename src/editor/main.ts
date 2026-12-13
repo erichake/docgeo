@@ -181,7 +181,6 @@ import {
     kioskEntry,
     leavesCommand,
     readKiosk,
-    readOpened,
     refusedObjects,
     type Kiosk,
     type Switch,
@@ -1185,10 +1184,9 @@ const properties = propertiesPanel({
 });
 // The tools the teacher leaves to the student (see KIOSQUE.md), those the
 // file saves, and those applied: none once the teacher has set them or
-// the padlock is open. Opened, it leaves its mark in the file.
+// the padlock is open.
 let fileKiosk: Kiosk | null = null;
 let kiosk: Kiosk | null = null;
-let unlocked = false;
 // Given by the host page, before `url=`, which takes the rest: the
 // student's side, its tools without exit, the figure's for an empty list;
 // a host page's editor without it is the teacher's, without kiosk.
@@ -1201,10 +1199,9 @@ const keeps = (id: string): boolean => !kiosk || kiosk.tools.has(id);
 const keepsMacro = (name: string): boolean => !kiosk || kiosk.macros.has(name);
 const switchedOn = (key: Switch): boolean => !kiosk || kiosk.switches.has(key);
 
-function setKiosk(saved: Kiosk | null, applied = saved, trace = false): void {
+function setKiosk(saved: Kiosk | null, applied = saved): void {
     fileKiosk = saved;
     kiosk = SIDE === "student" ? imposed : SIDE ? null : applied;
-    unlocked = trace;
     palette.drop();
     input.stl("display", switchedOn("input") ? "" : "none");
     // The palette with them, if open.
@@ -1226,7 +1223,7 @@ async function refusedByKiosk(before: Set<string> | null): Promise<boolean> {
 function hosted(): void {
     if (HOST_TOOLS !== "") return;
     imposed = fileKiosk;
-    setKiosk(fileKiosk, null, unlocked);
+    setKiosk(fileKiosk, null);
 }
 
 async function refuseKiosk(before: Set<string> | null): Promise<void> {
@@ -1253,20 +1250,21 @@ const palette = toolPalette({
         reshaped = true;
         showChanged(true);
     },
-    opened: () => unlocked,
     lock: async () => {
         if (kiosk) {
             if (
                 !(await confirmed(
                     message("kiosk_unlock_text"),
                     message("kiosk_unlock_title"),
+                    "go_on",
+                    true,
                 ))
             )
                 return;
-            setKiosk(fileKiosk, null, true);
+            setKiosk(fileKiosk, null);
         } else {
             cancel();
-            setKiosk(fileKiosk, fileKiosk, unlocked);
+            setKiosk(fileKiosk);
         }
     },
     takes: (entry, library) =>
@@ -8187,7 +8185,7 @@ const write = async (): Promise<Blob> =>
     );
 
 const withKiosk = (file: object): Promise<Blob> =>
-    gzipped({ ...file, ...kioskEntry(fileKiosk, unlocked) });
+    gzipped({ ...file, ...kioskEntry(fileKiosk) });
 
 // A figure opened from `name`, a file name or a URL, which a save writes back
 // to if `from` is its file, or, if `name` is null, a page of the workbook,
@@ -8256,24 +8254,19 @@ async function openFile(
 ): Promise<string[]> {
     let found: Workbook | null = null;
     let tools: Kiosk | null = null;
-    let trace = false;
     const unsupported = await open(
         file.name,
         async (c) => {
             const dgo = await figureFile(file);
             const figure = await openFigureFile(c, dgo);
             found = figure.book;
-            if (/\.dgo$/i.test(dgo.name)) {
-                const json = await dgoJson(dgo);
-                tools = readKiosk(json);
-                trace = readOpened(json);
-            }
+            if (/\.dgo$/i.test(dgo.name)) tools = readKiosk(await dgoJson(dgo));
             return figure.unsupported;
         },
         await from,
     );
     setBook(found);
-    setKiosk(tools, tools, trace);
+    setKiosk(tools);
     return unsupported;
 }
 

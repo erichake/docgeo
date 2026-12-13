@@ -79,6 +79,7 @@ export function confirmed(
     text: string,
     title = message("embed_page"),
     go: MessageKey = "go_on",
+    cautious = false,
 ): Promise<boolean> {
     return new Promise((resolve) => {
         const element = modal(
@@ -89,7 +90,10 @@ export function confirmed(
                     $.create("p").text(text),
                     $.create("div")
                         .cls("dge-dialog-buttons")
-                        .add(choice("dismiss"), choice(go, true)),
+                        .add(
+                            choice("dismiss", cautious),
+                            choice(go, !cautious),
+                        ),
                 ),
         );
         element.addEventListener("close", () =>

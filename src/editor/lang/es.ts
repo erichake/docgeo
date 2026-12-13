@@ -226,8 +226,6 @@ const es: Texts = {
         kiosk_unlock_title: "¿Mostrar todas las herramientas?",
         kiosk_unlock_text:
             "El profesor eligió las herramientas de esta figura.",
-        kiosk_opened:
-            "Esta figura se guardó con todas las herramientas visibles.",
         properties_hint:
             "Selecciona un objeto en la figura o elígelo en la lista; ⌘-clic, Ctrl-clic o una pulsación larga añaden otros. Los ejes y la cuadrícula se ajustan en la pestaña Figura.",
         several_objects:

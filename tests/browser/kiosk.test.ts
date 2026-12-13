@@ -10,7 +10,6 @@ import {
     leavesCommand,
     PRESETS,
     readKiosk,
-    readOpened,
     refusedObjects,
     TOOL_IDS,
     wholeKiosk,
@@ -126,16 +125,6 @@ describe("Kiosk", () => {
         expect(readKiosk({ ks: 1 })).toBeNull();
         expect(kioskEntry(null)).toBeNull();
         expect(kioskEntry(readKiosk({ ks: {} }))).toEqual({ ks: {} });
-    });
-
-    it("keeps the mark of a file saved with its padlock open", () => {
-        const kiosk = readKiosk({ ks: { t: ["Segment"] } })!;
-        const entry = kioskEntry(kiosk, true);
-        expect(entry).toEqual({ ks: { o: 1, t: ["Segment"] } });
-        expect(readOpened(entry)).toBe(true);
-        expect(readKiosk(entry)).toEqual(kiosk);
-        expect(readOpened(kioskEntry(kiosk))).toBe(false);
-        expect(readOpened({ dgo: 1 })).toBe(false);
     });
 
     it("is ignored by the player", async () => {

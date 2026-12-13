@@ -211,7 +211,6 @@ const zh_TW: Texts = {
         kiosk_lock: "返回學生的工具",
         kiosk_unlock_title: "顯示所有工具？",
         kiosk_unlock_text: "老師已為此圖形選擇了工具。",
-        kiosk_opened: "此圖形儲存時顯示了所有工具。",
         properties_hint:
             "在圖形中選取一個物件，或從清單中選擇；⌘-點按、Ctrl-點按或長按可加入其他物件。座標軸與格線在「圖形」分頁中設定。",
         several_objects: "已選取 % 個物件：僅顯示它們的共同設定。",

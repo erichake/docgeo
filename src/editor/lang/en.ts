@@ -220,7 +220,6 @@ export default {
     kiosk_lock: "Back to the students' tools",
     kiosk_unlock_title: "Show all the tools?",
     kiosk_unlock_text: "The teacher chose the tools of this figure.",
-    kiosk_opened: "This figure was saved with all the tools shown.",
     properties_hint:
         "Select an object in the figure, or choose it from the list; ⌘-click, Ctrl-click or a long press adds others. The axes and the grid are set in the Figure tab.",
     several_objects:

@@ -121,10 +121,10 @@ La liste des étapes est figée : une question nouvelle se règle dans une
   un clic.
 - **Pas de mot de passe** : il ne protégerait rien (le `.dgo` se lit) et
   serait un cauchemar (oublié, figure partagée entre collègues).
-- **Trace** (option retenue) : une figure enregistrée cadenas ouvert en
-  garde la marque dans le `.dgo` ; rouverte, un petit cadenas ouvert le
-  signale. Valider un jeu d'outils dans « Préparer pour l'élève » efface
-  la marque (un élève averti le peut aussi : dissuasion, pas sécurité).
+- **Pas de trace** (retenue à l'étape 4, retirée le 2026-12-13) : le
+  cadenas ne sait pas qui l'ouvre. Un professeur qui l'ouvre pour
+  retoucher sa figure l'aurait marquée, et chaque copie distribuée aurait
+  montré la marque : le piège que le chantier devait éviter.
 
 ### Identifiants et portée (étape 1, 2026-12-13)
 
@@ -191,17 +191,18 @@ lignes écrites.
   figure, interrupteurs) retire `ks` de la figure : pas d'autre bouton
   pour retirer le kiosque.
 
-### Cadenas et trace (étape 4, 2026-12-13)
+### Cadenas (étape 4, 2026-12-13)
 
 - Le cadenas est dans l'en-tête de la palette dès que le fichier a un jeu
   d'outils : **fermé**, kiosque appliqué ; **ouvert**, tous les outils
-  (après le cadenas ou « Valider »). L'ouvrir demande confirmation et
-  laisse la trace ; le refermer, sans confirmation, rend la vue élève (le
-  professeur voit ce qu'aura l'élève) et garde la trace.
-- **Trace** : `o: 1` dans `ks`. Rouverte en kiosque, une figure marquée
-  montre un petit cadenas ouvert (orange, non cliquable, bulle « Cette
-  figure a été enregistrée avec tous les outils affichés. ») à côté du
-  cadenas fermé. Seul « Valider » efface la marque.
+  (après le cadenas ou « Valider »). L'ouvrir demande confirmation ; le
+  refermer, sans confirmation, rend la vue élève (le professeur voit ce
+  qu'aura l'élève).
+- **Confirmation** (2026-12-13, demande de l'auteur) : « Annuler » y est
+  le bouton principal, qui a le focus (option `cautious` de `confirmed`).
+- **Trace retirée** (2026-12-13, décision de l'auteur) : la marque `o: 1`
+  et le petit cadenas ouvert sont supprimés (voir « Pas de trace »). Pour
+  un élève sans aucune sortie, le lien `tools=` ou le mode intégré.
 
 ### Page hôte (étape 5, 2026-12-13)
 
@@ -403,3 +404,13 @@ octet pour lui). Le kiosque n'est pas une sécurité.
   refermé (16 boutons). Suite complète verte. Poids : moteur 474 248 o et
   lecteur 460 403 o inchangés, éditeur initial +62 o (entrée et ses
   dépendances, mesuré contre HEAD construit à part).
+- **Trace retirée (2026-12-13).** Décision de l'auteur (« Cadenas ») :
+  plus de marque `o` dans `ks` ni de petit cadenas ouvert (`readOpened`,
+  `unlocked`, `kiosk_opened` et le style `dge-palette-trace` retirés) ;
+  la confirmation du cadenas met « Annuler » en bouton principal. Une
+  figure qui garde `o` s'ouvre comme avant, la clé ignorée. Manuel : la
+  trace retirée de « Le cadenas » dans les 12 langues. Suite complète
+  verte ; essai dans l'éditeur construit (cadenas fermé à 16 boutons,
+  « Annuler » qui a le focus, 59 boutons une fois ouvert, aucune marque).
+  Poids : moteur 474 248 → 474 185 o (−63, textes anglais), lecteur
+  460 403 o inchangé, éditeur initial −569 o.

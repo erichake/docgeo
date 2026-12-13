@@ -227,8 +227,6 @@ const pt: Texts = {
         kiosk_lock: "Voltar às ferramentas do aluno",
         kiosk_unlock_title: "Mostrar todas as ferramentas?",
         kiosk_unlock_text: "O professor escolheu as ferramentas desta figura.",
-        kiosk_opened:
-            "Esta figura foi guardada com todas as ferramentas visíveis.",
         properties_hint:
             "Selecione um objeto na figura ou escolha-o na lista; ⌘-clique, Ctrl-clique ou um toque longo adicionam outros. Os eixos e a malha são ajustados na aba Figura.",
         several_objects:

@@ -227,8 +227,6 @@ const fr: Texts = {
         kiosk_lock: "Revenir aux outils de l'élève",
         kiosk_unlock_title: "Afficher tous les outils ?",
         kiosk_unlock_text: "Le professeur a choisi les outils de cette figure.",
-        kiosk_opened:
-            "Cette figure a été enregistrée avec tous les outils affichés.",
         properties_hint:
             "Désignez un objet dans la figure, ou choisissez-le dans la liste ; ⌘-clic, Ctrl-clic ou appui long en ajoutent d'autres. Les axes et la grille se règlent dans l'onglet Figure.",
         several_objects:

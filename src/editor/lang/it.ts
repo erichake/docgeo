@@ -228,8 +228,6 @@ const it: Texts = {
         kiosk_unlock_title: "Mostrare tutti gli strumenti?",
         kiosk_unlock_text:
             "L'insegnante ha scelto gli strumenti di questa figura.",
-        kiosk_opened:
-            "Questa figura è stata salvata con tutti gli strumenti visibili.",
         properties_hint:
             "Seleziona un oggetto nella figura o sceglilo dall'elenco; ⌘-clic, Ctrl-clic o una pressione prolungata ne aggiungono altri. Assi e griglia si regolano nella scheda Figura.",
         several_objects:
