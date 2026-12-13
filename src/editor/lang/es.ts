@@ -208,6 +208,19 @@ const es: Texts = {
         palette: "Paleta de herramientas",
         tool_ring: "Permitir el anillo de herramientas",
         close_palette: "Cerrar la paleta de herramientas",
+        prepare_student: "Preparar para el alumno",
+        kiosk_hint:
+            "Un clic en una herramienta la conserva o la quita: el alumno solo verá las herramientas conservadas.",
+        kiosk_all: "Todo",
+        kiosk_none: "Nada",
+        kiosk_grade6: "6.º curso",
+        kiosk_middle: "Secundaria",
+        kiosk_high: "Bachillerato",
+        kiosk_figure: "Herramientas de esta figura",
+        kiosk_input: "Línea de entrada",
+        kiosk_calc: "Expresiones y cálculo",
+        kiosk_library: "Biblioteca de macros",
+        kiosk_done: "Confirmar",
         properties_hint:
             "Selecciona un objeto en la figura o elígelo en la lista; ⌘-clic, Ctrl-clic o una pulsación larga añaden otros. Los ejes y la cuadrícula se ajustan en la pestaña Figura.",
         several_objects:

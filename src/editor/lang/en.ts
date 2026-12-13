@@ -203,6 +203,19 @@ export default {
     palette: "Tool palette",
     tool_ring: "Allow tool ring",
     close_palette: "Close tool palette",
+    prepare_student: "Prepare for students",
+    kiosk_hint:
+        "Click a tool to keep it or take it out: students will only see the tools kept.",
+    kiosk_all: "All",
+    kiosk_none: "None",
+    kiosk_grade6: "Grade 6",
+    kiosk_middle: "Middle school",
+    kiosk_high: "High school",
+    kiosk_figure: "This figure's tools",
+    kiosk_input: "Input line",
+    kiosk_calc: "Expressions and computations",
+    kiosk_library: "Macro library",
+    kiosk_done: "Confirm",
     properties_hint:
         "Select an object in the figure, or choose it from the list; ⌘-click, Ctrl-click or a long press adds others. The axes and the grid are set in the Figure tab.",
     several_objects:

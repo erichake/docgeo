@@ -5,6 +5,7 @@ import { expression_object } from "../objects/expression_object";
 import { COMMANDS, type Command, type Overload } from "./catalog";
 import { figureObjects } from "../dgo";
 import { decodeObject, entryOf, figureIndex } from "./figure";
+import type { MessageKey } from "./messages";
 import { TOOL_FAMILIES, type Tool } from "./tools";
 
 // The tools and the commands a teacher leaves to the student: see
@@ -103,48 +104,166 @@ export const leavesCommand = (kiosk: Kiosk, command: Command) =>
             other.overloads.some((overload) => leaves(kiosk, overload)),
     );
 
+// What leaves it: one of these buttons, its macro (or the library), the
+// computations (null), or anything (an output).
+function needs(
+    object: construction_object,
+    index: ReadonlyMap<construction_object, number>,
+    objects: construction_object[],
+): string[] | { macro: string } | null | undefined {
+    const [tag, parameters] = entryOf(object, index);
+    if (tag === "Out") return undefined;
+    if (tag === "Mac")
+        return { macro: object.C.macros[(parameters as number[])[0]].name };
+    if (tag === "Pt") return ["Point"];
+    if (tag === "VecF") return ["Vector"];
+    if (tag === "PCur") return ["Curve"];
+    if (object instanceof event_object)
+        return PALETTE.filter(
+            ({ gesture }) =>
+                gesture === object.gesture && gesture !== undefined,
+        ).map(({ id }) => id);
+    if (object instanceof expression_object && object.program)
+        return ["NewProgram"];
+    const decoded = decodeObject(object, index, objects);
+    const writers = decoded && WRITERS.get(decoded.overload)!;
+    return writers?.[0] ? writers : null;
+}
+
 function leavesObject(
     kiosk: Kiosk,
     object: construction_object,
     index: ReadonlyMap<construction_object, number>,
     objects: construction_object[],
 ): boolean {
-    const keeps = (id: string) => kiosk.tools.has(id);
-    const [tag, parameters] = entryOf(object, index);
-    if (tag === "Out") return true;
-    if (tag === "Mac")
-        return (
-            kiosk.switches.has("library") ||
-            kiosk.macros.has(object.C.macros[(parameters as number[])[0]].name)
-        );
-    if (tag === "Pt") return keeps("Point");
-    if (tag === "VecF") return keeps("Vector");
-    if (tag === "PCur") return keeps("Curve");
-    if (object instanceof event_object)
-        return PALETTE.some(
-            ({ gesture, id }) =>
-                gesture === object.gesture && gesture !== undefined && keeps(id),
-        );
-    if (object instanceof expression_object && object.program)
-        return keeps("NewProgram");
-    const decoded = decodeObject(object, index, objects);
-    return decoded
-        ? leaves(kiosk, decoded.overload)
-        : kiosk.switches.has("calc");
+    const need = needs(object, index, objects);
+    if (need === undefined) return true;
+    if (need === null) return kiosk.switches.has("calc");
+    if (Array.isArray(need)) return need.some((id) => kiosk.tools.has(id));
+    return kiosk.switches.has("library") || kiosk.macros.has(need.macro);
 }
+
+const eachObject = (
+    c: construction,
+    each: (
+        object: construction_object,
+        index: ReadonlyMap<construction_object, number>,
+        objects: construction_object[],
+    ) => void,
+): void => {
+    const index = figureIndex(c);
+    const objects = figureObjects(c);
+    const visit = (object: construction_object) => {
+        each(object, index, objects);
+        object.embeds?.forEach(visit);
+    };
+    objects.forEach(visit);
+};
 
 // The objects it doesn't leave, those written in a definition too, by their
 // name and their type: a change that adds one is refused, those the teacher
 // made are kept.
 export function refusedObjects(c: construction, kiosk: Kiosk): Set<string> {
-    const index = figureIndex(c);
-    const objects = figureObjects(c);
     const refused = new Set<string>();
-    const visit = (object: construction_object) => {
+    eachObject(c, (object, index, objects) => {
         if (!leavesObject(kiosk, object, index, objects))
             refused.add(`${object.name} ${entryOf(object, index)[0]}`);
-        object.embeds?.forEach(visit);
-    };
-    objects.forEach(visit);
+    });
     return refused;
 }
+
+// Those its construction asks for: the first button writing each object, its
+// macros, the computations if one needs them.
+export function figureKiosk(c: construction): Kiosk {
+    const kiosk: Kiosk = {
+        tools: new Set(),
+        macros: new Set(),
+        switches: new Set(),
+    };
+    eachObject(c, (object, index, objects) => {
+        const need = needs(object, index, objects);
+        if (need === null) kiosk.switches.add("calc");
+        else if (Array.isArray(need)) {
+            if (need[0]) kiosk.tools.add(need[0]);
+        } else if (need) kiosk.macros.add(need.macro);
+    });
+    return kiosk;
+}
+
+// All, with the figure's macros.
+export const wholeKiosk = (macros: string[]): Kiosk => ({
+    tools: new Set(TOOL_IDS),
+    macros: new Set(macros),
+    switches: new Set(SWITCHES),
+});
+
+// Whether it leaves everything, which is no kiosk.
+export const leavesAll = (kiosk: Kiosk, macros: string[]): boolean =>
+    TOOL_IDS.every((id) => kiosk.tools.has(id)) &&
+    macros.every((name) => kiosk.macros.has(name)) &&
+    SWITCHES.every((id) => kiosk.switches.has(id));
+
+const GRADE6 = [
+    "Point",
+    "PointOn",
+    "Intersection",
+    "Midpoint",
+    "Segment",
+    "Line",
+    "Ray",
+    "Perpendicular",
+    "Parallel",
+    "PerpendicularBisector",
+    "Circle",
+    "CircleRadius",
+    "Compass",
+    "Polygon",
+    "Angle",
+    "ReflectLine",
+];
+const PROGRAMS = TOOL_FAMILIES.find(
+    ({ name }) => name === "family_programs",
+)!.items.map(({ tools: [tool] }) => tool.id);
+
+// The teacher's starting points, validated by the author.
+export const PRESETS: [MessageKey, string[], Switch[]][] = [
+    ["kiosk_grade6", GRADE6, []],
+    [
+        "kiosk_middle",
+        [
+            ...GRADE6,
+            "AngleBisector",
+            "FixedAngle",
+            "Tangent",
+            "Center",
+            "Circumcircle",
+            "Circumcenter",
+            "Centroid",
+            "Orthocenter",
+            "Incenter",
+            "Arc",
+            "Semicircle",
+            "RegularPolygon",
+            "ReflectPoint",
+            "Translation",
+            "Rotation",
+            "Dilation",
+            "Sphere",
+            "Cylinder",
+            "Cone",
+            "Cube",
+            "Prism",
+            "Pyramid",
+            "Section",
+            "Net",
+        ],
+        ["input"],
+    ],
+    [
+        "kiosk_high",
+        TOOL_IDS.filter(
+            (id) => ![...PROGRAMS, "NewProgram", "NewMacro"].includes(id),
+        ),
+        ["input", "calc"],
+    ],
+];

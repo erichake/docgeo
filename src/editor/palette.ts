@@ -2,7 +2,14 @@ import { $, type DOMElement } from "../dom";
 import { DIR } from "../i18n";
 import type { Macro } from "../objects/macro_object";
 import { myMacros, sectionHue, shownMacros, type Library } from "./library";
-import { kioskEntry, type Kiosk } from "./kiosk";
+import {
+    kioskEntry,
+    leavesAll,
+    PRESETS,
+    SWITCHES,
+    wholeKiosk,
+    type Kiosk,
+} from "./kiosk";
 import { message, type MessageKey } from "./messages";
 import { FOLDER } from "./my_macros";
 import {
@@ -39,8 +46,13 @@ export function toolPalette(host: {
     hover: (entry: Entry | null, library?: Library) => void;
     newProgram: DOMElement;
     close: () => void;
-    // The tools left to the student (see KIOSQUE.md).
+    // The tools left to the student (see KIOSQUE.md), applied.
     kiosk: () => Kiosk | null;
+    // Those the file saves, which the teacher sets; null, all.
+    saved: () => Kiosk | null;
+    // Those its construction asks for.
+    figureTools: () => Kiosk;
+    prepare: (kiosk: Kiosk | null) => void;
 }) {
     const panel = $.create("aside")
         .cls("dge-palette")
@@ -54,6 +66,99 @@ export function toolPalette(host: {
         .att("title", message("close_palette"))
         .append(svg('<path d="m6 6 12 12M6 18 18 6"/>'));
     close.on("click", host.close);
+    // The tools being set for the student, while the palette is set.
+    let draft: Kiosk | null = null;
+    const names = () => host.macros().map(({ name }) => name);
+    const prepare = $.create("button")
+        .cls("dge-action")
+        .att("type", "button")
+        .att("aria-label", message("prepare_student"))
+        .att("title", message("prepare_student"))
+        .append(
+            svg(
+                '<path d="m2 9 10-5 10 5-10 5Z"/><path d="M6 11v5c3 2 9 2 12 0v-5M22 9v6"/>',
+            ),
+        );
+    prepare.on("click", () => {
+        const saved = host.saved() ?? wholeKiosk(names());
+        draft = {
+            tools: new Set(saved.tools),
+            macros: new Set(saved.macros),
+            switches: new Set(saved.switches),
+        };
+        panel.dom().scrollTop = 0;
+        refresh();
+    });
+    const leave = () => {
+        draft = null;
+        refresh();
+    };
+    const start = (label: string, kiosk: () => Kiosk) => {
+        const button = $.create("button").att("type", "button").text(label);
+        button.on("click", () => {
+            draft = kiosk();
+            refresh();
+        });
+        return button;
+    };
+    const switches = SWITCHES.map((key) => {
+        const box = $.create("input").att("type", "checkbox");
+        box.on("change", () => {
+            if ((box.dom() as HTMLInputElement).checked)
+                draft!.switches.add(key);
+            else draft!.switches.delete(key);
+        });
+        return [
+            key,
+            box,
+            $.create("label").add(
+                box,
+                $.create("span").text(message(`kiosk_${key}`)),
+            ),
+        ] as const;
+    });
+    const validate = $.create("button")
+        .cls("dge-primary")
+        .att("type", "button")
+        .text(message("kiosk_done"));
+    validate.on("click", () => {
+        host.prepare(leavesAll(draft!, names()) ? null : draft);
+        leave();
+    });
+    const dismiss = $.create("button")
+        .att("type", "button")
+        .text(message("dismiss"));
+    dismiss.on("click", leave);
+    const setup = $.create("div")
+        .cls("dge-palette-setup")
+        .add(
+            $.create("p").text(message("kiosk_hint")),
+            $.create("div")
+                .cls("dge-palette-starts")
+                .add(
+                    start(message("kiosk_all"), () => wholeKiosk(names())),
+                    start(message("kiosk_none"), () => ({
+                        tools: new Set(),
+                        macros: new Set(),
+                        switches: new Set(),
+                    })),
+                    ...PRESETS.map(([label, tools, on]) =>
+                        start(message(label), () => ({
+                            tools: new Set(tools),
+                            macros: new Set(),
+                            switches: new Set(on),
+                        })),
+                    ),
+                    start(message("kiosk_figure"), () => {
+                        const kiosk = host.figureTools();
+                        for (const key of draft!.switches)
+                            if (key !== "calc") kiosk.switches.add(key);
+                        return kiosk;
+                    }),
+                ),
+            ...switches.map(([, , label]) => label),
+            $.create("div").cls("dge-dialog-actions").add(dismiss, validate),
+        );
     const zones = $.create("div");
     let macrosTab = false;
     if (host.supplied)
@@ -91,7 +196,8 @@ export function toolPalette(host: {
     panel.add(
         $.create("div")
             .cls("dge-panel-header")
-            .add(host.supplied ? tablist : heading, close),
+            .add(host.supplied ? tablist : heading, prepare, close),
+        setup,
         zones,
     );
     let folded: string[] = [];
@@ -101,6 +207,14 @@ export function toolPalette(host: {
         // Refused: unfolded, for this page.
     }
     const buttons = new Map<DOMElement, [Entry, Library?]>();
+    // While set, where each button's tool is kept, and each family's box.
+    type Kept = (kiosk: Kiosk) => [Set<string>, string];
+    const toggles = new Map<DOMElement, Kept>();
+    const families: [DOMElement, Kept[]][] = [];
+    const kept = (kiosk: Kiosk, key: Kept) => {
+        const [set, id] = key(kiosk);
+        return set.has(id);
+    };
     // What the zones show: the view and the figure's macros, or the libraries.
     let shown = "";
 
@@ -110,7 +224,7 @@ export function toolPalette(host: {
         { hue, tone }: Pick<Family, "hue" | "tone">,
         entries: [Entry, string, string][],
         library?: Library,
-        first?: DOMElement,
+        first?: [DOMElement, Kept?],
     ): void {
         const open = !folded.includes(key);
         const title = $.create("button")
@@ -135,7 +249,11 @@ export function toolPalette(host: {
             .cls("dge-palette-grid")
             .att("role", "group")
             .att("aria-label", name);
-        if (first) grid.add(first);
+        const keys: Kept[] = [];
+        if (first) {
+            grid.add(first[0]);
+            if (first[1]) keys.push(first[1]);
+        }
         entries.forEach(([entry, icon, label]) => {
             const button = $.create("button")
                 .att("type", "button")
@@ -144,20 +262,50 @@ export function toolPalette(host: {
                 .append(svg(icon));
             button.on("pointerenter", () => host.hover(entry, library), false);
             button.on("pointerleave", () => host.hover(null), false);
+            const id: Kept = (kiosk) =>
+                "tools" in entry
+                    ? [kiosk.tools, entry.tools[0].id]
+                    : [kiosk.macros, entry.name];
             button.on("click", () => {
-                if (!button.dom().classList.contains("dge-off"))
+                if (draft) toggle(id);
+                else if (!button.dom().classList.contains("dge-off"))
                     host.choose(entry);
             });
+            if (draft) {
+                toggles.set(button, id);
+                keys.push(id);
+            }
             buttons.set(button, [entry, library]);
             grid.add(button);
         });
-        zones.add(
-            $.create("section")
-                .cls("dge-palette-zone")
-                .stl("--dge-hue", `${hue}`)
-                .stl("--dge-tone", `${tone}`)
-                .add(title, grid),
-        );
+        const section = $.create("section")
+            .cls("dge-palette-zone")
+            .stl("--dge-hue", `${hue}`)
+            .stl("--dge-tone", `${tone}`);
+        // Kept or taken out together, the title still folding the zone.
+        if (draft) {
+            const box = $.create("input")
+                .att("type", "checkbox")
+                .att("aria-label", name);
+            box.on("change", () => {
+                const on = (box.dom() as HTMLInputElement).checked;
+                for (const key of keys) {
+                    const [set, id] = key(draft!);
+                    if (on) set.add(id);
+                    else set.delete(id);
+                }
+                refresh();
+            });
+            families.push([box, keys]);
+            section.add(box);
+        }
+        zones.add(section.add(title, grid));
+    }
+
+    function toggle(key: Kept): void {
+        const [set, id] = key(draft!);
+        if (!set.delete(id)) set.add(id);
+        refresh();
     }
 
     // Those the kiosk leaves, the families left empty taken out.
@@ -166,6 +314,8 @@ export function toolPalette(host: {
         macros: Macro[],
         kiosk: Kiosk | null,
     ): void {
+        // All of them while set.
+        if (draft) kiosk = null;
         const keeps = (id: string) => !kiosk || kiosk.tools.has(id);
         TOOL_FAMILIES.forEach((family) => {
             const entries: [Entry, string, string][] = [
@@ -187,7 +337,9 @@ export function toolPalette(host: {
                 family.name === "family_macros" ? "figure_macros" : family.name;
             const first =
                 family.name === "family_programs" && keeps("NewProgram")
-                    ? host.newProgram
+                    ? draft
+                        ? newProgram()
+                        : ([host.newProgram] as [DOMElement])
                     : undefined;
             if (entries[0] || first)
                 zone(
@@ -199,6 +351,20 @@ export function toolPalette(host: {
                     first,
                 );
         });
+    }
+
+    // Its toggle, while set.
+    function newProgram(): [DOMElement, Kept] {
+        const label = message("new_program");
+        const button = $.create("button")
+            .att("type", "button")
+            .att("title", label)
+            .att("aria-label", label)
+            .append(host.newProgram.inner());
+        const id: Kept = (kiosk) => [kiosk.tools, "NewProgram"];
+        button.on("click", () => toggle(id));
+        toggles.set(button, id);
+        return [button, id];
     }
 
     // One zone by folder, in the library's order.
@@ -234,9 +400,14 @@ export function toolPalette(host: {
         const vec3 = host.vec3();
         const macros = host.macros();
         const kiosk = host.kiosk();
-        // No library left to the student.
+        // No library left to the student, nor while set.
         const tabbed =
-            !!host.supplied && (!kiosk || kiosk.switches.has("library"));
+            !!host.supplied &&
+            !draft &&
+            (!kiosk || kiosk.switches.has("library"));
+        heading.text(message(draft ? "prepare_student" : "palette"));
+        prepare.stl("display", kiosk || draft ? "none" : "");
+        setup.stl("display", draft ? "" : "none");
         if (host.supplied)
             (tabbed ? heading : tablist)
                 .dom()
@@ -245,10 +416,12 @@ export function toolPalette(host: {
         const supplied = mine && host.supplied!();
         const now = mine
             ? JSON.stringify([mine, supplied!.macros.length])
-            : `${vec3}${JSON.stringify(kioskEntry(kiosk))}${macros.map(({ name, icon }) => `\n${name} ${icon}`)}`;
+            : `${vec3}${!!draft}${JSON.stringify(kioskEntry(kiosk))}${macros.map(({ name, icon }) => `\n${name} ${icon}`)}`;
         if (now !== shown) {
             shown = now;
             buttons.clear();
+            toggles.clear();
+            families.length = 0;
             zones.inner("");
             if (mine) {
                 libraryZones(
@@ -265,6 +438,28 @@ export function toolPalette(host: {
                 );
             } else toolZones(vec3, macros, kiosk);
         }
+        if (draft) {
+            for (const [key, box] of switches)
+                (box.dom() as HTMLInputElement).checked =
+                    draft.switches.has(key);
+            toggles.forEach((key, button) => {
+                const on = kept(draft!, key);
+                button
+                    .toggleClass("dge-dropped", !on)
+                    .att("aria-pressed", String(on));
+            });
+            for (const [box, keys] of families) {
+                const count = keys.filter((key) => kept(draft!, key)).length;
+                const input = box.dom() as HTMLInputElement;
+                input.checked = count === keys.length;
+                input.indeterminate = count > 0 && count < keys.length;
+                box.dom().parentElement!.classList.toggle(
+                    "dge-dropped",
+                    !count,
+                );
+            }
+            return;
+        }
         buttons.forEach(([entry, library], button) => {
             const off = !host.takes(entry, library);
             const on = host.inHand(entry);
@@ -276,5 +471,7 @@ export function toolPalette(host: {
         });
     }
 
-    return { panel, refresh };
+    // The setting dropped, with the figure it was for.
+    const drop = () => (draft = null);
+    return { panel, refresh, drop };
 }

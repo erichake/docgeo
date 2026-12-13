@@ -216,6 +216,19 @@ const de: Texts = {
         palette: "Werkzeugpalette",
         tool_ring: "Werkzeugring erlauben",
         close_palette: "Werkzeugpalette schließen",
+        prepare_student: "Für Schüler vorbereiten",
+        kiosk_hint:
+            "Ein Klick auf ein Werkzeug behält es oder nimmt es heraus: Schüler sehen nur die behaltenen Werkzeuge.",
+        kiosk_all: "Alle",
+        kiosk_none: "Keine",
+        kiosk_grade6: "Klasse 6",
+        kiosk_middle: "Sekundarstufe I",
+        kiosk_high: "Oberstufe",
+        kiosk_figure: "Werkzeuge dieser Figur",
+        kiosk_input: "Eingabezeile",
+        kiosk_calc: "Ausdrücke und Berechnungen",
+        kiosk_library: "Makrobibliothek",
+        kiosk_done: "Bestätigen",
         properties_hint:
             "Wählen Sie ein Objekt in der Figur oder in der Liste aus; ⌘-Klick, Strg-Klick oder langes Drücken fügt weitere hinzu. Achsen und Gitter werden im Tab „Figur“ eingestellt.",
         several_objects:

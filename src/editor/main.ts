@@ -176,6 +176,7 @@ import {
 } from "./menus";
 import { embedded, embedEditor, requestSave } from "./embed";
 import {
+    figureKiosk,
     kioskEntry,
     leavesCommand,
     readKiosk,
@@ -1180,16 +1181,18 @@ const properties = propertiesPanel({
         (propertiesButton.dom() as HTMLButtonElement).focus();
     },
 });
-// The tools the teacher leaves to the student, those of the file opened (see
-// KIOSQUE.md).
+// The tools the teacher leaves to the student (see KIOSQUE.md), those the
+// file saves, and those applied: none once the teacher has set them.
+let fileKiosk: Kiosk | null = null;
 let kiosk: Kiosk | null = null;
 const keeps = (id: string): boolean => !kiosk || kiosk.tools.has(id);
 const keepsMacro = (name: string): boolean => !kiosk || kiosk.macros.has(name);
-const switchedOn = (key: Switch): boolean =>
-    !kiosk || kiosk.switches.has(key);
+const switchedOn = (key: Switch): boolean => !kiosk || kiosk.switches.has(key);
 
-function setKiosk(tools: Kiosk | null): void {
-    kiosk = tools;
+function setKiosk(saved: Kiosk | null, applied = saved): void {
+    fileKiosk = saved;
+    kiosk = applied;
+    palette.drop();
     input.stl("display", switchedOn("input") ? "" : "none");
     // The palette with them, if open.
     refreshRows();
@@ -1221,6 +1224,13 @@ const palette = toolPalette({
         properties.create(nextName(scene(), false));
     }).removeClass("dge-action"),
     kiosk: () => kiosk,
+    saved: () => fileKiosk,
+    figureTools: () => figureKiosk(scene()),
+    prepare: (tools) => {
+        setKiosk(tools, null);
+        reshaped = true;
+        showChanged(true);
+    },
     takes: (entry, library) =>
         "tools" in entry
             ? !!takes(entry)
@@ -7930,7 +7940,8 @@ type Steps = { history: typeof history; position: number; saved: string };
 
 // The workbook of which the figure is the page shown, if it is one, the
 // steps of each other page shown since it was opened, and whether pages
-// were added, deleted or renamed since it was saved.
+// were added, deleted or renamed, or the student's tools set, since it was
+// saved.
 let book: Workbook | null = null;
 let away = new Map<number, Steps>();
 let reshaped = false;
@@ -8138,7 +8149,7 @@ const write = async (): Promise<Blob> =>
     );
 
 const withKiosk = (file: object): Promise<Blob> =>
-    gzipped({ ...file, ...kioskEntry(kiosk) });
+    gzipped({ ...file, ...kioskEntry(fileKiosk) });
 
 // A figure opened from `name`, a file name or a URL, which a save writes back
 // to if `from` is its file, or, if `name` is null, a page of the workbook,
@@ -9151,8 +9162,7 @@ async function enterCas(
     field: HTMLInputElement,
 ): Promise<void> {
     await recording;
-    if (!switchedOn("calc"))
-        return showHint(message("kiosk_refused"), true);
+    if (!switchedOn("calc")) return showHint(message("kiosk_refused"), true);
     const c = scene();
     const { lines } = view.cas!;
     let text = casText(field.value);

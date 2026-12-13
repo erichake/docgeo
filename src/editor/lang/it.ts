@@ -210,6 +210,19 @@ const it: Texts = {
         palette: "Tavolozza degli strumenti",
         tool_ring: "Consenti l'anello degli strumenti",
         close_palette: "Chiudi la tavolozza degli strumenti",
+        prepare_student: "Preparare per lo studente",
+        kiosk_hint:
+            "Un clic su uno strumento lo tiene o lo toglie: lo studente vedrà solo gli strumenti tenuti.",
+        kiosk_all: "Tutto",
+        kiosk_none: "Niente",
+        kiosk_grade6: "Prima media",
+        kiosk_middle: "Scuola media",
+        kiosk_high: "Liceo",
+        kiosk_figure: "Strumenti di questa figura",
+        kiosk_input: "Riga di inserimento",
+        kiosk_calc: "Espressioni e calcolo",
+        kiosk_library: "Libreria di macro",
+        kiosk_done: "Conferma",
         properties_hint:
             "Seleziona un oggetto nella figura o sceglilo dall'elenco; ⌘-clic, Ctrl-clic o una pressione prolungata ne aggiungono altri. Assi e griglia si regolano nella scheda Figura.",
         several_objects:

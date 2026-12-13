@@ -200,6 +200,19 @@ const ar: Texts = {
         palette: "لوحة الأدوات",
         tool_ring: "السماح بحلقة الأدوات",
         close_palette: "إغلاق لوحة الأدوات",
+        prepare_student: "التحضير للتلميذ",
+        kiosk_hint:
+            "نقرة على أداة تُبقيها أو تُزيلها: لن يرى التلميذ إلا الأدوات المُبقاة.",
+        kiosk_all: "الكل",
+        kiosk_none: "لا شيء",
+        kiosk_grade6: "الصف السادس",
+        kiosk_middle: "المرحلة الإعدادية",
+        kiosk_high: "المرحلة الثانوية",
+        kiosk_figure: "أدوات هذا الشكل",
+        kiosk_input: "سطر الإدخال",
+        kiosk_calc: "التعابير والحساب",
+        kiosk_library: "مكتبة وحدات الماكرو",
+        kiosk_done: "تأكيد",
         properties_hint:
             "حدّد عنصرًا في الشكل، أو اختره من القائمة؛ ⌘-نقر أو Ctrl-نقر أو ضغط مطوّل يضيف عناصر أخرى. تُضبط المحاور والشبكة في تبويب الشكل.",
         several_objects:

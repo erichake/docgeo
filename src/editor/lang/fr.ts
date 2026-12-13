@@ -12,7 +12,8 @@ const fr: Texts = {
         unknown_command: "Commande inconnue : %",
         unknown_object: "Objet inconnu : %",
         circular_reference: "Référence circulaire : %",
-        kiosk_refused: "Cette construction n'est pas permise dans cette figure.",
+        kiosk_refused:
+            "Cette construction n'est pas permise dans cette figure.",
         unknown_method:
             "Méthode inconnue : % (setHidden, setRGBColor, setOpacity, setSize…)",
         arguments: "Arguments incorrects pour %",
@@ -209,6 +210,19 @@ const fr: Texts = {
         palette: "Palette d'outils",
         tool_ring: "Autoriser l'anneau d'outils",
         close_palette: "Fermer la palette d'outils",
+        prepare_student: "Préparer pour l'élève",
+        kiosk_hint:
+            "Un clic sur un outil le garde ou le retire : l'élève ne verra que les outils gardés.",
+        kiosk_all: "Tout",
+        kiosk_none: "Rien",
+        kiosk_grade6: "6ᵉ",
+        kiosk_middle: "Collège",
+        kiosk_high: "Lycée",
+        kiosk_figure: "Les outils de cette figure",
+        kiosk_input: "Ligne de saisie",
+        kiosk_calc: "Expressions et calcul",
+        kiosk_library: "Bibliothèque de macros",
+        kiosk_done: "Valider",
         properties_hint:
             "Désignez un objet dans la figure, ou choisissez-le dans la liste ; ⌘-clic, Ctrl-clic ou appui long en ajoutent d'autres. Les axes et la grille se règlent dans l'onglet Figure.",
         several_objects:

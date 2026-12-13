@@ -3,11 +3,15 @@ import { describeDgo, readDgo } from "../../src/dgo";
 import { findCommand, isCommand } from "../../src/editor/catalog";
 import { add, resolve } from "../../src/editor/figure";
 import {
+    figureKiosk,
     kioskEntry,
+    leavesAll,
     leavesCommand,
+    PRESETS,
     readKiosk,
     refusedObjects,
     TOOL_IDS,
+    wholeKiosk,
 } from "../../src/editor/kiosk";
 import { parseLine } from "../../src/editor/text";
 import { createConstruction, disposeFigures } from "./figures";
@@ -139,8 +143,7 @@ describe("Kiosk", () => {
         );
     });
 
-    // The objects of these lines it refuses, by name.
-    function refused(file: Record<string, unknown>, ...sources: string[]) {
+    function figure(...sources: string[]) {
         const c = createConstruction([800, 600]);
         readDgo(c, {
             dgo: 1,
@@ -151,6 +154,12 @@ describe("Kiosk", () => {
             add(c, resolve(c, parseLine(source, isCommand))),
         );
         c.flush();
+        return c;
+    }
+
+    // The objects of these lines it refuses, by name.
+    function refused(file: Record<string, unknown>, ...sources: string[]) {
+        const c = figure(...sources);
         return [...refusedObjects(c, readKiosk({ ks: file })!)].map(
             (key) => key.split(" ")[0],
         );
@@ -213,5 +222,33 @@ describe("Kiosk", () => {
         expect(leaves("Vertex")).toBe(false);
         kiosk.switches.add("calc");
         expect(leaves("Vertex")).toBe(true);
+    });
+
+    it("leaves a figure's construction to the tools it asks for", () => {
+        const c = figure(
+            "A = (0, 0)",
+            "B = (2, 0)",
+            "c = Circle(A, B)",
+            "d = Circle(Midpoint(A, B), 1)",
+            "a = 3",
+        );
+        const kiosk = figureKiosk(c);
+        expect(kioskEntry(kiosk)).toEqual({
+            ks: {
+                t: ["Point", "Midpoint", "Circle", "CircleRadius"],
+                g: ["calc"],
+            },
+        });
+        expect(refusedObjects(c, kiosk).size).toBe(0);
+    });
+
+    it("starts from presets of known tools, and leaving all is no kiosk", () => {
+        for (const [, tools] of PRESETS)
+            expect(tools.filter((id) => !TOOL_IDS.includes(id))).toEqual([]);
+        const all = wholeKiosk(["Carré"]);
+        expect(leavesAll(all, ["Carré"])).toBe(true);
+        all.switches.delete("library");
+        expect(leavesAll(all, ["Carré"])).toBe(false);
+        expect(leavesAll(wholeKiosk([]), ["Carré"])).toBe(false);
     });
 });

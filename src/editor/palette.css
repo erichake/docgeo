@@ -206,3 +206,76 @@
     opacity: 0.35;
     cursor: default;
 }
+/* Setting the student's tools (see KIOSQUE.md). */
+.dge-palette-setup {
+    padding: 8px;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 13px;
+}
+.dge-palette-setup p {
+    margin: 0 0 8px;
+    color: #64748b;
+}
+.dge-palette-starts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 8px;
+}
+.dge-palette-starts button {
+    padding: 3px 9px;
+    border: 1px solid #cbd5e1;
+    border-radius: 999px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+.dge-palette-starts button:hover {
+    border-color: #2563eb;
+    color: #2563eb;
+}
+.dge-palette-setup label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 0;
+    cursor: pointer;
+}
+.dge-palette-setup .dge-dialog-actions {
+    margin-top: 8px;
+}
+.dge-palette-zone:has(> input) {
+    position: relative;
+}
+.dge-palette-zone > input {
+    position: absolute;
+    inset-inline-start: 26px;
+    top: 7px;
+    margin: 0;
+}
+.dge-palette-zone > input + .dge-palette-title span {
+    margin-inline-start: 20px;
+}
+.dge-palette-zone.dge-dropped > .dge-palette-title {
+    opacity: 0.55;
+}
+.dge-palette-grid button.dge-dropped {
+    position: relative;
+    border-style: dashed;
+}
+.dge-palette-grid button.dge-dropped svg {
+    opacity: 0.3;
+}
+.dge-palette-grid button.dge-dropped::after {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    background: linear-gradient(
+        to top right,
+        transparent calc(50% - 1px),
+        #64748b calc(50% - 1px) calc(50% + 1px),
+        transparent calc(50% + 1px)
+    );
+    pointer-events: none;
+}

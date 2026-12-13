@@ -212,6 +212,19 @@ const nl: Texts = {
         palette: "Gereedschapspalet",
         tool_ring: "Gereedschapsring toestaan",
         close_palette: "Gereedschapspalet sluiten",
+        prepare_student: "Voorbereiden voor de leerling",
+        kiosk_hint:
+            "Een klik op een gereedschap houdt het of haalt het weg: de leerling ziet alleen de gehouden gereedschappen.",
+        kiosk_all: "Alles",
+        kiosk_none: "Niets",
+        kiosk_grade6: "Brugklas",
+        kiosk_middle: "Onderbouw",
+        kiosk_high: "Bovenbouw",
+        kiosk_figure: "Gereedschappen van deze figuur",
+        kiosk_input: "Invoerregel",
+        kiosk_calc: "Uitdrukkingen en berekeningen",
+        kiosk_library: "Macrobibliotheek",
+        kiosk_done: "Bevestigen",
         properties_hint:
             "Selecteer een object in de figuur of kies het uit de lijst; ⌘-klik, Ctrl-klik of lang drukken voegt er meer toe. De assen en het rooster stel je in op het tabblad Figuur.",
         several_objects:
