@@ -109,6 +109,7 @@ d'objet se décrit lui-même par sa méthode `dgo()` (type et paramètres).
 | `mac` | macro-constructions (ci-après)           | `[]`       |
 | `wb`  | classeur DocCells de la vue tableur      | `null`     |
 | `cas` | réponses de Giac, par requête            | `{}`       |
+| `ks`  | outils laissés à l'élève (kiosque)       | `null`     |
 
 Classeur DocCells (depuis le 2026-11-20, `TABLEUR.md`) : `wb` est
 l'archive DocCells (`{ format: "doccells", version, … }`), recopiée telle
@@ -127,6 +128,29 @@ Ce n'est qu'un cache : une requête absente (ou écrite autrement par une
 version ultérieure) est simplement redemandée à Giac. Une réponse n'est
 jamais exécutée, seulement relue par la grammaire des formules.
 
+Kiosque (depuis le 2026-12-13, `KIOSQUE.md`) : `ks` est le jeu
+d'outils que le professeur laisse à l'élève, pour tout le fichier (à la
+racine d'un classeur, à côté de `pg`, jamais dans une page). Absent, pas
+de kiosque : tous les outils. Ses trois listes valent `[]` si elles
+manquent, `{}` ne laissant donc rien :
+
+| Clé | Contenu                                                    |
+| --- | ---------------------------------------------------------- |
+| `t` | outils, par leur identifiant, dans l'ordre de la palette   |
+| `m` | macros de la figure, par leur nom                          |
+| `g` | interrupteurs : `input` (ligne de saisie), `calc` (expressions et calcul), `library` (bibliothèque de macros) |
+
+L'identifiant d'un outil est celui d'un bouton de la palette, en anglais,
+indépendant de la langue : le nom interne de sa commande (`Segment`,
+`Midpoint`, qui couvre le milieu de deux points et celui d'un segment),
+ou un nom propre quand plusieurs boutons écrivent la même commande
+(`PointOn`, `CircleRadius`, `ReflectLine`, `SolidIntersection`,
+`Turtle`, `WhenClicked`, `NewMacro`, `NewProgram`…). La liste,
+`TOOL_IDS` de `src/editor/kiosk.ts`, est figée par
+`tests/browser/kiosk.test.ts` : un identifiant ne change jamais. L'éditeur
+ignore ceux qu'il ne connaît pas. Le lecteur ignore `ks` (et
+l'enregistrement du lecteur l'omet).
+
 Motif de fond (depuis le 2026-11-15) : l'image `bgi` est peinte derrière
 toute la figure, par-dessus la couleur `bg`, selon `bgf`, comme en CSS :
 `repeat` en mosaïque depuis le coin en haut à gauche, `repeat-x` et
@@ -138,7 +162,7 @@ de la gauche, `center` centrée à sa taille, `stretch` étirée à la fenêtre,
 
 Un classeur est une suite de figures **indépendantes**, montrées une à la
 fois par des onglets. Sa racine
-n'a que trois clés :
+n'a que trois clés, plus `ks` (kiosque, ci-dessus) :
 
 | Clé   | Contenu                                 | Défaut   |
 | ----- | --------------------------------------- | -------- |

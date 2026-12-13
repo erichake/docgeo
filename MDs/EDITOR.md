@@ -547,8 +547,8 @@ icônes :
   cette ligne pendant la désignation des arguments, au doigt comme à la
   souris.
 
-Plus tard : des jeux d'outils choisis par l'enseignant (« Collège début »,
-« Tout »…), enregistrés dans la figure ou passés par l'URL. Un anneau à deux
+Jeux d'outils choisis par l'enseignant (mode kiosque) : voir `KIOSQUE.md`.
+Plus tard : un anneau à deux
 niveaux (familles, puis outils) seulement si l'anneau reste trop dense.
 
 ## Menu des outils
@@ -930,9 +930,8 @@ l'anneau et du clavier : le menu des outils est retiré.
   choisir un outil la referme. Sous 500 px, la barre étant pleine, son
   bouton passe à droite de la ligne de saisie.
 
-Plus tard, la palette sera la vitrine des jeux d'outils choisis par
-l'enseignant (section « Anneau d'outils »), comme les sessions restreintes
-de CaRMetal, enregistrés dans la figure (voir `DGO.md`).
+La palette est la vitrine des jeux d'outils choisis par l'enseignant,
+comme les sessions restreintes de CaRMetal : voir `KIOSQUE.md`.
 
 ## Actions sur l'objet sélectionné
 

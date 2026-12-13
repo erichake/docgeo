@@ -25,7 +25,6 @@ import {
     importDgo,
     readDgo,
     readDgoFile,
-    writeDgo,
     type DgoFigure,
     type Region,
     type Workbook,
@@ -36,13 +35,13 @@ import { droppedFigures, dropFigures, hasFiles } from "../drop";
 import { FIGURE_URL, fetchFigure } from "../figure_url";
 import { DIR, LANG } from "../i18n";
 import {
+    describeBook,
     forgetValues,
     importForeign,
     leavePage,
     openFigureFile,
     showTabs,
     useWorkbook,
-    writeWorkbook,
 } from "../workbook";
 import type { construction_object } from "../objects/construction_object";
 import type { grid_object } from "../objects/grid_object";
@@ -176,6 +175,7 @@ import {
     type MenuItems,
 } from "./menus";
 import { embedded, embedEditor, requestSave } from "./embed";
+import { kioskEntry, readKiosk, type Kiosk } from "./kiosk";
 import { toolsMenu as applicationToolsMenu } from "./about";
 import { hideGhosts, showGhosts, toggleGhost, withHidden } from "./eraser";
 import { message, type MessageKey } from "./messages";
@@ -7980,7 +7980,10 @@ async function save(as = false): Promise<void> {
 async function savePage(): Promise<void> {
     await recording;
     const { name } = book!.pages[book!.current];
-    await saveOther(() => asSaved(() => writeDgo(scene())), `${name}.dgo`);
+    await saveOther(
+        () => asSaved(async () => withKiosk(await describeDgo(scene()))),
+        `${name}.dgo`,
+    );
 }
 
 // The region of the figure that the palette or the properties, over it,
@@ -8044,8 +8047,17 @@ async function saveFigure(): Promise<Blob> {
     return asSaved(write);
 }
 
-const write = (): Promise<Blob> =>
-    book ? writeWorkbook(book, scene()) : writeDgo(scene());
+const write = async (): Promise<Blob> =>
+    withKiosk(
+        await (book ? describeBook(book, scene()) : describeDgo(scene())),
+    );
+
+// The tools the teacher leaves to the student, those of the file opened (see
+// KIOSQUE.md).
+let kiosk: Kiosk | null = null;
+
+const withKiosk = (file: object): Promise<Blob> =>
+    gzipped({ ...file, ...kioskEntry(kiosk) });
 
 // A figure opened from `name`, a file name or a URL, which a save writes back
 // to if `from` is its file, or, if `name` is null, a page of the workbook,
@@ -8113,16 +8125,20 @@ async function openFile(
     from?: Promise<FileSystemHandle | null> | FileSystemHandle,
 ): Promise<string[]> {
     let found: Workbook | null = null;
+    let tools: Kiosk | null = null;
     const unsupported = await open(
         file.name,
         async (c) => {
-            const figure = await openFigureFile(c, await figureFile(file));
+            const dgo = await figureFile(file);
+            const figure = await openFigureFile(c, dgo);
             found = figure.book;
+            if (/\.dgo$/i.test(dgo.name)) tools = readKiosk(await dgoJson(dgo));
             return figure.unsupported;
         },
         await from,
     );
     setBook(found);
+    kiosk = tools;
     return unsupported;
 }
 
@@ -9654,6 +9670,7 @@ async function askNewFigure(): Promise<void> {
 
 async function newFigure(): Promise<void> {
     setBook(null);
+    kiosk = null;
     await open("figure", async (c) => {
         readDgo(c, blank(c));
         return [];

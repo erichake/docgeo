@@ -3,7 +3,6 @@ import {
     describeDgo,
     describeWorkbook,
     figureObjects,
-    gzipped,
     importDgo,
     readDgoFile,
     type Workbook,
@@ -269,14 +268,11 @@ export const importForeign = async (
         : (await import("./dgp_importer")).importDgp(c, await file.text());
 
 // With its page shown as it is in `c`.
-export async function writeWorkbook(
-    book: Workbook,
-    c: construction,
-): Promise<Blob> {
+export async function describeBook(book: Workbook, c: construction) {
     const page = book.pages[book.current];
     page.figure = await describeDgo(c);
     shareGlobals(book.pages, pageGlobals(page));
-    return gzipped(describeWorkbook(book));
+    return describeWorkbook(book);
 }
 
 let tabs: DOMElement | null = null;

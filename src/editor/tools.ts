@@ -52,6 +52,10 @@ export interface Tool {
     family: Family;
     // Its name, when its command has more than one item.
     label?: MessageKey;
+    // Its item's, which a figure saves: its command's name, or one of its
+    // own for one of several items of a command (see KIOSQUE.md). Never
+    // changed.
+    id: string;
     // A point's, made also in the void or where two objects cross.
     anywhere?: boolean;
 }
@@ -92,6 +96,7 @@ function tool(
         command,
         overload: command.overloads[overload],
         icon,
+        id: name,
     } as Tool;
 }
 
@@ -100,13 +105,18 @@ const forms = (name: string, count: number, icon: string): Tool[] =>
     Array.from({ length: count }, (_, overload) => tool(name, overload, icon));
 
 // The tool of an item of its own among its command's.
-const labelled = (label: MessageKey, tool: Tool): Tool =>
-    Object.assign(tool, { label });
+const labelled = (label: MessageKey, id: string, tool: Tool): Tool =>
+    Object.assign(tool, { label, id });
 
 // The program of the gesture on a point (a click on a text), or of the
 // change of an expression's value (see startEvent in main.ts).
-const event = (label: MessageKey, gesture: Gesture | null, icon: string) =>
-    Object.assign(labelled(label, tool("List", 0, icon, "event")), {
+const event = (
+    label: MessageKey,
+    id: string,
+    gesture: Gesture | null,
+    icon: string,
+) =>
+    Object.assign(labelled(label, id, tool("List", 0, icon, "event")), {
         gesture,
     });
 
@@ -129,6 +139,7 @@ const FAMILIES: [
             [
                 labelled(
                     "tool_point_on",
+                    "PointOn",
                     tool("Point", 0, CONSTRUCTION_ICONS.PointOn, "point"),
                 ),
             ],
@@ -208,12 +219,14 @@ const FAMILIES: [
             [
                 labelled(
                     "tool_circle_point",
+                    "Circle",
                     tool("Circle", 0, CONSTRUCTION_ICONS.CirclePoint),
                 ),
             ],
             [
                 labelled(
                     "tool_circle_radius",
+                    "CircleRadius",
                     tool("Circle", 1, CONSTRUCTION_ICONS.CircleRadius),
                 ),
             ],
@@ -230,10 +243,12 @@ const FAMILIES: [
             // given; the axis, then a point.
             labelled(
                 "tool_circle_direction",
+                "CircleDirection",
                 tool("Circle", 2, CONSTRUCTION_ICONS.CircleDirection),
             ),
             labelled(
                 "tool_circle_axis",
+                "CircleAxis",
                 tool("Circle", 3, CONSTRUCTION_ICONS.CircleAxis),
             ),
             // Three points, in the plane or in space, or a conic then two
@@ -274,12 +289,14 @@ const FAMILIES: [
             [
                 labelled(
                     "tool_central",
+                    "ReflectPoint",
                     tool("Reflect", 0, CONSTRUCTION_ICONS.ReflectPoint),
                 ),
             ],
             [
                 labelled(
                     "tool_axial",
+                    "ReflectLine",
                     tool("Reflect", 1, CONSTRUCTION_ICONS.ReflectLine),
                 ),
             ],
@@ -291,6 +308,7 @@ const FAMILIES: [
             // In space: the axis, then the point.
             labelled(
                 "tool_rotation_axis",
+                "RotationAxis",
                 tool("Rotation", 2, CONSTRUCTION_ICONS.RotationAxis),
             ),
             // The vector, then the point.
@@ -337,6 +355,7 @@ const FAMILIES: [
             // where two meet.
             labelled(
                 "tool_solid_intersection",
+                "SolidIntersection",
                 tool(
                     "Intersection",
                     1,
@@ -403,7 +422,11 @@ const FAMILIES: [
         [],
         [
             // The list it draws (see openTurtle in main.ts).
-            labelled("turtle", tool("List", 0, ACTION_ICONS.turtle, "turtle")),
+            labelled(
+                "turtle",
+                "Turtle",
+                tool("List", 0, ACTION_ICONS.turtle, "turtle"),
+            ),
             tool(
                 "Button",
                 0,
@@ -416,30 +439,35 @@ const FAMILIES: [
             ),
             event(
                 "when_dragged",
+                "WhenDragged",
                 "drag",
                 path("M4 20l7-7M6 13h5v5") +
                     accent(`<circle cx="16" cy="8" r="3"/>`),
             ),
             event(
                 "when_pressed",
+                "WhenPressed",
                 "down",
                 path("M12 2v9m-3-3 3 3 3-3") +
                     accent(`<circle cx="12" cy="17" r="3"/>`),
             ),
             event(
                 "when_released",
+                "WhenReleased",
                 "up",
                 path("M12 11V2M9 5l3-3 3 3") +
                     accent(`<circle cx="12" cy="17" r="3"/>`),
             ),
             event(
                 "when_clicked",
+                "WhenClicked",
                 "click",
                 path("M10 10l4 11 2-5 5-2Z") +
                     accent(path("M7 2v3M2 7h3M3.5 3.5l2 2")),
             ),
             event(
                 "when_changed",
+                "WhenChanged",
                 null,
                 path("M4 9h14l-3-3") + accent(path("M20 15H6l3 3")),
             ),
@@ -454,6 +482,7 @@ const FAMILIES: [
             [
                 labelled(
                     "family_macros",
+                    "Macros",
                     tool(
                         "List",
                         0,
@@ -468,6 +497,7 @@ const FAMILIES: [
             // Defined from the figure (see startMacro in main.ts).
             labelled(
                 "new_macro",
+                "NewMacro",
                 tool(
                     "List",
                     0,

@@ -18,7 +18,7 @@ import { parseFormula } from "../../src/import/dgp_formula";
 import { setValue } from "../../src/objects/expression_object";
 import type { list_object } from "../../src/objects/list_object";
 import type { point_on_object } from "../../src/objects/point_on_object";
-import { leavePage, openFigureFile, writeWorkbook } from "../../src/workbook";
+import { describeBook, leavePage, openFigureFile } from "../../src/workbook";
 import { createConstruction, disposeFigures } from "./figures";
 
 disposeFigures();
@@ -194,7 +194,10 @@ describe("workbooks", () => {
         const reopened = (
             await openFigureFile(
                 other,
-                new File([await writeWorkbook(opened, c)], "classeur.dgo"),
+                new File(
+                    [await gzipped(await describeBook(opened, c))],
+                    "classeur.dgo",
+                ),
             )
         ).book!;
         expect(reopened.current).toBe(0);

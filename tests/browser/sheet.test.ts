@@ -14,7 +14,7 @@ import { $ } from "../../src/dom";
 import { isCommand } from "../../src/editor/catalog";
 import { add, resolve } from "../../src/editor/figure";
 import { parseLine } from "../../src/editor/text";
-import { openFigureFile, writeWorkbook } from "../../src/workbook";
+import { describeBook, openFigureFile } from "../../src/workbook";
 import { createConstruction, disposeFigures } from "./figures";
 
 disposeFigures();
@@ -72,7 +72,7 @@ describe("sheet views", () => {
         const c = createConstruction([800, 600]);
         const opened = (await openFigureFile(c, new File([book], "t.dgo")))
             .book!;
-        const written = await dgoJson(await writeWorkbook(opened, c));
+        const written = await describeBook(opened, c);
         expect(written).toEqual(await dgoJson(book));
     });
 
@@ -516,7 +516,9 @@ describe("cells picked while a line is typed", () => {
         // Not to cover the cells.
         // Hidden when closed, which its state remembers.
         if (page.body.classList.contains("dge-palette-open"))
-            page.querySelector<HTMLElement>(".dge-bar .dge-palette-button")!.click();
+            page.querySelector<HTMLElement>(
+                ".dge-bar .dge-palette-button",
+            )!.click();
         const iframe = page.querySelector(".docgeo-sheet > iframe")!;
         const frame = (iframe as HTMLIFrameElement)
             .contentWindow! as typeof window;
@@ -551,9 +553,7 @@ describe("cells picked while a line is typed", () => {
         expect(page.activeElement).toBe(field);
         expect(field.selectionStart).toBe(14);
         expect(on()).toBe(false);
-        expect(
-            page.querySelector(".dge-bar")!.getClientRects().length,
-        ).toBe(1);
+        expect(page.querySelector(".dge-bar")!.getClientRects().length).toBe(1);
         // Another press inserts another reference.
         field.setRangeText(" + ", 14, 14, "end");
         await commands.mouse("move", ...at(0, 0));
@@ -739,13 +739,7 @@ describe("cells that read the figure", () => {
                     formula(1, 0, "=A1*2"),
                     formula(2, 0, `=GEO("e")&"!"`),
                 ],
-                [
-                    "A = (1, 2)",
-                    "d = x(A)",
-                    'e = "a"',
-                    "m = !A2 + 1",
-                    "t = !A3",
-                ],
+                ["A = (1, 2)", "d = x(A)", 'e = "a"', "m = !A2 + 1", "t = !A3"],
             ),
             format: "dgo",
         });

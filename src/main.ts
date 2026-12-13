@@ -1,5 +1,5 @@
 import { construction } from "./construction";
-import { describeDgo, importDgo, type Workbook, writeDgo } from "./dgo";
+import { describeDgo, gzipped, importDgo, type Workbook } from "./dgo";
 import { $, type DOMElement } from "./dom";
 import { dropFigures } from "./drop";
 import { embed } from "./embed";
@@ -7,7 +7,7 @@ import { FIGURE_URL, fetchFigure } from "./figure_url";
 import { fitFigure, fitPage } from "./fit";
 import { DIR, t } from "./i18n";
 import { preferences } from "./preferences";
-import { leavePage, openFigureFile, showTabs, writeWorkbook } from "./workbook";
+import { describeBook, leavePage, openFigureFile, showTabs } from "./workbook";
 
 class docgeo {
     prefs: preferences;
@@ -105,9 +105,11 @@ if (!search.has("embed") && fit === null)
 
 async function saveFigure(name: string): Promise<void> {
     const href = URL.createObjectURL(
-        await (book
-            ? writeWorkbook(book, DOCGEO.scene)
-            : writeDgo(DOCGEO.scene)),
+        await gzipped(
+            await (book
+                ? describeBook(book, DOCGEO.scene)
+                : describeDgo(DOCGEO.scene)),
+        ),
     );
     (
         $.create("a")
