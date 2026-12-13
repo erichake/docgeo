@@ -1520,6 +1520,16 @@ caché, dans la même étape d'annulation (2026-11-25). Un point ou un objet
 de géométrie donné par des coordonnées n'y touche pas, une redéfinition
 non plus.
 
+Section « Position dans la fenêtre » (2026-12-12) : les objets placés en
+pixels (expression non attachée à un point, bouton, image placée dans la
+fenêtre, cadre HTML) montrent x et y depuis le coin haut gauche de leur
+vue. « Ramener dans la fenêtre » y ramène ceux qui sont dessinés hors de
+leur vue : la sélection dans l'onglet Objet, tous ceux de la figure dans
+l'onglet Figure. Ils bougent ensemble, d'une même translation par vue, pour
+garder leur disposition, puis chacun encore dehors est recalé contre le
+bord (`intoView`). Écarté : recaler à l'affichage dans le lecteur, qui
+changerait le rendu de DGPad.
+
 Le panneau se ferme par sa croix, son bouton ou Échap. Sous 900 px, les deux
 panneaux s'ouvrent alternativement ; sous 600 px, les propriétés recouvrent
 la figure. La barre tient toujours sur une ligne à 320 px. Tout le code

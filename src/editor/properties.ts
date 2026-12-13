@@ -24,6 +24,7 @@ import { polygon_object } from "../objects/polygon_object";
 import { segment_object } from "../objects/segment_object";
 import { sequence_object } from "../objects/sequence_object";
 import { text_object } from "../objects/text_object";
+import type { Vec2 } from "../vec";
 import { blocksView, isTurtle, releaseBlocks } from "./blocks/view";
 import { accepts } from "./catalog";
 import {
@@ -85,6 +86,8 @@ const SCRUB = {
     knob_size: { pixel: 0.1 },
     knob_fill_opacity: { pixel: 0.5 },
     animation_speed: { pixel: 0.02, relative: true },
+    window_x: { pixel: 1 },
+    window_y: { pixel: 1 },
 } satisfies Partial<Record<MessageKey, Scrub>>;
 
 // Whose value the figure writes beside it.
@@ -108,6 +111,83 @@ const defined = (object: construction_object): object is Defined =>
         )) ||
     object instanceof panel_object ||
     object instanceof button_object;
+
+// Placed in pixels from the top left corner of its view, not following the
+// figure.
+type Pinned = expression_object | button_object | image_object | panel_object;
+const pinned = (object: construction_object): object is Pinned =>
+    (object instanceof expression_object && !object.anchor) ||
+    object instanceof button_object ||
+    (object instanceof image_object && !!object.screen) ||
+    object instanceof panel_object;
+const pinnedAt = (object: Pinned): Vec2 =>
+    object instanceof panel_object
+        ? [object.box[0], object.box[1]]
+        : object.screen!;
+function pinAt(object: Pinned, [x, y]: Vec2): void {
+    if (object instanceof panel_object)
+        object.box = [x, y, object.box[2], object.box[3]];
+    else object.screen = [x, y];
+}
+
+// Brought back into its view, at this distance from its edge, from where
+// it is drawn past it, which doesn't move what shows whole.
+const WINDOW_MARGIN = 10;
+type Box = [number, number, number, number];
+const intoBox = ([left, top, right, bottom]: Box, view: DOMRect): Vec2 => {
+    const shift = (lo: number, hi: number, min: number, max: number) =>
+        lo < min
+            ? min + WINDOW_MARGIN - lo
+            : hi > max
+              ? Math.max(max - WINDOW_MARGIN - hi, min + WINDOW_MARGIN - lo)
+              : 0;
+    return [
+        shift(left, right, view.left, view.right),
+        shift(top, bottom, view.top, view.bottom),
+    ];
+};
+// Those past their view move together, as they were placed, then each
+// still past it alone.
+function intoView(objects: Pinned[]): Pinned[] {
+    const viewOf = (object: Pinned) =>
+        object.C.views[object.view].svg.dom().getBoundingClientRect();
+    const out = objects.flatMap((object): [Pinned, Box][] => {
+        if (!object.hasView) return [];
+        const { left, top, right, bottom, width, height } = object.dom
+            .dom()
+            .getBoundingClientRect();
+        const box: Box = [left, top, right, bottom];
+        // Not drawn.
+        return (width || height) && intoBox(box, viewOf(object)).some(Boolean)
+            ? [[object, box]]
+            : [];
+    });
+    new Set(out.map(([object]) => object.view)).forEach((index) => {
+        const group = out.filter(([object]) => object.view === index);
+        const view = viewOf(group[0][0]);
+        const [gx, gy] = intoBox(
+            group.reduce(
+                (union, [, box]): Box => [
+                    Math.min(union[0], box[0]),
+                    Math.min(union[1], box[1]),
+                    Math.max(union[2], box[2]),
+                    Math.max(union[3], box[3]),
+                ],
+                [Infinity, Infinity, -Infinity, -Infinity],
+            ),
+            view,
+        );
+        group.forEach(([object, [left, top, right, bottom]]) => {
+            const [dx, dy] = intoBox(
+                [left + gx, top + gy, right + gx, bottom + gy],
+                view,
+            );
+            const [x, y] = pinnedAt(object);
+            pinAt(object, [Math.round(x + gx + dx), Math.round(y + gy + dy)]);
+        });
+    });
+    return out.map(([object]) => object);
+}
 
 // A command's line longer than this widens the panel, which lays it out
 // within the next.
@@ -300,6 +380,15 @@ export function propertiesPanel(options: {
                 figure: options.figure,
                 rebuild: showFigure,
             }),
+        );
+        const placed = () => figureObjects(options.scene()).filter(pinned);
+        if (!placed().length) return;
+        const back = bringBack(placed);
+        figureFields.push(back);
+        figurePane.add(
+            $.create("section")
+                .cls("dge-property-section")
+                .add($.create("h3").text(message("window_position")), back),
         );
     }
 
@@ -681,6 +770,28 @@ export function propertiesPanel(options: {
             },
             false,
         );
+    }
+
+    // Its objects drawn past the edge of their view brought back into it.
+    function bringBack(targets: () => Pinned[], done?: () => void): DOMElement {
+        const button = $.create("button")
+            .cls("dge-add-program")
+            .att("type", "button")
+            .append(
+                '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM12 8v8M8 12h8"/></svg>',
+            )
+            .add($.create("span").text(message("bring_back")));
+        button.on("click", () => {
+            const moved = intoView(targets());
+            if (!moved.length) return options.error(message("all_in_view"));
+            moved.forEach((object) => object.createSVG());
+            const c = options.scene();
+            c.invalidateProjection();
+            c.flush();
+            done?.();
+            options.changed();
+        });
+        return button;
     }
 
     // The settings common to the objects, the name and the definition of a
@@ -1298,6 +1409,32 @@ export function propertiesPanel(options: {
                 object.inputLength = value;
             },
         );
+        const placed = objects.filter(pinned);
+        if (common(placed)) {
+            const position = section("window_position");
+            (["window_x", "window_y"] as const).forEach((key, axis) =>
+                number(
+                    position,
+                    key,
+                    placed,
+                    (object) => Math.round(pinnedAt(object)[axis]),
+                    -100000,
+                    100000,
+                    1,
+                    (object, value) => {
+                        const at = [...pinnedAt(object)] as [number, number];
+                        at[axis] = value;
+                        pinAt(object, at);
+                    },
+                ),
+            );
+            const back = bringBack(
+                () => placed,
+                () => select(selected),
+            );
+            fields.push(back);
+            position.add(back);
+        }
         const animated = objects.filter(
             (object): object is point_on_object | expression_object =>
                 // Not on a surface.
@@ -1715,9 +1852,7 @@ export function propertiesPanel(options: {
                     key: object?.name ?? "",
                     degrees: c.degrees,
                     free:
-                        owner instanceof sequence_object
-                            ? owner.variables
-                            : [],
+                        owner instanceof sequence_object ? owner.variables : [],
                     figure: blocksFigure(c, owner),
                     owner: owner?.name ?? "",
                     starts: owner ? starts(owner) : [],

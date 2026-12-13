@@ -362,6 +362,51 @@ describe("Object properties", () => {
         properties.panel.dispose();
     });
 
+    it("places an expression in its window and brings back what is drawn past it", () => {
+        const { c, properties, field, change, changes } = setup();
+        add(c, resolve(c, parseLine("E = 3", isCommand)));
+        add(c, resolve(c, parseLine("F = 4", isCommand)));
+        const [E, F] = ["E", "F"].map(
+            (name) => c.getObj(name) as expression_object,
+        );
+        E.screen = [1200, 2000];
+        F.screen = [100, 100];
+        [E, F].forEach((object) => object.createSVG());
+        c.flush();
+        properties.select(E);
+        expect(field("window_x").value).toBe("1200");
+        change("window_y", "40");
+        expect(E.screen).toEqual([1200, 40]);
+        const back = () =>
+            properties.panel
+                .findAll("button")
+                .find(
+                    (button) =>
+                        button.dom().textContent === message("bring_back"),
+                )!
+                .dom() as HTMLButtonElement;
+        back().click();
+        const box = E.dom.dom().getBoundingClientRect();
+        const view = c.views[0].svg.dom().getBoundingClientRect();
+        expect(box.right).toBeLessThanOrEqual(view.right);
+        expect(E.screen[1]).toBe(40);
+        expect(field("window_x").value).toBe(String(E.screen[0]));
+        expect(changes()).toBe(2);
+        // From the figure tab, all those past their view, others kept.
+        E.screen = [-500, 900];
+        E.createSVG();
+        c.flush();
+        (
+            properties.panel.findAll("[role=tab]")[1].dom() as HTMLElement
+        ).click();
+        back().click();
+        expect(E.screen[0]).toBeGreaterThanOrEqual(0);
+        expect(E.screen[1]).toBeLessThan(600);
+        expect(F.screen).toEqual([100, 100]);
+        expect(changes()).toBe(3);
+        properties.panel.dispose();
+    });
+
     it("refreshes the picker and restores animation settings", async () => {
         const { c, properties, field, change } = setup();
         const point = add(
