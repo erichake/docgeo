@@ -1219,6 +1219,15 @@ export async function blocksEditor(
     };
     // A procedure returns the value of its last statement only.
     delete Blockly.Blocks.procedures_ifreturn;
+    // Inline, as every block: Blockly puts a call's arguments in a column.
+    ["procedures_callnoreturn", "procedures_callreturn"].forEach((type) => {
+        const call = Blockly.Blocks[type];
+        const init = call.init!;
+        call.init = function (this: Blockly.Block) {
+            init.call(this);
+            this.setInputsInline(true);
+        };
+    });
     const workspace = Blockly.inject(host, {
         renderer: "zelos",
         theme: theme(),
@@ -1466,6 +1475,8 @@ export async function blocksEditor(
         scope.block!.previousConnection || scope.block!.id.startsWith(ROOT)
             ? disabling(scope, event)
             : "hidden";
+    // The program's text alone is kept, not the shape of its blocks.
+    menu.getItem("blockInline")!.preconditionFn = () => "hidden";
     menu.register({
         id: "dg_copy_all",
         scopeType: WORKSPACE,
