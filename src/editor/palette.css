@@ -64,15 +64,30 @@
 .dge-editor:not(.dge-palette-open) .dge-palette + .dge-resize {
     display: none;
 }
+/* Tabs, padlock and close button on one line, the tabs narrowed if need
+   be: cut in Greek only. */
+.dge-palette .dge-crowded .dge-action {
+    width: 28px;
+}
+.dge-crowded .dge-palette-tabs button {
+    font-size: 12px;
+}
 .dge-palette-tabs {
     display: flex;
+    flex: 1;
     gap: 2px;
+    min-width: 0;
     padding: 2px;
     border-radius: 8px;
     background: #f1f5f9;
 }
 .dge-palette-tabs button {
-    padding: 4px 12px;
+    flex: auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 4px 6px;
     border: 0;
     border-radius: 6px;
     background: none;
@@ -81,6 +96,9 @@
     font-weight: 600;
     color: #64748b;
     cursor: pointer;
+}
+.dge-palette-tabs button:first-child {
+    flex-shrink: 0;
 }
 .dge-palette-tabs button:hover {
     color: #1f2937;

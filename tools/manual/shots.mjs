@@ -259,11 +259,16 @@ export const SHOTS = [
         // « Prepare for students » from grade 6.
         file: "palette-eleve.webp",
         page: "editor.html",
-        run: async ({ page, type, button, t }) => {
+        run: async ({ page, type, t }) => {
             await type(TRIANGLE);
-            await button("palette");
-            await page.waitForTimeout(400);
-            await button("prepare_student");
+            await page.click(
+                `.dge-menubar > div > button:has-text("${await t("menu_tools")}")`,
+            );
+            await page
+                .locator(".dge-menu-popup > button", {
+                    hasText: await t("prepare_student"),
+                })
+                .click();
             await page
                 .getByRole("button", {
                     name: await t("kiosk_grade6"),

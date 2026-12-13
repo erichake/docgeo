@@ -75,13 +75,9 @@ export function toolPalette(host: {
     // The tools being set for the student, while the palette is set.
     let draft: Kiosk | null = null;
     const names = () => host.macros().map(({ name }) => name);
-    const prepare = $.create("button")
-        .cls("dge-action")
-        .att("type", "button")
-        .att("aria-label", message("prepare_student"))
-        .att("title", message("prepare_student"))
-        .append(svg(ACTION_ICONS.prepare_student));
-    prepare.on("click", () => {
+    // From the Tools menu, the palette open.
+    const prepare = () => {
+        if (draft) return;
         const saved = host.saved() ?? wholeKiosk(names());
         draft = {
             tools: new Set(saved.tools),
@@ -90,7 +86,15 @@ export function toolPalette(host: {
         };
         panel.dom().scrollTop = 0;
         refresh();
-    });
+    };
+    // In a frame, without menu bar nor tabs, its button in the header.
+    const mortarboard = $.create("button")
+        .cls("dge-action")
+        .att("type", "button")
+        .att("aria-label", message("prepare_student"))
+        .att("title", message("prepare_student"))
+        .append(svg(ACTION_ICONS.prepare_student));
+    mortarboard.on("click", prepare);
     const padlock = $.create("button").cls("dge-action").att("type", "button");
     padlock.on("click", host.lock);
     let locked: boolean | null = null;
@@ -198,13 +202,15 @@ export function toolPalette(host: {
         .att("role", "tablist")
         .add(...tabs);
     const heading = $.create("h2").text(message("palette"));
-    panel.add(
-        $.create("div")
-            .cls("dge-panel-header")
-            .add(host.supplied ? tablist : heading, padlock, prepare, close),
-        setup,
-        zones,
-    );
+    const header = $.create("div")
+        .cls("dge-panel-header")
+        .add(
+            host.supplied ? tablist : heading,
+            padlock,
+            ...(host.supplied ? [] : [mortarboard]),
+            close,
+        );
+    panel.add(header, setup, zones);
     let folded: string[] = [];
     try {
         folded = JSON.parse(localStorage.getItem(FOLDED) ?? "[]");
@@ -411,14 +417,13 @@ export function toolPalette(host: {
             !draft &&
             (!kiosk || kiosk.switches.has("library"));
         heading.text(message(draft ? "prepare_student" : "palette"));
-        prepare.stl(
+        mortarboard.stl(
             "display",
             kiosk || draft || host.side === "student" ? "none" : "",
         );
-        padlock.stl(
-            "display",
-            host.saved() && !draft && !host.side ? "" : "none",
-        );
+        const padlocked = !!host.saved() && !draft && !host.side;
+        padlock.stl("display", padlocked ? "" : "none");
+        header.toggleClass("dge-crowded", padlocked && tabbed);
         if (locked !== !!kiosk) {
             locked = !!kiosk;
             const key = locked ? "kiosk_unlock" : "kiosk_lock";
@@ -493,5 +498,5 @@ export function toolPalette(host: {
 
     // The setting dropped, with the figure it was for.
     const drop = () => (draft = null);
-    return { panel, refresh, drop };
+    return { panel, refresh, drop, prepare };
 }

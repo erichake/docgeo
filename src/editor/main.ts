@@ -1624,7 +1624,14 @@ const menus: Menu[] = [
         ],
     },
     { label: message("menu_macros"), items: macrosMenu },
-    applicationToolsMenu(press(helpLink)),
+    applicationToolsMenu(press(helpLink), () =>
+        kiosk || SIDE === "student"
+            ? null
+            : () => {
+                  if (!paletteOpen) setPalette(true);
+                  palette.prepare();
+              },
+    ),
 ];
 if (standalone) $("body").addClass("dge-menus");
 $("body").add(

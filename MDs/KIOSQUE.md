@@ -181,6 +181,16 @@ lignes écrites.
     Section, Patron ; ligne de saisie.
   - **Lycée** : tout sauf la famille « Programmes » et « Nouvelle
     macro » ; ligne de saisie, expressions et calcul.
+- **Accès** (2026-12-13, décision de l'auteur) : « Préparer pour
+  l'élève… » est le premier article du menu Outils, quand aucun kiosque ne
+  s'applique ; il ouvre la palette en réglage. La toque de l'en-tête ne
+  reste que dans une iframe (pas de barre de menus, ni onglets ni
+  cadenas) : avec onglets, cadenas, toque et croix, l'en-tête de 244 px
+  ne tenait pas sur une ligne. Les onglets prennent la place libre et
+  rétrécissent au besoin (texte en 12 px quand le cadenas est là : seul le
+  grec abrège alors « Macros »). Manuel : `menu-outils.html#eleve` et la
+  ligne du menu Outils d'`interface.html` (12 langues), captures
+  régénérées. Poids : moteur et lecteur inchangés, éditeur initial +515 o.
 - **Pas de jeux du professeur dans le navigateur** : une figure modèle
   sert de réserve, « Les outils de cette figure » couvre le cas courant.
 - **Après « Valider »**, le professeur garde tous ses outils, sans trace
