@@ -1824,6 +1824,12 @@ ses méthodes internes et figé dans sa version de 2016.
   DGPad, d'une expression ou d'un bouton, montré avec le programme du
   bouton). Une liste de 2 ou 3 éléments dont l'un est un texte ou une liste
   (`[-1, "choisir..."]`) est un bloc « créer une liste avec », pas un point.
+- **Console** (2026-12-13) : bloc « afficher … avec / sans retour à la
+  ligne » (`dg_print`, `Println` / `Print`, catégorie « Texte »), le
+  « Afficher » de DGPad ; la console (copier, effacer, fermer, déplaçable
+  et redimensionnable) est celle du moteur (voir `DGO.md`, 13). Le bloc
+  « entrée » de DGPad devient « demander … et attendre » suivi de « réponse »
+  (`ASK(q); x = ANSWER();`, `puissance.dgp`).
 - **Programmes Blockly des figures DGPad** (2026-10-19, chantier
   `BLOCS_BLOCKLY.md`) : chaque programme `BLK` des figures de `tests/dgp/`
   fait l'aller-retour (`tests/unit/editor_blocks.test.ts`, qui tient la

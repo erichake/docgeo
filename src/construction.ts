@@ -39,6 +39,8 @@ export type Gesture = "drag" | "down" | "up" | "click";
 
 export interface DgpadLike {
     prefs: preferences;
+    // The figure it shows.
+    scene?: construction;
     mountObject?: (object: construction_object) => void;
     // After the border of two views was moved.
     viewsChanged?: () => void;

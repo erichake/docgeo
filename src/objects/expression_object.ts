@@ -1,6 +1,7 @@
 import { advance, type Animation } from "../animation";
 import type { construction } from "../construction";
 import { $, type DOMElement } from "../dom";
+import { print } from "../script_console";
 import { t } from "../i18n";
 import { derivative } from "../import/dgp_derivative";
 import type { CasFunction } from "../import/cas_formula";
@@ -421,6 +422,7 @@ export function runProgram(
         Object.assign(env, {
             alert: (message: ScriptValue | null) =>
                 message !== null && dialog(message),
+            print: (value, newline) => print(c, value, newline),
             turnView: (direction) => {
                 const [x, y, z] = Array.isArray(direction) ? direction : [];
                 if (
@@ -934,6 +936,7 @@ export class expression_object extends construction_object {
                 callFunction(refs, name, args, view, derivatives),
             functionOf: functionOf(refs, view),
             objectOf: (name) => refs.get(name),
+            print: (value, newline) => print(this.C, value, newline),
             center: (name) => scriptCenter(refs.get(name)!, vec3),
             // An expression_list_object's, which this file can't import.
             turtlePoints: (name) =>

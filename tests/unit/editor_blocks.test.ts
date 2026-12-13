@@ -46,6 +46,7 @@ function run(source: string, degrees = true, numbers = new Set<string>()) {
             NUMBERS[name] ??
             (numbers.has(name) ? 3 : pointOf(name)),
         view: () => ({ ...NO_VIEW, unit: 40, degrees }),
+        print: (value, newline) => styles.push(["print", value, newline]),
         callMethod: (object, method, args) => {
             styles.push([object, method, args]);
             if (object.startsWith("GLOBAL ") && method === "setExpression")
@@ -107,6 +108,12 @@ const PIRATES = import.meta.glob<string>("../dgp/Blockly/pirates.dgp", {
     import: "default",
     eager: true,
 })["../dgp/Blockly/pirates.dgp"];
+
+const PUISSANCE = import.meta.glob<string>("../dgp/Blockly/puissance.dgp", {
+    query: "?raw",
+    import: "default",
+    eager: true,
+})["../dgp/Blockly/puissance.dgp"];
 
 const EVENTS = import.meta.glob<string>("../dgp/Yves_10_Blockly/*.dgp", {
     query: "?raw",
@@ -541,6 +548,61 @@ ALERT("Bonjour " + ANSWER());`;
         expect(steps.next().value).toEqual({ ask: "Quel est ton nom ?" });
         expect(steps.next("Léa").done).toBe(true);
         expect(said).toEqual(["Bonjour Léa"]);
+    });
+
+    it("prints in the console, with a line break or not, as DGPad's Afficher", () => {
+        const source = `for (i = 1; i <= 3; i++) {
+  Print(Math.times(i, i));
+  Print(' ');
+}
+Println(n);
+Println([a, 2]);`;
+        const blocks = JSON.stringify(programBlocks(source, true));
+        ['"dg_print"', '"NEWLINE":"Print"', '"NEWLINE":"Println"'].forEach(
+            (part) => expect(blocks).toContain(part),
+        );
+        expect(roundTrip(source)).toContain('Print(" ");');
+        expect(
+            run(source)
+                .styles.filter((style) => (style as unknown[])[0] === "print")
+                .map((style) => (style as unknown[]).slice(1)),
+        ).toEqual([
+            [1, false],
+            [" ", false],
+            [4, false],
+            [" ", false],
+            [9, false],
+            [" ", false],
+            [4, true],
+            [[2, 2], true],
+        ]);
+    });
+
+    it("asks DGPad's input block's question before its statement, as puissance.dgp", () => {
+        const { sync } = JSON.parse(
+            PUISSANCE.match(/^BLK\(blk_btn,(.*)\);$/m)![1],
+        ).onprogram;
+        const blocks = JSON.stringify(programBlocks(sync, true));
+        ['"dg_ask"', '"dg_answer"', '"dg_print"'].forEach((part) =>
+            expect(blocks).toContain(part),
+        );
+        expect(roundTrip(sync)).toContain(`ASK("quel nombre ?");
+nb = ANSWER();`);
+        const printed: unknown[] = [];
+        const steps = programSteps(parseProgram(sync), {
+            resolveIdentifier: () => null,
+            view: () => NO_VIEW,
+            print: (value, newline) => printed.push([value, newline]),
+        })!;
+        expect(steps.next().value).toEqual({ ask: "quel nombre ?" });
+        expect(steps.next(2).value).toEqual({ ask: "quel exposant ?" });
+        expect(steps.next(10).done).toBe(true);
+        expect(printed).toEqual([[1024, false]]);
+        [
+            "while (parseFloat($L.number2(window.prompt('n'))) > 0) {}",
+            "a = parseFloat($L.number2(window.prompt('n'))) + parseFloat($L.number2(window.prompt('p')));",
+            "a = parseFloat($L.number2(prompt('n')));",
+        ].forEach((source) => expect(() => parseProgram(source)).toThrow());
     });
 
     it("turns other for loops and v++ into blocks, as a program drawing by steps", () => {

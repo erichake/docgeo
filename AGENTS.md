@@ -116,8 +116,11 @@ Les développements doivent servir en priorité :
   valeur d'une expression constante, comme une manipulation, afficher un
   message `ALERT`, dont seul le texte est gardé, attendre (`WAIT(ms)`,
   la figure redessinée pendant l'attente) et poser une question (`ASK`,
-  dont la réponse saisie se lit par `ANSWER()`)) sont lus par le
-  même interpréteur. Les globales Blockly (`GLOBAL_GET`, `GLOBAL_SET`,
+  dont la réponse saisie se lit par `ANSWER()`, bloc « entrée » de DGPad
+  compris)) sont lus par le
+  même interpréteur. Tout programme, expression calculée (« oncompute »)
+  comprise, peut aussi écrire dans la console (`Print`, `Println`, bloc
+  « Afficher » de DGPad, `src/script_console.ts`), en texte seul. Les globales Blockly (`GLOBAL_GET`, `GLOBAL_SET`,
   `GLOBAL_INC`) sont des expressions cachées de la figure, partagées par ses
   programmes et ses boutons (voir `MDs/DGO.md`). Le programme « onchange » d'une expression,
   lancé quand sa valeur change, et les programmes « ondrag », « onmousedown »

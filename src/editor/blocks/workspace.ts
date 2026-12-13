@@ -596,6 +596,20 @@ function defineBlocks(): void {
             style: "text_blocks",
         },
         {
+            type: "dg_print",
+            message0: msg("CONSOLE"),
+            args0: [
+                { type: "input_value", name: "VALUE" },
+                choice("NEWLINE", [
+                    ["CONSOLE_LF", "Println"],
+                    ["CONSOLE_NO_LF", "Print"],
+                ]),
+            ],
+            inputsInline: true,
+            ...statement,
+            style: "text_blocks",
+        },
+        {
             type: "dg_ask",
             message0: msg("ASK"),
             args0: [{ type: "input_value", name: "TEXT" }],
@@ -959,6 +973,9 @@ function toolbox(kinds: string[], owner: string, starts: string[]) {
                     block("text_join"),
                     block("dg_alert", {
                         TEXT: shadow("text", { TEXT: "" }),
+                    }),
+                    block("dg_print", {
+                        VALUE: shadow("text", { TEXT: "" }),
                     }),
                 ],
             },

@@ -895,7 +895,19 @@ alignement]]` police, `[30, url, l, h, zoom, opacité, u]` image (largeur
     endroits, l'interrompt de même jusqu'à la réponse saisie, que lit
     ensuite `ANSWER()` (nombre si elle se lit comme tel, virgule décimale
     acceptée, texte sinon ; `""` avant toute question) : la réponse est
-    propre à chaque lancement. Depuis le 2026-11-15, pour les scripts de
+    propre à chaque lancement. Le bloc « entrée » de DGPad
+    (`parseFloat($L.number2(window.prompt(q)))`) est lu comme un `ASK(q)`
+    placé avant l'instruction qui le contient, où il vaut `ANSWER()` : une
+    seule entrée par instruction, aucune dans le test ou la mise à jour
+    d'une boucle (programme refusé sinon). `Print(valeur)` et `Println(valeur)` (bloc
+    « Afficher » de DGPad, sans ou avec retour à la ligne), permis dans
+    tout programme, expression calculée comprise, écrivent dans une console
+    de la fenêtre (`src/script_console.ts`), ouverte au premier affichage
+    de la figure montrée, vidée quand on la ferme : texte seul, nombres à
+    15 chiffres significatifs (virgule décimale), listes `[a ; b]`, valeur
+    non définie `?` ; elle garde les 1000 dernières lignes et la fin
+    (10 000 caractères) de chacune ; rien n'en est enregistré. Depuis le
+    2026-11-15, pour les scripts de
     GeoGebra (`SetViewDirection`, `SetVisibleInView` d'un axe) :
     `VIEW_DIRECTION([x, y, z])` tourne la vue 3D en une seconde, comme
     GeoGebra, pour regarder le long de ce vecteur, du côté le plus proche de

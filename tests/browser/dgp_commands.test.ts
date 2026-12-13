@@ -130,7 +130,9 @@ BLK(P,{"oncompute":{"xml":"<xml/>","sync":"var blockly_var_temp_var = TURTLE_GET
             c.invalidateGeometry(slider);
             c.OBJS.update();
             expectClose(M.coords.slice(0, 2), points[k].slice(0, 2));
-            expect(value(c, "E1")).toBeCloseTo(Math.hypot(...points[k].slice(0, 2)));
+            expect(value(c, "E1")).toBeCloseTo(
+                Math.hypot(...points[k].slice(0, 2)),
+            );
         }
     });
 
@@ -226,6 +228,48 @@ Text("<select target=\\"choix\\" populate=\\"E1\\"><option value=\\"10\\"></opti
         expect(message.textContent).toBe("BravoOK");
         (message.querySelector("button") as HTMLButtonElement).click();
         expect(message.isConnected).toBe(false);
+    });
+
+    it("prints in a console the programs write to, the last lines kept, which can be copied", async () => {
+        const c = createConstruction();
+        c.dgpad.scene = c;
+        const unsupported = importDgp(
+            c,
+            `s=Expression("s","","0","10","2","0","0");
+e=Expression("e","","","","var bl_a=function(){Println(s);return s};bl_a()","0","0");
+btn=BlocklyButton("btn","OK","0","0");
+many=BlocklyButton("many","OK","0","0");
+BLK(btn,{"onprogram":{"xml":"<xml/>","sync":"for (i = 1; i <= 3; i++) {\\n  Print(i);\\n  Print(' ');\\n}\\nPrintln('<b>fin</b>');\\nPrintln(0.1 + 0.2);\\nPrintln([1 / 3, 'a']);"}});
+BLK(many,{"onprogram":{"xml":"<xml/>","sync":"for (i = 0; i < 2500; i++) {\\n  Println(i);\\n}\\nfor (i = 0; i < 30000; i++) {\\n  Print('x');\\n}"}});`,
+        );
+        expect(unsupported).toEqual([]);
+        c.OBJS.update();
+        (c.getObj("btn") as button_object).run();
+        await frame();
+        const box = document.querySelector(".docgeo-console")!;
+        const pre = box.querySelector("pre")!;
+        expect(pre.textContent).toBe(
+            "2\n1 2 3 <b>fin</b>\n0,3\n[0,333333333333333 ; a]\n",
+        );
+        const slider = c.getObj("s") as expression_object;
+        slider.value = 5;
+        c.invalidateGeometry(slider);
+        c.OBJS.update();
+        await frame();
+        expect(pre.textContent!.split("\n").at(-2)).toBe("5");
+        const [copy, clear, close] = box.querySelectorAll("button");
+        expect(copy.title).toBe(t("copy"));
+        clear.click();
+        await frame();
+        expect(pre.textContent).toBe("");
+        (c.getObj("many") as button_object).run();
+        await frame();
+        const lines = pre.textContent!.split("\n");
+        expect(lines.length).toBe(1001);
+        expect(lines[0]).toBe("1500");
+        expect(lines.at(-1)).toBe("…" + "x".repeat(10000));
+        close.click();
+        expect(box.isConnected).toBe(false);
     });
 
     it("runs an expression's onchange program when its value changes, not as the figure opens", () => {

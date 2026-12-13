@@ -16,6 +16,9 @@ const translations = {
         reset: "إعادة التعيين",
         fullscreen: "ملء الشاشة",
         edit_figure: "تعديل الشكل",
+        console: "وحدة التحكم",
+        copy: "نسخ",
+        clear: "مسح",
     },
     de: {
         splash_tagline: "Einfach - Schnell",
@@ -33,6 +36,9 @@ const translations = {
         reset: "Zurücksetzen",
         fullscreen: "Vollbild",
         edit_figure: "Figur bearbeiten",
+        console: "Konsole",
+        copy: "Kopieren",
+        clear: "Leeren",
     },
     el: {
         splash_tagline: "Απλό - Γρήγορο",
@@ -50,6 +56,9 @@ const translations = {
         reset: "Επαναφορά",
         fullscreen: "Πλήρης οθόνη",
         edit_figure: "Επεξεργασία του σχήματος",
+        console: "Κονσόλα",
+        copy: "Αντιγραφή",
+        clear: "Εκκαθάριση",
     },
     en: {
         splash_tagline: "Simple - Fast",
@@ -67,6 +76,9 @@ const translations = {
         reset: "Reset",
         fullscreen: "Full screen",
         edit_figure: "Edit the figure",
+        console: "Console",
+        copy: "Copy",
+        clear: "Clear",
     },
     es: {
         splash_tagline: "Simple - Rápido",
@@ -84,6 +96,9 @@ const translations = {
         reset: "Restablecer",
         fullscreen: "Pantalla completa",
         edit_figure: "Editar la figura",
+        console: "Consola",
+        copy: "Copiar",
+        clear: "Borrar",
     },
     fr: {
         splash_tagline: "Simple - Rapide",
@@ -101,6 +116,9 @@ const translations = {
         reset: "Réinitialiser",
         fullscreen: "Plein écran",
         edit_figure: "Modifier la figure",
+        console: "Console",
+        copy: "Copier",
+        clear: "Effacer",
     },
     hi: {
         splash_tagline: "सरल - तेज़",
@@ -118,6 +136,9 @@ const translations = {
         reset: "रीसेट करें",
         fullscreen: "पूर्ण स्क्रीन",
         edit_figure: "आकृति संपादित करें",
+        console: "कंसोल",
+        copy: "कॉपी करें",
+        clear: "साफ़ करें",
     },
     it: {
         splash_tagline: "Semplice - Veloce",
@@ -135,6 +156,9 @@ const translations = {
         reset: "Ripristina",
         fullscreen: "Schermo intero",
         edit_figure: "Modifica la figura",
+        console: "Console",
+        copy: "Copia",
+        clear: "Cancella",
     },
     nl: {
         splash_tagline: "Eenvoudig - Snel",
@@ -152,6 +176,9 @@ const translations = {
         reset: "Herstellen",
         fullscreen: "Volledig scherm",
         edit_figure: "Figuur bewerken",
+        console: "Console",
+        copy: "Kopiëren",
+        clear: "Wissen",
     },
     pt: {
         splash_tagline: "Simples - Rápido",
@@ -169,6 +196,9 @@ const translations = {
         reset: "Redefinir",
         fullscreen: "Tela cheia",
         edit_figure: "Editar a figura",
+        console: "Console",
+        copy: "Copiar",
+        clear: "Limpar",
     },
     zh: {
         splash_tagline: "简单 - 快速",
@@ -186,6 +216,9 @@ const translations = {
         reset: "重置",
         fullscreen: "全屏",
         edit_figure: "编辑图形",
+        console: "控制台",
+        copy: "复制",
+        clear: "清空",
     },
     "zh-TW": {
         splash_tagline: "簡單 - 快速",
@@ -202,6 +235,9 @@ const translations = {
         reset: "重設",
         fullscreen: "全螢幕",
         edit_figure: "編輯圖形",
+        console: "主控台",
+        copy: "複製",
+        clear: "清除",
     },
 };
 

@@ -948,6 +948,15 @@ class Decompiler {
                 type: "dg_alert",
                 inputs: { TEXT: value(this.value(node.args[0])) },
             };
+        if (
+            node.kind === "call" &&
+            (node.fn === "Print" || node.fn === "Println")
+        )
+            return {
+                type: "dg_print",
+                fields: { NEWLINE: node.fn },
+                inputs: { VALUE: value(this.value(node.args[0])) },
+            };
         if (node.kind === "call" && node.fn === "ASK")
             return {
                 type: "dg_ask",
@@ -1517,6 +1526,8 @@ const isStatement = (node: FormulaNode): boolean =>
     (node.kind === "call" &&
         [
             "ALERT",
+            "Print",
+            "Println",
             "WAIT",
             "ASK",
             "VIEW_DIRECTION",
@@ -1980,6 +1991,11 @@ class Generator {
                 );
             case "dg_alert":
                 return call("ALERT", this.arg(block, "TEXT", '""'));
+            case "dg_print":
+                return call(
+                    fields.NEWLINE === "Print" ? "Print" : "Println",
+                    this.arg(block, "VALUE", '""'),
+                );
             case "dg_wait":
                 return call("WAIT", this.arg(block, "MS"));
             case "dg_view_direction":

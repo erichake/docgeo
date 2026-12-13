@@ -85,7 +85,8 @@ export type FormulaFn =
     | ListFn;
 
 // DGPad's own names for its operators, also applying to lists, its view
-// restrictions (see restrictView), Blockly's message (see alert), a
+// restrictions (see restrictView), Blockly's message and console (see
+// alert and print), a
 // button's wait, question and its answer (see programSteps), and DocGeo's
 // turn of the 3D view, show of an axis or of the grid, centering of the
 // view, erasing of the traces and background color (see turnView, showAxis,
@@ -100,6 +101,8 @@ type ListFn =
     | "restrictTheta"
     | "restrictPhi"
     | "ALERT"
+    | "Print"
+    | "Println"
     | "WAIT"
     | "ASK"
     | "ANSWER"
@@ -182,6 +185,8 @@ const FORMULA_ARITY: Record<FormulaFn, number> = {
     restrictTheta: 1,
     restrictPhi: 1,
     ALERT: 1,
+    Print: 1,
+    Println: 1,
     WAIT: 1,
     ASK: 1,
     ANSWER: 0,
@@ -209,6 +214,8 @@ const LIST_OPERATORS: Record<ListFn, BinaryOp | null> = {
     restrictTheta: null,
     restrictPhi: null,
     ALERT: null,
+    Print: null,
+    Println: null,
     WAIT: null,
     ASK: null,
     ANSWER: null,
@@ -835,6 +842,9 @@ class FormulaParser {
     private fn: string | null = null;
     // The loops holding the statement being parsed, in its function.
     private loops = 0;
+    // The question of DGPad's "input" block in the statement being parsed
+    // (see prompt).
+    private asked: FormulaNode | null = null;
     // In a computer algebra command's arguments, where (a, b) is a point, as
     // GeoGebra's.
     private tuples = false;
@@ -849,7 +859,7 @@ class FormulaParser {
 
     parse(): FormulaNode {
         const node = this.expression();
-        if (this.current.type !== "eof" || this.locals.size > 0)
+        if (this.current.type !== "eof" || this.locals.size > 0 || this.asked)
             throw new Error("Invalid DGP formula syntax");
         return node;
     }
@@ -870,7 +880,25 @@ class FormulaParser {
         };
     }
 
+    // Asking the question of the "input" block it holds first.
     private statement(): Statement[] {
+        const outer = this.asked;
+        this.asked = null;
+        const statements = this.instruction();
+        const asked = this.asked;
+        this.asked = outer;
+        return asked
+            ? [
+                  {
+                      kind: "expression",
+                      node: { kind: "call", fn: "ASK", args: [asked] },
+                  },
+                  ...statements,
+              ]
+            : statements;
+    }
+
+    private instruction(): Statement[] {
         if (this.skip(";")) return [];
         if (this.skip("{")) {
             const body: Statement[] = [];
@@ -895,6 +923,7 @@ class FormulaParser {
         }
         if (this.skipKeyword("while")) {
             const test = this.condition();
+            this.askedOnce(null);
             return [
                 { kind: "loop", test, body: this.loopBody(), update: null },
             ];
@@ -907,10 +936,12 @@ class FormulaParser {
                   ? []
                   : [{ kind: "expression", node: this.expression() }];
             this.take(";");
+            const asked = this.asked;
             const test = this.current.type === ";" ? null : this.expression();
             this.take(";");
             const update = this.current.type === ")" ? null : this.expression();
             this.take(")");
+            this.askedOnce(asked);
             return [
                 ...init,
                 { kind: "loop", test, body: this.loopBody(), update },
@@ -934,6 +965,37 @@ class FormulaParser {
         const node = this.expression();
         this.skip(";");
         return [{ kind: "expression", node }];
+    }
+
+    // Not by a loop's test or update, which it would ask once only.
+    private askedOnce(asked: FormulaNode | null): void {
+        if (this.asked !== asked) throw new Error("Invalid DGP formula syntax");
+    }
+
+    // DGPad's "input" block, parseFloat($L.number2(window.prompt(q))): its
+    // question asked before the statement, one at most, its answer read in
+    // its place.
+    private prompt(): FormulaNode {
+        this.take("(");
+        for (const [object, method] of [
+            ["$L", "number2"],
+            ["window", "prompt"],
+        ]) {
+            if (
+                this.name() !== object ||
+                !this.skip(".") ||
+                this.name() !== method
+            )
+                throw new Error("Invalid DGP formula syntax");
+            this.take("(");
+        }
+        const question = this.expression();
+        this.take(")");
+        this.take(")");
+        this.take(")");
+        if (this.asked) throw new Error("Invalid DGP formula syntax");
+        this.asked = question;
+        return { kind: "call", fn: "ANSWER", args: [] };
     }
 
     private loopBody(): Statement[] {
@@ -1213,6 +1275,11 @@ class FormulaParser {
             this.advance();
             if (name === "Function" && (this.current.type as TokenType) === "(")
                 return this.builtFunction();
+            if (
+                name === "parseFloat" &&
+                (this.current.type as TokenType) === "("
+            )
+                return this.prompt();
             if ((this.current.type as TokenType) === "(")
                 return this.call(name);
             if (this.skip(".")) return this.member(name);
@@ -2008,6 +2075,9 @@ export interface FormulaEnv {
     restrictView?(angle: "THETA" | "PHI", range: ScriptValue | null): void;
     // Blockly's message, shown by a program run as a manipulation.
     alert?(message: ScriptValue | null): void;
+    // Blockly's "print", followed by a line break or not, an undefined
+    // value too.
+    print?(value: ScriptValue | null, newline: boolean): void;
     // GeoGebra's SetViewDirection and SetVisibleInView of an axis (0, 1 or
     // 2), run by a program.
     turnView?(direction: ScriptValue | null): void;
@@ -2975,6 +3045,12 @@ function compileNode(node: FormulaNode, scope: Scope): Code {
                     return Number(value === null || Number.isNaN(value));
                 };
             if (fn === "ANSWER") return (frame) => frame.answer;
+            if (fn === "Print" || fn === "Println")
+                return (frame) => {
+                    const value = args[0](frame);
+                    frame.env.print?.(value, fn === "Println");
+                    return value;
+                };
             if (fn in LIST_OPERATORS) {
                 const op = LIST_OPERATORS[fn as ListFn];
                 return (frame) => {
