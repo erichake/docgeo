@@ -4519,7 +4519,7 @@ function showActions(): void {
     );
     if (!magnetizing && pointValue(object)) pointButton.show("grid");
     else pointButton.hide();
-    if (!magnetizing && turtleOf(object)) turtleButton.show("grid");
+    if (!magnetizing && keeps("Turtle") && turtleOf(object)) turtleButton.show("grid");
     else turtleButton.hide();
     [openBoxButton, programButton].forEach((action) =>
         !magnetizing && object.output ? action.show("grid") : action.hide(),
