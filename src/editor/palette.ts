@@ -56,6 +56,8 @@ export function toolPalette(host: {
     saved: () => Kiosk | null;
     // Those its construction asks for.
     figureTools: () => Kiosk;
+    // The tools being set, at each change; null, set no more.
+    setting: (draft: Kiosk | null) => void;
     prepare: (kiosk: Kiosk | null) => void;
     // All the tools shown, or the student's again.
     lock: () => void;
@@ -118,6 +120,7 @@ export function toolPalette(host: {
             if ((box.dom() as HTMLInputElement).checked)
                 draft!.switches.add(key);
             else draft!.switches.delete(key);
+            host.setting(draft);
         });
         return [
             key,
@@ -418,6 +421,7 @@ export function toolPalette(host: {
 
     // Built again when what it shows changes, the states each time.
     function refresh(): void {
+        host.setting(draft);
         const vec3 = host.vec3();
         const macros = host.macros();
         const kiosk = host.kiosk();
@@ -507,6 +511,6 @@ export function toolPalette(host: {
     }
 
     // The setting dropped, with the figure it was for.
-    const drop = () => (draft = null);
+    const drop = () => host.setting((draft = null));
     return { panel, refresh, drop, prepare };
 }

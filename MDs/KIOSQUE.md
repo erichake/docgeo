@@ -158,9 +158,13 @@ lignes écrites.
   et formules en argument d'une commande (`Cercle(A, 2a)`) restent permis :
   seuls comptent les objets créés.
 - **« Ligne de saisie »** décide de toutes les lignes écrites : coupé, la
-  ligne de saisie disparaît, les lignes de la construction et la
+  ligne de saisie disparaît, sa zone entière avec elle (un seul trait sous
+  l'en-tête de la construction), les lignes de la construction et la
   définition des propriétés passent en lecture seule (les programmes
-  restent l'affaire de la famille « Programmes »).
+  restent l'affaire de la famille « Programmes »). Pendant le réglage, la
+  couper la laisse à sa place, pâle et bordée de pointillés, comme un outil
+  retiré ; « Expressions et calcul » et « Bibliothèque de macros » n'ont
+  rien de visible à montrer ainsi.
 - **Anneau** : il reste la préférence du menu Affichage, sans
   interrupteur. Un clic dans le vide ou au croisement de deux objets ne
   crée un point que si l'outil « Point » est gardé.

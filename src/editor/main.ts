@@ -546,6 +546,10 @@ $("head").append(`<style>
     .dge-entry { container-type: inline-size; }
     @container (max-width: 270px) { .dge-steps .dge-end-step { display: none; } }
     .dge-entry { padding: 10px 12px; border-block-end: 1px solid #e5e7eb; }
+    .dge-no-input .dge-input { display: none; }
+    /* Under 500px, the line keeps the palette's button. */
+    @media not all and (max-width: 500px) { .dge-no-input:not(.dge-stepping) .dge-entry { display: none; } }
+    .dge-input-dropped .dge-input { border-style: dashed; opacity: 0.45; }
     #dge-history { display: flex; flex-direction: column; overflow: hidden; }
     .dge-rows { flex: 1; overflow: auto; }
     .dge-input { width: 100%; box-sizing: border-box; padding: 8px 12px; border: 1px solid #dbe2ea; border-radius: 9px; background: #f8fafc; font: 13.5px/1.5 var(--dge-code); color: inherit; outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
@@ -1203,7 +1207,7 @@ function setKiosk(saved: Kiosk | null, applied = saved): void {
     fileKiosk = saved;
     kiosk = SIDE === "student" ? imposed : SIDE ? null : applied;
     palette.drop();
-    input.stl("display", switchedOn("input") ? "" : "none");
+    panel.toggleClass("dge-no-input", !switchedOn("input"));
     // The palette with them, if open.
     refreshRows();
 }
@@ -1245,6 +1249,12 @@ const palette = toolPalette({
     side: SIDE,
     saved: () => fileKiosk,
     figureTools: () => figureKiosk(scene()),
+    // Its input line greyed while dropped.
+    setting: (draft) =>
+        panel.toggleClass(
+            "dge-input-dropped",
+            !!draft && !draft.switches.has("input"),
+        ),
     prepare: (tools) => {
         setKiosk(tools, null);
         reshaped = true;
@@ -1824,7 +1834,9 @@ function setPalette(on: boolean, remember = true): void {
     [paletteButton, linePaletteButton].forEach((button) =>
         button.toggleClass("dge-on", on).att("aria-expanded", String(on)),
     );
+    // Closed while set, the input line as it is.
     if (on) palette.refresh();
+    else panel.removeClass("dge-input-dropped");
     if (!remember) return;
     try {
         localStorage.setItem(PALETTE_STORAGE, String(on));
