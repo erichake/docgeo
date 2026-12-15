@@ -337,3 +337,31 @@ Navigateur 1655 sur 1655 (`--no-file-parallelism`), unitaires 310 sur 310,
 (il faut le moteur, donc pas dans `editor_text`). Pages construites : `.dgo`,
 `.dgp` et `.ggb` ouverts sans erreur dans le lecteur et l'éditeur, outil
 essayé dans le plan et dans l'espace. Rien n'est committé.
+
+## Surfaces paramétrées (2026-12-15, hors étapes)
+
+Demandées par l'auteur après le dessin WebGL des surfaces z = f(x, y).
+`parametric_surface_object` (`PSurf`, note 45 de `DGO.md`) : (u, v) ↦ point
+de l'espace, sur un maillage régulier en u et v, dessiné par le même
+WebGL que les surfaces z = f(x, y) (`surface_gl.ts`, un canvas par vue,
+les lignes du maillage suivant les paramètres), sinon en SVG. Les deux
+classes partagent `meshed_surface` (`surface_object.ts`) : rendu, SVG,
+ce qu'elles cachent.
+
+- Éditeur : `s = Surface((x, y, z), u, a, b, v, c, d)`, dans l'espace
+  seulement ; lue aussi `Surface(x, y, z, u, a, b, v, c, d)`, variables
+  gardées. Nom de la commande : le mot « surface » des messages de chaque
+  langue (`Fläche`, `पृष्ठ`, `曲面`…). Aucun outil de la palette, comme
+  pour z = f(x, y). Aller-retour dans
+  `tests/browser/parametric_surface.test.ts`.
+- Import GeoGebra : `Surface(x, y, z, u, a, b, v, c, d)` et sa forme de
+  point, commande DGP `ParametricSurface` (`GGB_IMPORT.md`, item 100).
+  La surface de révolution `Surface(f, angle, axe)` reste non importée.
+- Reste : point sur la surface, intersections, appel `s(u, v)`.
+- **Manuel** (après feu vert de l'auteur) : la commande `Surface` dans
+  `commandes.html`, 12 langues.
+
+Poids : moteur 486 559 → **490 117** (+3 558, sous les 4 Ko), éditeur
+`main-*` 379 915 → 380 752, `ggb_importer-*` 108 352 → 108 854,
+`import-*` 54 172 → 54 526. Rendu d'une hélicoïde de 10 000 faces recalculée
+par un curseur : ~20 ms.

@@ -713,6 +713,7 @@ const de: Texts = {
         Part: "Teil",
         NetVertex: "Netzecke",
         Curve: "Kurve",
+        Surface: "Fläche",
         Locus: "Ortslinie",
         LocusEquation: "Ortsliniengleichung",
         Envelope: "Einhüllende",

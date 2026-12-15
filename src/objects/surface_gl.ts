@@ -3,27 +3,27 @@ import { NEAR, type ProjectionFrame } from "../projection";
 import { vDot, type Vec3 } from "../vec";
 import { AMBIENT, LIGHT } from "./polygon_object";
 
-// Surfaces z = f(x, y) drawn by the graphics card, as GeoGebra's: lit for
-// each pixel from their normals, which smooths their mesh, hidden by
-// themselves and by each other through the depth buffer, cut by their box,
-// their grid lines every `grid` along x and y, dashed and their faces
-// tinted behind the floor. `copy`: the surface's own image, drawn alone,
+// Surfaces drawn by the graphics card, as GeoGebra's: lit for each pixel
+// from their normals, which smooths their mesh, hidden by themselves and by
+// each other through the depth buffer, cut by their box, their grid lines
+// every `grid` along their parameters (x and y of a surface z = f(x, y)),
+// dashed and their faces tinted behind the floor. `copy`: the surface's own image, drawn alone,
 // where it lies.
-const VERTEX = `attribute vec3 p;attribute vec3 n;uniform mat4 m;varying vec3 vp;varying vec3 vn;
-void main(){vp=p;vn=n;gl_Position=m*vec4(p,1.0);}`;
+const VERTEX = `attribute vec3 p;attribute vec3 n;attribute vec2 q;uniform mat4 m;varying vec3 vp;varying vec3 vn;varying vec2 vq;
+void main(){vp=p;vn=n;vq=q;gl_Position=m*vec4(p,1.0);}`;
 const FRAGMENT = `#extension GL_OES_standard_derivatives:enable
-precision highp float;varying vec3 vp;varying vec3 vn;
-uniform vec3 u,v,w,light,color,mesh,tint,lo,hi;uniform float ambient,veil,above,grid,width,dash,opacity,alpha;
+precision highp float;varying vec3 vp;varying vec3 vn;varying vec2 vq;
+uniform vec3 u,v,w,light,color,mesh,tint,lo,hi;uniform vec2 grid;uniform float ambient,veil,above,width,opacity,alpha;
 uniform bool copy;uniform sampler2D front;uniform vec2 size;
 void main(){
 if(any(lessThan(vp,lo))||any(greaterThan(vp,hi)))discard;
 if(copy){gl_FragColor=texture2D(front,gl_FragCoord.xy/size);return;}
 vec3 e=normalize(vn);e=vec3(dot(e,u),dot(e,v),dot(e,w));if(e.z>0.0)e=-e;
 vec3 c=color*(ambient+(1.0-ambient)*max(0.0,dot(e,light)));
-vec2 g=vp.xy/grid;vec2 d=abs(fract(g-0.5)-0.5)/fwidth(g);
+vec2 g=vq/grid;vec2 d=abs(fract(g-0.5)-0.5)/fwidth(g);
 float k=clamp(width*0.5+0.5-min(d.x,d.y),0.0,1.0)*opacity;
 bool under=above*vp.z<0.0;
-if(under)k*=step(0.5,fract((d.x<d.y?vp.y:vp.x)/dash));
+if(under)k*=step(0.5,fract(8.0*(d.x<d.y?g.y:g.x)));
 c=mix(c,mesh,k);
 if(under)c=mix(c,tint,veil);
 gl_FragColor=vec4(c*alpha,alpha);}`;
@@ -42,7 +42,8 @@ export interface SurfaceLook {
     veil: number;
     // 1 if the camera looks down at the floor, -1 if up.
     above: number;
-    grid: number;
+    // Along each parameter.
+    grid: [number, number];
     // Its grid lines' width in pixels, none if negative, and opacity.
     width: number;
     opacity: number;
@@ -52,7 +53,7 @@ export interface SurfaceLook {
 }
 
 export interface SurfaceGL {
-    // Its triangles, by their corners' positions and normals.
+    // Its triangles, by their corners' positions, normals and parameters.
     load(data: Float32Array): void;
     // Null: not drawn.
     show(look: SurfaceLook | null): void;
@@ -105,12 +106,13 @@ function createScene(svg: DOMElement): Scene | null {
         gl.compileShader(shader);
         gl.attachShader(program, shader);
     }
-    ["p", "n"].forEach((name, k) => gl.bindAttribLocation(program, k, name));
+    ["p", "n", "q"].forEach((name, k) =>
+        gl.bindAttribLocation(program, k, name),
+    );
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
     gl.useProgram(program);
-    gl.enableVertexAttribArray(0);
-    gl.enableVertexAttribArray(1);
+    [0, 1, 2].forEach((k) => gl.enableVertexAttribArray(k));
     const texture = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, texture);
     for (const [key, value] of [
@@ -158,7 +160,7 @@ export function surfaceGL(
             const { gl } = scene;
             gl.bindBuffer(gl.ARRAY_BUFFER, layer.buffer);
             gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-            layer.count = data.length / 6;
+            layer.count = data.length / 8;
         },
         show(look) {
             layer.look = look;
@@ -301,8 +303,8 @@ function draw(
     copy: boolean,
 ): void {
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    [0, 1].forEach((k) =>
-        gl.vertexAttribPointer(k, 3, gl.FLOAT, false, 24, k * 12),
+    [0, 1, 2].forEach((k) =>
+        gl.vertexAttribPointer(k, k > 1 ? 2 : 3, gl.FLOAT, false, 32, k * 12),
     );
     const { frame, lo, hi } = look!;
     const { sinPhi, cosPhi, sinTheta, cosTheta } = frame;
@@ -322,13 +324,12 @@ function draw(
         ambient: AMBIENT,
         veil: look!.veil,
         above: look!.above,
-        grid: look!.grid,
         width: look!.width * devicePixelRatio,
-        dash: look!.grid / 8,
         opacity: look!.opacity,
         alpha: look!.alpha,
     };
     for (const name in numbers) gl.uniform1f(at(name), numbers[name]);
+    gl.uniform2fv(at("grid"), look!.grid);
     gl.uniform1i(at("copy"), +copy);
     gl.drawArrays(gl.TRIANGLES, 0, count);
 }

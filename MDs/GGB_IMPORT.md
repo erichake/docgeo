@@ -279,6 +279,7 @@ vitest.browser.config.ts`, `npm run build` (poids des cinq morceaux
 | 2026-11-24 | 333 / 460 (72 %)   | moteur +3,8 Ko (tout le chantier `PARAMETRIQUES.md`) | item 98 : `CurveCartesian` en courbes paramétrées (+0, un écart et deux éléments gagnés) |
 | 2026-11-29 | 333 / 460 (72 %)   | moteur +0      | `Intersect` d'une droite ou d'un cercle et d'un cercle par un même point (défini par lui ou posé sur l'objet) : ce point et l'autre gardés à part, comme GeoGebra, en `AutreIntersection` (+0) |
 | 2026-12-09 | 333 / 460 (72 %)   | moteur +0      | item 99 : commandes imbriquées intégrées aux formules qui les lisent (+0, 255 objets de moins) |
+| 2026-12-15 | 334 / 460 (73 %)   | moteur +3,6 Ko | item 100 : surfaces paramétrées `Surface(x, y, z, u, a, b, v, c, d)` (+1 : byznkvu2) |
 
 ## À faire, par rapport gain / coût
 
@@ -1955,3 +1956,14 @@ objet2)` d'objets (arcs, secteurs, coniques…) que rien d'autre ne lit :
       chaque ligne touchée, relue, redonne la même ligne et la même valeur
       (`tools/editability`). Importeur GeoGebra 107,8 → 108,3 Ko (+0,17 Ko
       en gzip) ; moteur inchangé.
+- [x] **100. Surfaces paramétrées** (2026-12-15, `PARAMETRIQUES.md`,
+      « Surfaces paramétrées ») : `Surface(x(u, v), y(u, v), z(u, v), u,
+      a, b, v, c, d)` et sa forme `Surface((x, y, z), u, a, b, v, c, d)`
+      deviennent une `PSurf` (commande DGP `ParametricSurface`), écrite
+      `s = Surface(…)` dans l'éditeur, son maillage large de l'épaisseur
+      GeoGebra, comme z = f(x, y). **+1 figure** (334 / 460 : byznkvu2),
+      aucune perdue, aucune ligne `= …` ; d2tvhp8c importe sa surface mais
+      garde d'autres éléments non importés (`Circle` d'axe, `Rotate`
+      autour d'une droite, `CircumcircleArc`) ; qadwqvu8 (`Surface(f, n,
+      xAxis)`, révolution) reste à faire. Moteur 486,6 → 490,1 Ko,
+      importeur GeoGebra 108,4 → 108,9 Ko.

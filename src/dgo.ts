@@ -61,6 +61,7 @@ import {
     type CurveBound,
 } from "./objects/curve_object";
 import { createParametricCurve } from "./objects/parametric_curve_object";
+import { createParametricSurface } from "./objects/parametric_surface_object";
 import { createRegion } from "./objects/region_object";
 import { createBoxPlot } from "./objects/box_plot_object";
 import { createIntegral } from "./objects/integral_object";
@@ -357,6 +358,7 @@ export const LOOKS: Record<string, Look> = {
     Sph1: POLYGON,
     Cyl: SOLID,
     Surf: SOLID,
+    PSurf: SOLID,
     Cone: SOLID,
     ...Object.fromEntries(
         ["Cube", "Tetr", "Octa", "Dode", "Icos"].flatMap((tag) =>
@@ -1933,10 +1935,10 @@ function threePoints(
 // A curve's formula of a variable, and its bounds.
 function plotted(
     parameters: Json[],
-    variable: string,
+    variables: string[],
     { formula, vec3 }: Reader,
-): [ExpressionFormula, CurveBound, CurveBound] {
-    const [value, min, max] = parameters;
+): [ExpressionFormula, ...CurveBound[]] {
+    const [value, ...bounds] = parameters;
     const read = (value: Json, variables: string[]): ExpressionFormula => {
         const { source, refs } = formula(value, construction_object);
         const node = parseFormula(source, variables);
@@ -1945,7 +1947,7 @@ function plotted(
     };
     const bound = (value: Json) =>
         value === null || isNumber(value) ? value : read(value, []);
-    return [read(value, [variable]), bound(min), bound(max)];
+    return [read(value, variables), ...bounds.map(bound)];
 }
 
 // A number, or a formula.
@@ -3101,19 +3103,42 @@ const BUILDERS: Record<string, Builder> = {
         }
         return expression;
     },
-    Cur: (parameters, reader) =>
-        createCurve(
-            reader.c,
-            reader.name,
-            ...plotted(list(parameters, 3), "x", reader),
-        ),
+    Cur: (parameters, reader) => {
+        const [formula, min, max] = plotted(list(parameters, 3), ["x"], reader);
+        return createCurve(reader.c, reader.name, formula, min, max);
+    },
     PCur: (parameters, reader) => {
         const read = list(parameters, 3, 4);
         const variable = read[3] ?? "t";
         check(typeof variable === "string" && SEQUENCE_VARIABLE.test(variable));
-        const [formula, min, max] = plotted(read, variable as string, reader);
+        const [formula, min, max] = plotted(
+            read.slice(0, 3),
+            [variable as string],
+            reader,
+        );
         check(min !== null && max !== null);
         return createParametricCurve(reader.c, reader.name, formula, min, max);
+    },
+    // Of u and v, else of the variables it names.
+    PSurf: (parameters, reader) => {
+        const read = list(parameters, 5, 7);
+        const variables = read.length > 5 ? read.slice(5) : ["u", "v"];
+        check(
+            variables.length === 2 &&
+                variables[0] !== variables[1] &&
+                variables.every(
+                    (variable) =>
+                        typeof variable === "string" &&
+                        SEQUENCE_VARIABLE.test(variable),
+                ),
+        );
+        const [formula, ...bounds] = plotted(
+            read.slice(0, 5),
+            variables as string[],
+            reader,
+        );
+        check(bounds.every((bound) => bound !== null));
+        return createParametricSurface(reader.c, reader.name, formula, bounds);
     },
     Surf: (parameters, { c, name, formula, vec3 }) => {
         const [value, size] = list(parameters, 2);

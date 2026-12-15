@@ -24,7 +24,7 @@ import { ray_line_object } from "../objects/ray_line_object";
 import { segment_object } from "../objects/segment_object";
 import { sphere_object } from "../objects/sphere_object";
 import { solid_object } from "../objects/solid_object";
-import { surface_object } from "../objects/surface_object";
+import { meshed_surface } from "../objects/surface_object";
 import {
     faceted_object,
     polyhedron_object,
@@ -146,7 +146,7 @@ export function nearest(
             ? (surfacePoint(object, screen, false) ?? object.CENTER)
             : null;
     // The point of a surface seen there.
-    if (object instanceof surface_object) return seenPoint(object, screen);
+    if (object instanceof meshed_surface) return seenPoint(object, screen);
     // A polyhedron's first point: the ring opens at the middle of its
     // outline. The point of a part of a solid, or of a cylinder's or a
     // cone's side, seen there.

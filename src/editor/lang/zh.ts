@@ -650,6 +650,7 @@ const zh: Texts = {
         Part: "部分",
         NetVertex: "展开图顶点",
         Curve: "曲线",
+        Surface: "曲面",
         Locus: "轨迹",
         LocusEquation: "轨迹方程",
         Envelope: "包络",

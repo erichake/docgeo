@@ -733,6 +733,7 @@ pour une seule valeur (2026-11-17).
 | `PCur`  | courbe t ↦ (x(t), y(t)) ou (x(t), y(t), z(t)), t de a à b                   | `[formule, a, b, v]` (40)                                |
 | `Reg`   | région du plan où une formule de x et y est vraie (33)                      | `formule`                                                |
 | `Surf`  | surface z = f(x, y), f une formule de x et y (34)                           | `[formule, taille]`                                      |
+| `PSurf` | surface (u, v) ↦ (x, y, z), u de a à b, v de c à d                          | `[formule, a, b, c, d, u, v]` (45)                       |
 | `Box`   | boîte à moustaches d'une liste autour de y, de hauteur 2s (36)              | `[y, s, liste]`, trois formules                          |
 | `Itg`   | intégrale d'une fonction de a à b, sa région entre courbe et axe (37)       | `[courbe, a, b]`                                         |
 | `LSum`  | somme inférieure d'une fonction de a à b sur n intervalles (37)             | `[courbe, a, b, n]`                                      |
@@ -1300,6 +1301,19 @@ n)` et `UpperSum(f, a, b, n)` de GeoGebra : a, b et n sont des nombres
     Non défini si k n'est pas un entier ou qu'il n'y a pas de tel rang. Le
     style par défaut est celui de `Vtx`, `Seg` ou `Poly`. L'éditeur écrit
     `Vtx` ou `Seg` pour un sommet ou un côté d'un polygone de rang écrit.
+45. Ajouté le 2026-12-15, comme la surface paramétrée de GeoGebra
+    (`Surface`). `formule` des variables `u` et `v`, deux noms distincts
+    écrits à la fin, absents pour `"u"` et `"v"` (comme la variable de
+    `PCur`, 40), dont la valeur est un triplet (un couple : z = 0) ; `a`,
+    `b`, `c`, `d` : nombre ou formule d'autres objets, obligatoires ;
+    indéfinie si a = b ou c = d. Maillage régulier de 100 × 100 cases
+    (40 × 40 en SVG), ses lignes tous les dixièmes de [a, b] et de [c, d],
+    larges de la moitié de `s` ; pas de boîte de coupe. Dessinée comme
+    `Surf` (34) : par WebGL, dans le même canvas que les autres surfaces de
+    sa vue, sinon en SVG, faces de la plus lointaine à la plus proche ; sa
+    partie derrière le sol prend sa couleur. Elle cache ce qui est derrière
+    elle. Ni point sur elle, ni intersection, ni appel `s(u, v)` dans une
+    formule pour l'instant. Style par défaut celui de `Surf`.
 
 ### Macro-constructions
 

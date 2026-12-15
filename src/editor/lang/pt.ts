@@ -694,6 +694,7 @@ const pt: Texts = {
         Part: "Parte",
         NetVertex: "VérticePlanificação",
         Curve: "Curva",
+        Surface: "Superfície",
         Locus: "LugarGeométrico",
         LocusEquation: "EquaçãoDoLugarGeométrico",
         Envelope: "Envelope",

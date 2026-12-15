@@ -48,6 +48,7 @@ import {
 import { partOf } from "../objects/polygon_part";
 import { curve_object, type CurveBound } from "../objects/curve_object";
 import type { parametric_curve_object } from "../objects/parametric_curve_object";
+import type { parametric_surface_object } from "../objects/parametric_surface_object";
 import type { region_object } from "../objects/region_object";
 import { surface_object } from "../objects/surface_object";
 import {
@@ -632,6 +633,24 @@ export function lineOf(
             ...bounds.map(boundText),
         ].join(", ")})`;
     }
+    if (tag === "PSurf") {
+        const { formula, bounds } = object as parametric_surface_object;
+        const own = new Set(formula.variables);
+        const read = (source: string) =>
+            oneLine(renamed(source, formula.refs, own));
+        const source = read(formula.source);
+        const [u, v] = formula.variables.map(read);
+        const [a, b, c, d] = bounds.map(boundText);
+        return `${name} = ${commandName(findCommand("Surface")!)}(${[
+            coordinatesText(source, true) ?? source,
+            u,
+            a,
+            b,
+            v,
+            c,
+            d,
+        ].join(", ")})`;
+    }
     if (tag === "Reg") {
         const { source, refs } = (object as region_object).formula;
         return `${name}(x, y) = ${inequalitySigns(oneLine(renamed(source, refs)))}`;
@@ -763,6 +782,8 @@ export function resolve(
         ({ overload, args } = iterationList(c, definition!.args));
     else if (findCommand(definition!.command)?.name === "Curve")
         ({ overload, args } = parametricCurve(c, definition!.args));
+    else if (findCommand(definition!.command)?.name === "Surface")
+        ({ overload, args } = parametricSurface(c, definition!.args));
     else {
         const call = definition!;
         const command = findCommand(call.command);
@@ -2659,6 +2680,39 @@ function parametricCurve(
     ]);
 }
 
+// Surface((x(u, v), y(u, v), z(u, v)), u, a, b, v, c, d), the point's
+// formula or coordinates, or its coordinates apart, as in GeoGebra: in
+// space only.
+function parametricSurface(
+    c: construction,
+    args: ArgText[],
+): { overload: Overload; args: Arg[] } {
+    const point = args.slice(0, -6).map(argSource);
+    const [u, a, b, v, ...rest] = args.slice(-6);
+    const variables = [u, v].map((arg) =>
+        arg?.kind === "name" && SEQUENCE_VARIABLE.test(arg.name)
+            ? arg.name
+            : "",
+    );
+    if (
+        !c.space ||
+        !point.length ||
+        point.length > 3 ||
+        !variables.every(Boolean) ||
+        variables[0] === variables[1]
+    )
+        throw new TextError("arguments", commandName(findCommand("Surface")!));
+    return plotted("PSurf", [
+        formulaArg(
+            c,
+            point.length > 1 ? `[${point.join(", ")}]` : item(point[0]),
+            variables,
+        ),
+        ...[a, b, ...rest].map((arg) => bound(c, boundSource(arg))),
+        ...(variables.join() === "u,v" ? [] : variables),
+    ]);
+}
+
 // As typed, a number unrounded.
 const boundSource = (arg: ArgText): string =>
     arg.kind === "number" ? String(arg.value) : argSource(arg);
@@ -2675,6 +2729,7 @@ export const ON_AXES: ReadonlySet<string> = new Set([
     "PCur",
     "Reg",
     "Surf",
+    "PSurf",
     "Itg",
     "LSum",
     "USum",
@@ -2879,7 +2934,8 @@ function createdStyle(tag: string): Record<string, unknown> | undefined {
         };
     if (tag === "Sph" || tag === "Sph1") return { o: 0.5 };
     // As GeoGebra's, its mesh seen through it.
-    if (tag === "Surf") return { c: "#975FA8", fc: "#975FA8", o: 0.75 };
+    if (tag === "Surf" || tag === "PSurf")
+        return { c: "#975FA8", fc: "#975FA8", o: 0.75 };
     if (
         [
             "Poly",

@@ -667,6 +667,7 @@ const ar: Texts = {
         Part: "جزء",
         NetVertex: "رأسالشبكة",
         Curve: "منحنى",
+        Surface: "سطح",
         Locus: "محلهندسي",
         LocusEquation: "معادلةمحلهندسي",
         Envelope: "منحنىمغلّف",

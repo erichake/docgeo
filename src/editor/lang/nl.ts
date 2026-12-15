@@ -702,6 +702,7 @@ const nl: Texts = {
         Part: "Deel",
         NetVertex: "HoekpuntUitslag",
         Curve: "Kromme",
+        Surface: "Oppervlak",
         Locus: "MeetkundigePlaats",
         LocusEquation: "VergelijkingMP",
         Envelope: "OmhullendeVergelijking",

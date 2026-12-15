@@ -709,6 +709,7 @@ const el: Texts = {
         Part: "Μέρος",
         NetVertex: "ΚορυφήΑναπτύγματος",
         Curve: "Καμπύλη",
+        Surface: "Επιφάνεια",
         Locus: "ΓεωμετρικόςΤόπος",
         LocusEquation: "ΕξίσωσηΓεωμετρικούΤόπου",
         Envelope: "Περιβάλλουσα",

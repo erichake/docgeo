@@ -5846,6 +5846,41 @@ export function translateGgb(
                 ].map(literal),
             );
         },
+        // Surface(x(u, v), y(u, v), z(u, v), u, a, b, v, c, d), or of the
+        // point (x(u, v), y(u, v), z(u, v)): its mesh as wide as its
+        // thickness, half its lines.
+        Surface: (args, [label]) => {
+            const coords = args.slice(0, -6);
+            const [u, a, b, v, c, d] = args.slice(-6);
+            const variables = [u, v].map((name) =>
+                IDENTIFIER.test(name) ? name : freeVariable(),
+            );
+            const locals = new Map([
+                [u, variables[0]],
+                [v, variables[1]],
+            ]);
+            const tuple =
+                coords.length === 1 && /^\(.*\)$/.test(coords[0])
+                    ? (splitArguments(coords[0].slice(1, -1)) ?? coords)
+                    : coords;
+            if (tuple.length !== 3 || u === v) return false;
+            const values = tuple.map((f) => formula(f, VALUE_KINDS, locals));
+            const bounds = [a, b, c, d].map((bound) =>
+                formula(bound, VALUE_KINDS),
+            );
+            if ([...values, ...bounds].includes(null)) return false;
+            const element = elements.get(label)!;
+            const thickness = attribute(element, "lineStyle", "thickness");
+            return define(
+                label,
+                "sphere",
+                "ParametricSurface",
+                [`[${values.join(", ")}]`, ...variables, ...bounds].map(
+                    (value) => literal(value!),
+                ),
+                `${objectStyle(element, "sphere")}${thickness ? `;s:${Number(thickness) * 2}` : ""}`,
+            );
+        },
         // Of a point on a path, or of a slider.
         Locus: ([p, q, extra], [label]) =>
             extra === undefined &&

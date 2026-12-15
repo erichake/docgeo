@@ -1,0 +1,239 @@
+import type { construction } from "../construction";
+import { realPart, usesView } from "../import/dgp_formula";
+import { NEAR, viewDirection } from "../projection";
+import {
+    vAdd,
+    vCross,
+    vDot,
+    vIsFinite,
+    vNormalize,
+    type Vec2,
+    type Vec3,
+} from "../vec";
+import { dgoFormula, type DgoContext } from "./construction_object";
+import type { CurveBound } from "./curve_object";
+import { evaluateFunction, type ExpressionFormula } from "./expression_object";
+import { channels, lighting, shade } from "./polygon_object";
+import { convexHull } from "./sphere_object";
+import { meshed_surface, throughFloor, type Grid } from "./surface_object";
+
+// Its grid lines along each parameter, and the cells between two, by the
+// graphics card and in SVG.
+const LINES = 10;
+const CELLS = [10, 4];
+
+// GeoGebra's surface (u, v) ↦ (x(u, v), y(u, v), z(u, v)), u and v from a
+// bound to another: its mesh regular in u and v, its faces in SVG farthest
+// first.
+export class parametric_surface_object extends meshed_surface {
+    formula: ExpressionFormula;
+    // Of u, then of v: numbers, or formulas computed with the geometry.
+    bounds: CurveBound[];
+    private range: number[] = [];
+
+    constructor(
+        c: construction,
+        name: string | null | undefined,
+        formula: ExpressionFormula,
+        bounds: CurveBound[],
+    ) {
+        super(c, name);
+        this.formula = formula;
+        this.bounds = bounds;
+        this.readsView = usesView(formula.node);
+        this.addParents(
+            ...[formula, ...bounds].flatMap((value) =>
+                typeof value === "object" && value
+                    ? [...value.refs.values()]
+                    : [],
+            ),
+        );
+    }
+
+    dgo(context: DgoContext): [string, unknown] {
+        const { variables } = this.formula;
+        return [
+            "PSurf",
+            [
+                ...[this.formula, ...this.bounds].map((value) =>
+                    typeof value === "object" && value
+                        ? dgoFormula(value.source, value.refs, context)
+                        : value,
+                ),
+                ...(variables.join() === "u,v" ? [] : variables),
+            ],
+        ];
+    }
+
+    computeGeometry(): void {
+        const view = () => this.C.formulaView();
+        this.range = this.bounds.map((bound) =>
+            typeof bound === "object" && bound
+                ? (realPart(evaluateFunction(bound, [], view)) ?? NaN)
+                : (bound ?? NaN),
+        );
+        const [a, b, c, d] = this.range;
+        this.defined = this.range.every(Number.isFinite) && a !== b && c !== d;
+        this.mesh = null;
+    }
+
+    // Its point of parameters u and v, null where undefined.
+    at(u: number, v: number): Vec3 | null {
+        const value = evaluateFunction(this.formula, [u, v], () =>
+            this.C.formulaView(),
+        );
+        if (typeof value !== "object" || !value) return null;
+        const point: Vec3 =
+            value.length === 3 ? value : [value[0], value[1], 0];
+        return vIsFinite(point) ? point : null;
+    }
+
+    // Its cells, n by n, between grid lines every `every`: each face's
+    // sides on them, with the cell on their other side, -1 if none.
+    private build(n: number, every: number): Grid {
+        const [a, b, c, d] = this.range;
+        const points: Vec3[] = [];
+        const params: Vec2[] = [];
+        for (let i = 0; i <= n; i++)
+            for (let j = 0; j <= n; j++) {
+                const [s, t] = [i / n, j / n];
+                points.push(
+                    this.at(a + s * (b - a), c + t * (d - c)) ?? [
+                        NaN,
+                        NaN,
+                        NaN,
+                    ],
+                );
+                params.push([s * (b - a), t * (d - c)]);
+            }
+        const corner = (i: number, j: number) => i * (n + 1) + j;
+        const cell = (i: number, j: number) =>
+            i < 0 || j < 0 || i >= n || j >= n ? -1 : i * n + j;
+        const faces: Grid["faces"] = [];
+        for (let i = 0; i < n; i++)
+            for (let j = 0; j < n; j++) {
+                const ring = [
+                    corner(i, j),
+                    corner(i + 1, j),
+                    corner(i + 1, j + 1),
+                    corner(i, j + 1),
+                ];
+                let normal: Vec3 = [0, 0, 0];
+                ring.forEach((k, q) => {
+                    normal = vAdd(
+                        normal,
+                        vCross(points[k], points[ring[(q + 1) % 4]]),
+                    );
+                });
+                const lines: number[] = [];
+                // Along u, at v's lines, then along v, at u's.
+                for (const [line, p, q, other] of [
+                    [j, ring[0], ring[1], cell(i, j - 1)],
+                    [j + 1, ring[3], ring[2], cell(i, j + 1)],
+                    [i, ring[0], ring[3], cell(i - 1, j)],
+                    [i + 1, ring[1], ring[2], cell(i + 1, j)],
+                ])
+                    if (line % every === 0) lines.push(p, q, other);
+                faces.push({
+                    ring: ring.every((k) => vIsFinite(points[k])) ? ring : [],
+                    normal: vNormalize(normal),
+                    lines,
+                });
+            }
+        return { points, params, faces };
+    }
+
+    project(): void {
+        this.reset();
+        if (!this.isVisible || !this.defined) return;
+        const { C } = this;
+        const cells = CELLS[this.gl ? 0 : 1];
+        this.mesh ??= this.build(LINES * cells, cells);
+        const { points, faces } = this.mesh;
+        const frame = C.projectionFrame;
+        const dir = vNormalize(viewDirection(frame))!;
+        // In perspective, only what lies in front of the camera.
+        const near =
+            frame.focal === undefined ? -Infinity : -NEAR * frame.focal;
+        const depths = points.map((p) => vDot(p, dir));
+        const screens = points.map((p, k) =>
+            depths[k] > near ? C.pt3D(p) : ([NaN, NaN] as Vec2),
+        );
+        const shown = faces.flatMap(({ ring }, k) =>
+            ring.length && ring.every((q) => vIsFinite(screens[q])) ? [k] : [],
+        );
+        this.outline = convexHull(screens.filter(vIsFinite));
+        this.projectionDefined = this.outline.length > 0;
+        const defined = points.filter(vIsFinite);
+        const [lo, hi] = [Math.min, Math.max].map(
+            (f) =>
+                [0, 1, 2].map((k) =>
+                    f(...defined.map((p) => p[k])),
+                ) as unknown as Vec3,
+        );
+        // Not to lose its edges by rounding.
+        const margin = 1e-3 * Math.max(...hi.map((h, k) => h - lo[k]), 1);
+        const { behind, above } = this.floorSide(dir);
+        const [a, b, c, d] = this.range;
+        this.glLook = {
+            frame,
+            size: [C.width, C.height],
+            lo: lo.map((l) => l - margin) as unknown as Vec3,
+            hi: hi.map((h) => h + margin) as unknown as Vec3,
+            veil: behind ? C.GRID.floorOpacity : 0,
+            above: above ? 1 : -1,
+            grid: [(b - a) / LINES, (d - c) / LINES],
+        };
+        this.slack = 0;
+        const screen = (k: number) => faces[k].ring.map((q) => screens[q]);
+        this.hiding = () =>
+            shown.map((k) => ({
+                screen: screen(k),
+                depths: faces[k].ring.map((q) => depths[q]),
+            }));
+        this.pending = () => {
+            const mean = (k: number) =>
+                faces[k].ring.reduce((sum, q) => sum + depths[q], 0);
+            const order = [...shown].sort((p, q) => mean(q) - mean(p));
+            const rank = new Map(order.map((k, r) => [k, r]));
+            const fill = channels(this.fill_color);
+            const tint = channels(C.GRID.floorShade);
+            const below = (p: Vec3) => !!behind && behind(p) > 0;
+            for (const k of order) {
+                const { ring, normal, lines } = faces[k];
+                const light = normal ? lighting(C, normal) : 1;
+                const face = {
+                    screen: screen(k),
+                    color: ring.some((q) => below(points[q]))
+                        ? throughFloor(
+                              fill.map((c) => c * light),
+                              tint,
+                              C.GRID.floorOpacity,
+                          )
+                        : shade(this.fill_color, light),
+                    lines: "",
+                    dashed: "",
+                };
+                // A side on a grid line, drawn by the nearer of its cells.
+                for (let q = 0; this.size && q < lines.length; q += 3) {
+                    const [p, r, other] = lines.slice(q, q + 3);
+                    if ((rank.get(other) ?? -1) > rank.get(k)!) continue;
+                    const path = `M${screens[p][0]} ${screens[p][1]}L${screens[r][0]} ${screens[r][1]}`;
+                    if (below(points[p]) || below(points[r]))
+                        face.dashed += path;
+                    else face.lines += path;
+                }
+                this.faces.push(face);
+            }
+        };
+    }
+}
+
+export function createParametricSurface(
+    c: construction,
+    name: string | null | undefined,
+    formula: ExpressionFormula,
+    bounds: CurveBound[],
+): parametric_surface_object {
+    return c.add(new parametric_surface_object(c, name, formula, bounds));
+}

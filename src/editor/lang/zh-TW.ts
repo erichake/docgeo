@@ -651,6 +651,7 @@ const zh_TW: Texts = {
         Part: "部分",
         NetVertex: "展開圖頂點",
         Curve: "曲線",
+        Surface: "曲面",
         Locus: "軌跡",
         LocusEquation: "軌跡方程",
         Envelope: "包絡",

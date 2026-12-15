@@ -1582,6 +1582,26 @@ export const COMMANDS: Command[] = [
             },
         ],
     },
+    // A point of u and v, for u from a to b and v from c to d: see
+    // parametricSurface in figure.ts.
+    {
+        name: "Surface",
+        overloads: [
+            {
+                params: [
+                    "readable",
+                    "number",
+                    "real",
+                    "real",
+                    "number",
+                    "real",
+                    "real",
+                ],
+                tag: "PSurf",
+                encode: () => null,
+            },
+        ],
+    },
     {
         name: "Locus",
         // Of a point on a path, or of a slider from its min to its max.

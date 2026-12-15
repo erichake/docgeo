@@ -689,6 +689,7 @@ const hi: Texts = {
         Part: "भाग",
         NetVertex: "जालशीर्ष",
         Curve: "वक्र",
+        Surface: "पृष्ठ",
         Locus: "बिन्दुपथ",
         LocusEquation: "बिंदुपथसमीकरण",
         Envelope: "एन्वेलप",

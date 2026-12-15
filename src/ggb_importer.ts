@@ -300,6 +300,7 @@ const UNREAD = [
     "Txt",
     "Reg",
     "Surf",
+    "PSurf",
     "PCur",
     "Seq",
     "ItL",

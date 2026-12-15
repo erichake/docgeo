@@ -65,6 +65,7 @@ import {
 import { createButton, type button_object } from "../objects/button_object";
 import { createEvent, runInits } from "../objects/event_object";
 import { createCylinderIntersection } from "../objects/cylinder_intersection_object";
+import { createParametricSurface } from "../objects/parametric_surface_object";
 import { createSurface, type surface_object } from "../objects/surface_object";
 import { createCylinderSection } from "../objects/cylinder_section_object";
 import { createDirectionPoint } from "../objects/direction_point_object";
@@ -3470,6 +3471,50 @@ const COMMANDS = new Map<string, CommandDefinition>([
                         CurveBound,
                         CurveBound,
                     ]),
+                );
+            },
+        },
+    ],
+    [
+        // DocGeo's: GeoGebra's Surface, a formula of two variables whose
+        // value is a point, each between two bounds.
+        "ParametricSurface",
+        {
+            parameters: [
+                string,
+                string,
+                string,
+                string,
+                string,
+                string,
+                string,
+                string,
+            ],
+            result: "sphere",
+            validate: (args, lineNumber, variables) => {
+                const [source, u, v, ...bounds] = args
+                    .slice(1)
+                    .map(literalString);
+                [source, ...bounds].forEach((text, index) => {
+                    const node = tryParseFormula(text);
+                    if (!node)
+                        throw new Error(
+                            `Invalid DGP surface at line ${lineNumber}`,
+                        );
+                    validateReferences(
+                        functionReferences(node, index ? [] : [u, v]),
+                        variables,
+                        lineNumber,
+                    );
+                });
+            },
+            execute: (context, args) => {
+                const [name, source, u, v, ...bounds] = args as string[];
+                return createParametricSurface(
+                    context.construction,
+                    name,
+                    curveFormula(source, [u, v], context),
+                    bounds.map((bound) => curveBound(bound, context)),
                 );
             },
         },

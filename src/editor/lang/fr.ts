@@ -698,6 +698,7 @@ const fr: Texts = {
         Part: "Partie",
         NetVertex: "SommetPatron",
         Curve: "Courbe",
+        Surface: "Surface",
         Locus: "Lieu",
         LocusEquation: "EquationLieu",
         Envelope: "Enveloppe",
