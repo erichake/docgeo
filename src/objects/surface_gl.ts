@@ -3,17 +3,21 @@ import { NEAR, type ProjectionFrame } from "../projection";
 import { vDot, type Vec3 } from "../vec";
 import { AMBIENT, LIGHT } from "./polygon_object";
 
-// A surface z = f(x, y) drawn by the graphics card, as GeoGebra's: lit for
-// each pixel from its normals, which smooths its mesh, hidden by itself
-// through the depth buffer, cut by its box, its grid lines every `grid`
-// along x and y, dashed and its faces tinted behind the floor.
+// Surfaces z = f(x, y) drawn by the graphics card, as GeoGebra's: lit for
+// each pixel from their normals, which smooths their mesh, hidden by
+// themselves and by each other through the depth buffer, cut by their box,
+// their grid lines every `grid` along x and y, dashed and their faces
+// tinted behind the floor. `copy`: the surface's own image, drawn alone,
+// where it lies.
 const VERTEX = `attribute vec3 p;attribute vec3 n;uniform mat4 m;varying vec3 vp;varying vec3 vn;
 void main(){vp=p;vn=n;gl_Position=m*vec4(p,1.0);}`;
 const FRAGMENT = `#extension GL_OES_standard_derivatives:enable
 precision highp float;varying vec3 vp;varying vec3 vn;
 uniform vec3 u,v,w,light,color,mesh,tint,lo,hi;uniform float ambient,veil,above,grid,width,dash,opacity,alpha;
+uniform bool copy;uniform sampler2D front;uniform vec2 size;
 void main(){
 if(any(lessThan(vp,lo))||any(greaterThan(vp,hi)))discard;
+if(copy){gl_FragColor=texture2D(front,gl_FragCoord.xy/size);return;}
 vec3 e=normalize(vn);e=vec3(dot(e,u),dot(e,v),dot(e,w));if(e.z>0.0)e=-e;
 vec3 c=color*(ambient+(1.0-ambient)*max(0.0,dot(e,light)));
 vec2 g=vp.xy/grid;vec2 d=abs(fract(g-0.5)-0.5)/fwidth(g);
@@ -48,19 +52,48 @@ export interface SurfaceLook {
 }
 
 export interface SurfaceGL {
-    dom: DOMElement;
     // Its triangles, by their corners' positions and normals.
     load(data: Float32Array): void;
-    draw(look: SurfaceLook): void;
+    // Null: not drawn.
+    show(look: SurfaceLook | null): void;
 }
 
-// Null where the browser has no WebGL.
-export function surfaceGL(svg: DOMElement): SurfaceGL | null {
+interface Layer {
+    // Its object's group, where the canvas lies under the first's, in
+    // construction order, and its place in it.
+    host: DOMElement;
+    order: number;
+    buffer: WebGLBuffer;
+    count: number;
+    look: SurfaceLook | null;
+}
+
+// One canvas a view, for the browsers' few WebGL contexts.
+interface Scene {
+    gl: WebGLRenderingContext;
+    element: HTMLCanvasElement;
+    dom: DOMElement;
+    at: (name: string) => WebGLUniformLocation | null;
+    layers: Set<Layer>;
+    // Where each surface is drawn alone, when there are several.
+    frame: WebGLFramebuffer;
+    texture: WebGLTexture;
+    depth: WebGLRenderbuffer;
+    allocated: string;
+    pending: boolean;
+}
+
+const scenes = new WeakMap<DOMElement, Scene | null>();
+
+function createScene(svg: DOMElement): Scene | null {
     const canvas = $.create("canvas").stl(
         "display:block;width:100%;height:100%",
     );
     const element = canvas.dom() as HTMLCanvasElement;
-    const gl = element.getContext("webgl", { premultipliedAlpha: true });
+    const gl = element.getContext("webgl", {
+        premultipliedAlpha: true,
+        stencil: true,
+    });
     if (!gl?.getExtension("OES_standard_derivatives")) return null;
     const program = gl.createProgram()!;
     for (const [type, source] of [
@@ -72,70 +105,232 @@ export function surfaceGL(svg: DOMElement): SurfaceGL | null {
         gl.compileShader(shader);
         gl.attachShader(program, shader);
     }
+    ["p", "n"].forEach((name, k) => gl.bindAttribLocation(program, k, name));
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
     gl.useProgram(program);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    ["p", "n"].forEach((name, k) => {
-        const at = gl.getAttribLocation(program, name);
-        gl.enableVertexAttribArray(at);
-        gl.vertexAttribPointer(at, 3, gl.FLOAT, false, 24, k * 12);
-    });
-    gl.enable(gl.DEPTH_TEST);
-    const at = (name: string) => gl.getUniformLocation(program, name);
-    let count = 0;
-    const dom = svg
-        .shape("foreignObject")
-        .stl("pointer-events", "none")
-        .add(canvas);
+    gl.enableVertexAttribArray(0);
+    gl.enableVertexAttribArray(1);
+    const texture = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    for (const [key, value] of [
+        [gl.TEXTURE_MIN_FILTER, gl.NEAREST],
+        [gl.TEXTURE_MAG_FILTER, gl.NEAREST],
+        [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+        [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+    ])
+        gl.texParameteri(gl.TEXTURE_2D, key, value);
     return {
-        dom,
+        gl,
+        element,
+        dom: svg
+            .shape("foreignObject")
+            .stl("pointer-events", "none")
+            .add(canvas),
+        at: (name) => gl.getUniformLocation(program, name),
+        layers: new Set(),
+        frame: gl.createFramebuffer()!,
+        texture,
+        depth: gl.createRenderbuffer()!,
+        allocated: "",
+        pending: false,
+    };
+}
+
+// Null where the browser has no WebGL.
+export function surfaceGL(
+    svg: DOMElement,
+    host: DOMElement,
+    order: number,
+): SurfaceGL | null {
+    if (!scenes.has(svg)) scenes.set(svg, createScene(svg));
+    const scene = scenes.get(svg);
+    if (!scene) return null;
+    const layer: Layer = {
+        host,
+        order,
+        buffer: scene.gl.createBuffer()!,
+        count: 0,
+        look: null,
+    };
+    return {
         load(data) {
+            const { gl } = scene;
+            gl.bindBuffer(gl.ARRAY_BUFFER, layer.buffer);
             gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-            count = data.length / 6;
+            layer.count = data.length / 6;
         },
-        draw({ frame, size: [width, height], lo, hi, ...look }) {
-            dom.att("width", width).att("height", height);
-            const ratio = devicePixelRatio;
-            [element.width, element.height] = [
-                Math.round(width * ratio),
-                Math.round(height * ratio),
-            ];
-            gl.viewport(0, 0, element.width, element.height);
-            gl.clearColor(0, 0, 0, 0);
-            gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-            gl.uniformMatrix4fv(
-                at("m"),
-                false,
-                matrix(frame, width, height, lo, hi),
-            );
-            const { sinPhi, cosPhi, sinTheta, cosTheta } = frame;
-            const vectors: Record<string, readonly number[]> = {
-                u: [sinPhi, cosPhi, 0],
-                v: [cosPhi * sinTheta, -sinPhi * sinTheta, -cosTheta],
-                w: frame.dir!,
-                light: LIGHT,
-                color: look.color,
-                mesh: look.mesh,
-                tint: look.tint,
-                lo,
-                hi,
-            };
-            for (const name in vectors) gl.uniform3fv(at(name), vectors[name]);
-            const numbers: Record<string, number> = {
-                ambient: AMBIENT,
-                veil: look.veil,
-                above: look.above,
-                grid: look.grid,
-                width: look.width * ratio,
-                dash: look.grid / 8,
-                opacity: look.opacity,
-                alpha: look.alpha,
-            };
-            for (const name in numbers) gl.uniform1f(at(name), numbers[name]);
-            gl.drawArrays(gl.TRIANGLES, 0, count);
+        show(look) {
+            layer.look = look;
+            if (look) scene.layers.add(layer);
+            else scene.layers.delete(layer);
+            if (scene.pending) return;
+            scene.pending = true;
+            // Once the update has shown every surface.
+            queueMicrotask(() => paint(scene));
         },
     };
+}
+
+function paint(scene: Scene): void {
+    scene.pending = false;
+    const { gl, element, dom, at } = scene;
+    // Those whose object was removed or hidden, its group with it.
+    for (const layer of scene.layers)
+        if (!layer.host.dom().isConnected) {
+            scene.layers.delete(layer);
+            gl.deleteBuffer(layer.buffer);
+        }
+    const layers = [...scene.layers];
+    if (!layers.length) return;
+    const host = layers.reduce((a, b) => (b.order < a.order ? b : a)).host;
+    if (dom.dom().parentNode !== host.dom()) host.add(dom);
+    const { frame, size } = layers[0].look!;
+    const [width, height] = size;
+    const dir = frame.dir!;
+    // From the farthest, whose image the nearer cover.
+    const depth = ({ look }: Layer) =>
+        vDot(
+            look!.lo.map((lo, k) => (lo + look!.hi[k]) / 2),
+            dir,
+        );
+    layers.sort((a, b) => depth(b) - depth(a));
+    dom.att("width", width).att("height", height);
+    const ratio = devicePixelRatio;
+    [element.width, element.height] = [
+        Math.round(width * ratio),
+        Math.round(height * ratio),
+    ];
+    gl.viewport(0, 0, element.width, element.height);
+    gl.uniformMatrix4fv(
+        at("m"),
+        false,
+        matrix(
+            frame,
+            width,
+            height,
+            [0, 1, 2].map((k) =>
+                Math.min(...layers.map(({ look }) => look!.lo[k])),
+            ),
+            [0, 1, 2].map((k) =>
+                Math.max(...layers.map(({ look }) => look!.hi[k])),
+            ),
+        ),
+    );
+    gl.uniform2f(at("size"), element.width, element.height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LESS);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    if (layers.length === 1) {
+        draw(scene, layers[0], false);
+        return;
+    }
+    const allocated = `${element.width}x${element.height}`;
+    if (scene.allocated !== allocated) {
+        scene.allocated = allocated;
+        gl.bindTexture(gl.TEXTURE_2D, scene.texture);
+        gl.texImage2D(
+            gl.TEXTURE_2D,
+            0,
+            gl.RGBA,
+            element.width,
+            element.height,
+            0,
+            gl.RGBA,
+            gl.UNSIGNED_BYTE,
+            null,
+        );
+        gl.bindRenderbuffer(gl.RENDERBUFFER, scene.depth);
+        gl.renderbufferStorage(
+            gl.RENDERBUFFER,
+            gl.DEPTH_STENCIL,
+            element.width,
+            element.height,
+        );
+        gl.bindFramebuffer(gl.FRAMEBUFFER, scene.frame);
+        gl.framebufferTexture2D(
+            gl.FRAMEBUFFER,
+            gl.COLOR_ATTACHMENT0,
+            gl.TEXTURE_2D,
+            scene.texture,
+            0,
+        );
+        gl.framebufferRenderbuffer(
+            gl.FRAMEBUFFER,
+            gl.DEPTH_STENCIL_ATTACHMENT,
+            gl.RENDERBUFFER,
+            scene.depth,
+        );
+    }
+    gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR);
+    gl.stencilFunc(gl.EQUAL, 0, 255);
+    for (const layer of layers) {
+        // Alone, as a single surface: what it hides of itself doesn't show.
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, scene.frame);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        draw(scene, layer, false);
+        // Its image, once a pixel, over what it lies in front of, under
+        // what lies in front of it: exact for two surfaces, for more
+        // where they come from the farthest.
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.bindTexture(gl.TEXTURE_2D, scene.texture);
+        gl.clear(gl.STENCIL_BUFFER_BIT);
+        gl.enable(gl.STENCIL_TEST);
+        gl.enable(gl.BLEND);
+        gl.depthMask(false);
+        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        draw(scene, layer, true);
+        gl.depthFunc(gl.ALWAYS);
+        gl.blendFunc(gl.ONE_MINUS_DST_ALPHA, gl.ONE);
+        draw(scene, layer, true);
+        gl.disable(gl.STENCIL_TEST);
+        gl.disable(gl.BLEND);
+        gl.depthMask(true);
+        gl.depthFunc(gl.LESS);
+        gl.colorMask(false, false, false, false);
+        draw(scene, layer, true);
+        gl.colorMask(true, true, true, true);
+    }
+}
+
+function draw(
+    { gl, at }: Scene,
+    { buffer, count, look }: Layer,
+    copy: boolean,
+): void {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    [0, 1].forEach((k) =>
+        gl.vertexAttribPointer(k, 3, gl.FLOAT, false, 24, k * 12),
+    );
+    const { frame, lo, hi } = look!;
+    const { sinPhi, cosPhi, sinTheta, cosTheta } = frame;
+    const vectors: Record<string, readonly number[]> = {
+        u: [sinPhi, cosPhi, 0],
+        v: [cosPhi * sinTheta, -sinPhi * sinTheta, -cosTheta],
+        w: frame.dir!,
+        light: LIGHT,
+        color: look!.color,
+        mesh: look!.mesh,
+        tint: look!.tint,
+        lo,
+        hi,
+    };
+    for (const name in vectors) gl.uniform3fv(at(name), vectors[name]);
+    const numbers: Record<string, number> = {
+        ambient: AMBIENT,
+        veil: look!.veil,
+        above: look!.above,
+        grid: look!.grid,
+        width: look!.width * devicePixelRatio,
+        dash: look!.grid / 8,
+        opacity: look!.opacity,
+        alpha: look!.alpha,
+    };
+    for (const name in numbers) gl.uniform1f(at(name), numbers[name]);
+    gl.uniform1i(at("copy"), +copy);
+    gl.drawArrays(gl.TRIANGLES, 0, count);
 }
 
 // From space to the clip space, by columns: the screen's x and y as
@@ -145,8 +340,8 @@ function matrix(
     frame: ProjectionFrame,
     width: number,
     height: number,
-    lo: Vec3,
-    hi: Vec3,
+    lo: number[],
+    hi: number[],
 ): Float32Array {
     const { unit, sinPhi, cosPhi, sinTheta, cosTheta, focal } = frame;
     const dir = frame.dir!;

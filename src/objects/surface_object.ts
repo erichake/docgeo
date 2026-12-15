@@ -470,10 +470,10 @@ export class surface_object extends solid_object {
         // Hidden, it is only called.
         if (!this.isVisible) return;
         const { C } = this;
-        if (this.gl === undefined) {
-            this.gl = C.vector ? null : surfaceGL(this.svg);
-            if (this.gl) this.dom.add(this.gl.dom);
-        }
+        if (this.gl === undefined)
+            this.gl = C.vector
+                ? null
+                : surfaceGL(this.svg, this.dom, this.sequence);
         const frame = C.projectionFrame;
         const dir = vNormalize(viewDirection(frame))!;
         const { width, height } = C;
@@ -797,7 +797,10 @@ export class surface_object extends solid_object {
             "display",
             this.isVisible && this.projectionDefined ? "block" : "none",
         );
-        if (!this.defined || !this.projectionDefined) return;
+        if (!this.defined || !this.projectionDefined) {
+            this.gl?.show(null);
+            return;
+        }
         // In WebGL, WebKit wouldn't apply it to the foreignObject.
         this.dom.stl("opacity", this.gl ? 1 : (this.opacity ?? 0));
         const mesh = shade(this.fill_color, 0.45);
@@ -807,7 +810,7 @@ export class surface_object extends solid_object {
                 this.loaded = this.mesh;
             }
             const unit = (color: string) => channels(color).map((c) => c / 255);
-            this.gl.draw({
+            this.gl.show({
                 ...this.glLook!,
                 color: unit(this.fill_color),
                 mesh: unit(mesh),

@@ -1189,7 +1189,9 @@ alignement]]` police, `[30, url, l, h, zoom, opacité, u]` image (largeur
     (épaisseur GeoGebra t importée en `s` = 2t) ; sa partie derrière le
     sol, vue à travers lui, prend sa couleur, lignes en pointillés, comme
     dans GeoGebra. Dessinée par WebGL (`surface_gl.ts`), éclairée pixel
-    par pixel, sinon en SVG (impression, export, navigateur sans WebGL).
+    par pixel, sinon en SVG (impression, export, navigateur sans WebGL) ;
+    les surfaces d'une vue partagent un canvas et un tampon de
+    profondeur, se cachent l'une l'autre et se coupent.
     Elle cache ce qui est derrière
     elle, pas ce qui est posé sur elle. Son intersection avec une droite
     (`CyI`) est exacte quand f est au plus du second degré le long de la
