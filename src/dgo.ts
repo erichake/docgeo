@@ -2560,13 +2560,19 @@ const BUILDERS: Record<string, Builder> = {
     },
     CyI: (parameters, { c, name, at }) => {
         const [line, solid, order] = list(parameters, 3);
-        check(order === 0 || order === 1);
+        check(Number.isInteger(order) && (order as number) >= 0);
         return createCylinderIntersection(
             c,
             name,
             at(line, primitive_line_object),
-            at(solid, revolution_object, sphere_object, surface_object),
-            order,
+            at(
+                solid,
+                revolution_object,
+                sphere_object,
+                surface_object,
+                parametric_surface_object,
+            ),
+            order as number,
         );
     },
     Line: twoPoints(createLine),

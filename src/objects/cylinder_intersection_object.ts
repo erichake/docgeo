@@ -5,23 +5,30 @@ import { point_object } from "./point_object";
 import type { primitive_line_object } from "./primitive_line_object";
 import type { revolution_object } from "./revolution_object";
 import type { sphere_object } from "./sphere_object";
+import type { parametric_surface_object } from "./parametric_surface_object";
 import type { surface_object } from "./surface_object";
+
+type Meetable =
+    | revolution_object
+    | sphere_object
+    | surface_object
+    | parametric_surface_object;
 
 // Where a line meets the side of a cylinder or a cone, extended beyond its
 // disks as GeoGebra's Intersect(line, cylinder) is, a sphere or a surface,
-// the roots sorted along the line.
+// the roots sorted along the line: two at most but on a surface.
 export class cylinder_intersection_object extends point_object {
     moveable = false;
     LINE: primitive_line_object;
-    SOLID: revolution_object | sphere_object | surface_object;
-    order: 0 | 1;
+    SOLID: Meetable;
+    order: number;
 
     constructor(
         c: construction,
         name: string | null | undefined,
         line: primitive_line_object,
-        solid: revolution_object | sphere_object | surface_object,
-        order: 0 | 1,
+        solid: Meetable,
+        order: number,
     ) {
         super(c, name, [0, 0, 0], "intersection");
         this.LINE = line;
@@ -57,8 +64,8 @@ export function createCylinderIntersection(
     c: construction,
     name: string | null | undefined,
     line: primitive_line_object,
-    solid: revolution_object | sphere_object | surface_object,
-    order: 0 | 1,
+    solid: Meetable,
+    order: number,
 ): cylinder_intersection_object {
     return c.add(new cylinder_intersection_object(c, name, line, solid, order));
 }

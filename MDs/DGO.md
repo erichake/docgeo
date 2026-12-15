@@ -641,7 +641,7 @@ pour une seule valeur (2026-11-17).
 | `CnP`   | centre, foyer, sommet, point de directrice ou excentricité d'une conique    | `[conique, "C"…"F1"…"e"]` (voir `conic_point_object.ts`) |
 | `PlI`   | intersection droite-plan ou polygone                                        | `[d, plan]` (19)                                         |
 | `Int`   | intersection                                                                | `[o1, o2, branche]`, `[o1, o2, rang, P(, Q)]` (3)        |
-| `CyI`   | intersection droite-solide                                                  | `[d, solide, 0 ou 1]` (4)                                |
+| `CyI`   | intersection droite-solide                                                  | `[d, solide, rang]` (4)                                  |
 | `Line`  | droite (AB)                                                                 | `[A, B]`                                                 |
 | `Ray`   | demi-droite [AB)                                                            | `[A, B]`                                                 |
 | `Seg`   | segment                                                                     | `[A, B]`                                                 |
@@ -796,7 +796,10 @@ pour une seule valeur (2026-11-17).
    courbe ou un lieu ; le lieu par sa ligne brisée. Le rang n'est alors pas
    limité à 3. Une courbe paramétrée (`PCur`, 40) coupe une droite, un cercle,
    une conique, une courbe, un lieu ou une courbe paramétrée, de même.
-4. Solide : cylindre, cône, sphère ou surface (`Surf`) ; l'intersection avec une droite
+4. Solide : cylindre, cône, sphère, surface (`Surf`) ou surface
+   paramétrée (`PSurf`, 45) ; rang 0 ou 1, sauf pour `PSurf`, qui coupe
+   une droite autant de fois qu'il le faut (rang 0, 1, 2…, le point
+   indéfini au-delà du dernier). L'intersection avec une droite
    prolonge la paroi du cylindre ou du cône au-delà de ses disques, comme
    GeoGebra, ses solutions triées le long de la droite. Un cylindre ou un
    cône se dessine par sa silhouette, ombrée le long de ses génératrices,
@@ -1313,11 +1316,15 @@ n)` et `UpperSum(f, a, b, n)` de GeoGebra : a, b et n sont des nombres
     `Surf` (34) : par WebGL, dans le même canvas que les autres surfaces de
     sa vue, sinon en SVG, faces de la plus lointaine à la plus proche ; sa
     partie derrière le sol prend sa couleur. Elle cache ce qui est derrière
-    elle, à deux cases de profondeur près (un point posé sur elle n'est pas
-    caché par son maillage). Un point `On` a pour paramètre (u, v) (2) ;
+    elle, à deux fois l'écart de son maillage à la surface près (un point
+    posé sur elle n'est pas caché par son maillage) ; une droite qui passe
+    devant, derrière ou à côté d'elle est coupée là où elle change de
+    côté, cherchée sur 64 échantillons (8 pour un solide convexe). Un point `On` a pour paramètre (u, v) (2) ;
     glissé, il reste sur la nappe où il est, et longe son bord quand le
-    pointeur en sort. Ni intersection, ni appel `s(u, v)` dans une formule
-    pour l'instant. Style par défaut celui de `Surf`.
+    pointeur en sort. Son intersection avec une droite (`CyI`, 4) part des
+    triangles d'un maillage de 48 × 48 cases traversés par la droite,
+    affinée par Newton en (u, v, t). Pas d'appel `s(u, v)` dans une
+    formule pour l'instant. Style par défaut celui de `Surf`.
 
 ### Macro-constructions
 

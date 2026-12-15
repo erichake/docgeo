@@ -8,6 +8,7 @@ import {
     vIsFinite,
     vNorm,
     vNormalize,
+    vScale,
     vSub,
     type Vec2,
     type Vec3,
@@ -32,6 +33,10 @@ export class parametric_surface_object extends meshed_surface {
     // Of u, then of v: numbers, or formulas computed with the geometry.
     bounds: CurveBound[];
     private range: number[] = [];
+    // A coarse mesh where a line is first looked for, and the last line
+    // met, with its roots.
+    private coarse: Grid | null = null;
+    private met: { key: string; roots: number[] } | null = null;
 
     constructor(
         c: construction,
@@ -76,7 +81,7 @@ export class parametric_surface_object extends meshed_surface {
         );
         const [a, b, c, d] = this.range;
         this.defined = this.range.every(Number.isFinite) && a !== b && c !== d;
-        this.mesh = null;
+        this.mesh = this.coarse = this.met = null;
     }
 
     // Its point of parameters u and v, null where undefined.
@@ -177,6 +182,84 @@ export class parametric_surface_object extends meshed_surface {
         return uv;
     }
 
+    // The parameters, sorted, where the line origin + t·ray meets it: where
+    // it crosses its coarse mesh, then closer by Newton's method on u, v
+    // and t.
+    meet(origin: Vec3, ray: Vec3): number[] {
+        const key = [...origin, ...ray].join();
+        if (this.met?.key === key) return this.met.roots;
+        const { points, params, faces } = (this.coarse ??= this.build(48, 48));
+        const [a, , c] = this.range;
+        const roots: number[] = [];
+        for (const { ring } of faces)
+            for (const [p, q, r] of ring.length
+                ? [
+                      [ring[0], ring[1], ring[2]],
+                      [ring[0], ring[2], ring[3]],
+                  ]
+                : []) {
+                // Möller–Trumbore, along the whole line.
+                const e1 = vSub(points[q], points[p]);
+                const e2 = vSub(points[r], points[p]);
+                const h = vCross(ray, e2);
+                const det = vDot(e1, h);
+                if (!det) continue;
+                const s = vSub(origin, points[p]);
+                const l1 = vDot(s, h) / det;
+                const k = vCross(s, e1);
+                const l2 = vDot(ray, k) / det;
+                if (l1 < 0 || l2 < 0 || l1 + l2 > 1) continue;
+                const t = vDot(e2, k) / det;
+                const [u, v] = [0, 1].map(
+                    (axis) =>
+                        [a, c][axis] +
+                        params![p][axis] +
+                        l1 * (params![q][axis] - params![p][axis]) +
+                        l2 * (params![r][axis] - params![p][axis]),
+                );
+                const root = this.newton(origin, ray, u, v, t);
+                if (root !== null) roots.push(root);
+            }
+        roots.sort((s, t) => s - t);
+        const scale = 1e-7 * (1 + Math.max(...roots.map(Math.abs), 0));
+        const distinct = roots.filter((t, k) => !k || t - roots[k - 1] > scale);
+        this.met = { key, roots: distinct };
+        return distinct;
+    }
+
+    // Where S(u, v) = origin + t·ray, from there, within its bounds.
+    private newton(
+        origin: Vec3,
+        ray: Vec3,
+        u: number,
+        v: number,
+        t: number,
+    ): number | null {
+        const [a, b, c, d] = this.range;
+        const h = [(b - a) * 1e-7, (d - c) * 1e-7];
+        for (let n = 0; n < 12; n++) {
+            const point = this.at(u, v);
+            const pu = this.at(u + h[0], v);
+            const pv = this.at(u, v + h[1]);
+            if (!point || !pu || !pv) return null;
+            const f = vSub(point, vAdd(origin, vScale(ray, t)));
+            if (vNorm(f) <= 1e-10 * (1 + vNorm(point))) {
+                const [lo, hi] = this.clamp([u, v]);
+                return lo === u && hi === v ? t : null;
+            }
+            // Cramer's rule on the columns Su, Sv and −ray.
+            const su = vScale(vSub(pu, point), 1 / h[0]);
+            const sv = vScale(vSub(pv, point), 1 / h[1]);
+            const minus = vScale(ray, -1);
+            const det = vDot(su, vCross(sv, minus));
+            if (!det) return null;
+            u -= vDot(f, vCross(sv, minus)) / det;
+            v -= vDot(su, vCross(f, minus)) / det;
+            t -= vDot(su, vCross(sv, f)) / det;
+        }
+        return null;
+    }
+
     // Its cells, n by n, between grid lines every `every`: each face's
     // sides on them, with the cell on their other side, -1 if none.
     private build(n: number, every: number): Grid {
@@ -273,12 +356,28 @@ export class parametric_surface_object extends meshed_surface {
             above: above ? 1 : -1,
             grid: [(b - a) / LINES, (d - c) / LINES],
         };
-        // As deep as a point on it may lie behind its mesh: two cells.
-        const edges = faces.flatMap(({ ring }) =>
-            ring.length ? [vNorm(vSub(points[ring[0]], points[ring[2]]))] : [],
-        );
-        this.slack =
-            (2 * edges.reduce((sum, e) => sum + e, 0)) / (edges.length || 1);
+        // As deep as a point on it may lie behind its mesh: twice the most
+        // its points stray from the middles of their neighbours'.
+        const n = LINES * cells;
+        let bend = 0;
+        for (let i = 1; i < n; i++)
+            for (let j = 1; j < n; j++) {
+                const k = i * (n + 1) + j;
+                const stray = [n + 1, 1].reduce(
+                    (sum, step) =>
+                        sum +
+                        vNorm(
+                            vSub(
+                                vAdd(points[k - step], points[k + step]),
+                                vScale(points[k], 2),
+                            ),
+                        ) /
+                            8,
+                    0,
+                );
+                if (stray > bend) bend = stray;
+            }
+        this.slack = 2 * bend;
         const screen = (k: number) => faces[k].ring.map((q) => screens[q]);
         this.hiding = () =>
             shown.map((k) => ({

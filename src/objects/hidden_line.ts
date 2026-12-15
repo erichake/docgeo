@@ -313,13 +313,14 @@ function findDepthCrossings(
     depthDiffAt: (t: number) => number,
     d0: number,
     d1: number,
+    samples = DEPTH_SAMPLE_COUNT,
 ): number[] {
     const crossings: number[] = [];
     let prevT = 0;
     let prevD = d0;
-    for (let i = 1; i <= DEPTH_SAMPLE_COUNT; i++) {
-        const t = i / DEPTH_SAMPLE_COUNT;
-        const d = i === DEPTH_SAMPLE_COUNT ? d1 : depthDiffAt(t);
+    for (let i = 1; i <= samples; i++) {
+        const t = i / samples;
+        const d = i === samples ? d1 : depthDiffAt(t);
         if (
             Number.isFinite(prevD) &&
             Number.isFinite(d) &&
@@ -453,14 +454,17 @@ export function hiddenIntervalsBetween(
                 frame.focal === undefined
                     ? vAdd(point3D1, vScale(segmentDir, t))
                     : projectPointOnLine(screen, point3D1, segmentDir, frame);
+            if (!point3D) return -Infinity;
             const entry = solid.entryDepth(screen);
-            return point3D && entry !== null
-                ? vDot(point3D, dir) - entry
-                : -Infinity;
+            // Finite where the ray misses it, to find where it does.
+            return entry === null ? -1 : vDot(point3D, dir) - entry;
         };
-        findDepthCrossings(depthDiffAt, depthDiffAt(0), depthDiffAt(1)).forEach(
-            (t) => breakpoints.add(t),
-        );
+        findDepthCrossings(
+            depthDiffAt,
+            depthDiffAt(0),
+            depthDiffAt(1),
+            solid.depthSamples,
+        ).forEach((t) => breakpoints.add(t));
         candidates.push({
             screenPoly,
             depthDiffAt,

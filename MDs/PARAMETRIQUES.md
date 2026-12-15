@@ -365,7 +365,14 @@ ce qu'elles cachent.
   490 117 → 491 648 (+1 531) : les surfaces paramétrées font en tout
   **+5 089**, au-delà des 4 Ko, dépassement accepté par l'auteur le
   2026-12-15.
-- Reste : intersections, appel `s(u, v)`.
+- Intersection avec une droite (même jour, à la demande de l'auteur) :
+  `I = Intersection(d, s, k)`, k-ième point le long de la droite, k ≥ 1
+  (`CyI`, `DGO.md` note 4), trouvé sur un maillage de 48 × 48 cases puis
+  affiné par Newton ; l'outil Intersection propose les quatre premiers
+  (deux pour z = f(x, y), que l'outil ne proposait pas jusque-là). La
+  ligne cachée d'une droite derrière une surface maillée (non convexe)
+  est cherchée sur 64 échantillons. Moteur 491 648 → 492 895 (+1 247).
+- Reste : intersection avec une courbe ou un plan, appel `s(u, v)`.
 - **Manuel** (après feu vert de l'auteur) : la commande `Surface` dans
   `commandes.html`, 12 langues.
 

@@ -11,9 +11,10 @@ import {
     resolve,
 } from "../../src/editor/figure";
 import { parseLine, TextError } from "../../src/editor/text";
-import { pick } from "../../src/editor/pick";
+import { branches, pick } from "../../src/editor/pick";
 import type { parametric_surface_object } from "../../src/objects/parametric_surface_object";
 import type { point_on_object } from "../../src/objects/point_on_object";
+import type { point_object } from "../../src/objects/point_object";
 import { viewDirection } from "../../src/projection";
 import { vNormalize, vScale, type Vec3 } from "../../src/vec";
 import { createConstruction, disposeFigures, expectClose } from "./figures";
@@ -155,9 +156,46 @@ describe("Parametric surfaces", () => {
         expect(h.defined).toBe(true);
     });
 
+    it("meet lines, their points sorted along them", async () => {
+        const c = scene();
+        write(
+            c,
+            "s = Surface(((2 + cos(v)) cos(u), (2 + cos(v)) sin(u), sin(v)), u, 0, 2π, v, 0, 2π)",
+        );
+        write(c, "A = (-5, 0, 0)");
+        write(c, "B = (5, 0, 0)");
+        const d = write(c, "d = Line(A, B)");
+        const s = c.getObj("s")!;
+        [-3, -1, 1, 3].forEach((x, k) => {
+            const I = write(c, `I${k + 1} = Intersection(d, s, ${k + 1})`);
+            expectNear((I as point_object).coords, [x, 0, 0]);
+        });
+        expect(write(c, "J = Intersection(d, s, 5)").defined).toBe(false);
+        expect(lines(c)[4]).toBe("I1 = Intersection(d, s, 1)");
+        const copy = scene();
+        readDgo(copy, await describeDgo(c));
+        copy.flush();
+        expect(lines(copy)).toEqual(lines(c));
+        expectNear((copy.getObj("I3") as point_object).coords, [1, 0, 0]);
+        // The intersection tool offers each of them.
+        const points = branches(c, d, s);
+        expect(points.length).toBe(4);
+        points.forEach((point, k) =>
+            expectNear(point!, [[-3, -1, 1, 3][k], 0, 0]),
+        );
+        // And those of a surface z = f(x, y).
+        write(c, "g(x, y) = x^2 + y^2 - 4");
+        const z = branches(c, d, c.getObj("g")!);
+        expectNear(z[0]!, [-2, 0, 0]);
+        expectNear(z[1]!, [2, 0, 0]);
+    });
+
     it("are refused in the plane", () => {
+        const c = scene(false);
         expect(() =>
-            write(scene(false), "s = Surface((u, v, u v), u, 0, 1, v, 0, 1)"),
-        ).toThrow(TextError);
+            write(c, "s = Surface((a u, v, u v), u, 0, 1, v, 0, 1)"),
+        ).toThrow(new TextError("off_plane"));
+        // No slider was added for a.
+        expect(c.getObj("a")).toBeFalsy();
     });
 });

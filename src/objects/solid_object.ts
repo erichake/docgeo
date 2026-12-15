@@ -23,6 +23,10 @@ export abstract class solid_object extends construction_object {
         this.familytype = "solid";
     }
 
+    // Samples along a segment to find where it passes in front of it or
+    // behind it, or the view ray misses it: enough for a convex solid.
+    depthSamples = 8;
+
     // The depth along the view direction (larger is farther) where the
     // view ray through `screen` enters it, null if it misses it.
     abstract entryDepth(screen: Vec2): number | null;

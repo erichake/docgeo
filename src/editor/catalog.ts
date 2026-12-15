@@ -332,7 +332,11 @@ export function accepts(arg: Arg, param: Param): boolean {
         case "cylinder":
             return arg instanceof revolution_object && !arg.cone;
         case "meetable":
-            return accepts(arg, "surface") || arg instanceof surface_object;
+            return (
+                accepts(arg, "surface") ||
+                arg instanceof surface_object ||
+                arg instanceof parametric_surface_object
+            );
         case "slider":
             return arg instanceof expression_object && arg.isCursor;
         case "transformable":
@@ -1222,8 +1226,8 @@ export const COMMANDS: Command[] = [
             },
             numbered(["curved", "intersectable", "number"]),
             numbered(["line", "curved", "number"]),
-            // Of a line and a sphere, a cylinder, a cone or a surface
-            // z = f(x, y), of rank n from 1.
+            // Of a line and a sphere, a cylinder, a cone or a surface, of
+            // rank n from 1.
             {
                 params: ["line", "meetable", "number"],
                 tag: "CyI",

@@ -495,13 +495,13 @@ export function branches(
 ): (Vec3 | null)[] {
     const known = branchMemo.find((memo) => memo.a === a && memo.b === b);
     if (known) return known.points;
-    // A line meets a surface twice, a plane once.
+    // A line meets a sphere, a cylinder or a cone twice, a plane once.
     const [line, surface] =
-        accepts(a, "surface") || accepts(a, "plane") ? [b, a] : [a, b];
-    const solid = accepts(surface, "surface");
+        accepts(a, "meetable") || accepts(a, "plane") ? [b, a] : [a, b];
+    const solid = accepts(surface, "meetable");
     const plane = accepts(surface, "plane");
     const points = ([0, 1, 2, 3] as const)
-        .slice(0, plane ? 1 : solid ? 2 : 4)
+        .slice(0, plane ? 1 : accepts(surface, "surface") ? 2 : 4)
         .map((order) => {
             const point = plane
                 ? new plane_intersection_object(
@@ -516,7 +516,7 @@ export function branches(
                         "‧i",
                         line as never,
                         surface as never,
-                        order as 0 | 1,
+                        order,
                     )
                   : new intersection_object(
                         c,

@@ -849,8 +849,18 @@ export function resolve(
             if (!argObjects([traced]).some((object) => moved.has(object)))
                 throw new TextError("locus_still", formatName(driver.name));
         }
+        // A line meets a surface any number of times.
+        const surface =
+            overload.tag === "CyI" &&
+            !args.some((arg) => accepts(arg as construction_object, "surface"));
+        if (surface && !(Number.isInteger(args[2]) && (args[2] as number) >= 1))
+            throw new TextError(
+                "arguments",
+                commandName(findCommand("Intersection")!),
+            );
         if (
             (overload.tag === "CyI" || besides) &&
+            !surface &&
             args[2] !== 1 &&
             args[2] !== 2
         )
@@ -2687,6 +2697,8 @@ function parametricSurface(
     c: construction,
     args: ArgText[],
 ): { overload: Overload; args: Arg[] } {
+    // Before any slider is added: the figure is not rebuilt for this error.
+    if (!c.space) throw new TextError("off_plane");
     const point = args.slice(0, -6).map(argSource);
     const [u, a, b, v, ...rest] = args.slice(-6);
     const variables = [u, v].map((arg) =>
@@ -2695,7 +2707,6 @@ function parametricSurface(
             : "",
     );
     if (
-        !c.space ||
         !point.length ||
         point.length > 3 ||
         !variables.every(Boolean) ||

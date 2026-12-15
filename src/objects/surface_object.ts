@@ -158,6 +158,7 @@ function clipSegment(
 // Seen through as a whole. It hides what lies behind it (see
 // hidden_line.ts), not what lies on it: its mesh only approaches it.
 export abstract class meshed_surface extends solid_object {
+    override depthSamples = 64;
     protected mesh: Grid | null = null;
     protected faces: Face[] = [];
     // Built when first needed.
