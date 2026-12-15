@@ -329,6 +329,19 @@ M = Mittelpunkt(A, B)</code></pre>
                 zweier Variablen, Quadrik <code>z = …</code>) werden ebenso
                 geöffnet.
             </p>
+            <p>
+                Eine Parameterfläche wird mit dem Befehl
+                <code>Fläche</code> beschrieben, der Punkt als Funktion zweier
+                Parameter, gefolgt von ihren Intervallen:
+                <code
+                    >s = Fläche((cos(u) cos(v), sin(u) cos(v), sin(v)), u, 0,
+                    2π, v, -π/2, π/2)</code
+                >
+                (eine Kugel, im Bogenmaß). <code>Punkt(s, u, v)</code> setzt
+                einen Punkt darauf, und
+                <code>Schnittpunkt(d, s, n)</code> liefert ihre Punkte auf einer
+                Geraden, so viele es gibt.
+            </p>
 
             <h2>Schnittpunkte und Punkte auf Objekten</h2>
             <ul>

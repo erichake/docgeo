@@ -61,7 +61,7 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td rowspan="4">
+                            <td rowspan="5">
                                 <i data-t="Point"></i> <strong>Point</strong>
                             </td>
                             <td class="syntax"><code>Point(c, t)</code></td>
@@ -92,6 +92,15 @@
                                 on a part, they give the direction of the point
                                 from the part’s center, and the point runs over
                                 its whole surface, flat faces included
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="syntax">
+                                <code>Point(s, u, v)</code>
+                            </td>
+                            <td>
+                                <span class="badge d3">3D</span> point of the
+                                parametric surface s at the parameters u and v
                             </td>
                         </tr>
                         <tr>
@@ -201,8 +210,10 @@
                                 <code>Intersection(d, g, n)</code>
                             </td>
                             <td>
-                                <span class="badge d3">3D</span> n-th point (n =
-                                1 or 2) where the line d meets the surface g
+                                <span class="badge d3">3D</span> n-th point
+                                where the line d meets the surface g (n = 1 or
+                                2) or the parametric surface g (n without
+                                limit), in order along the line
                             </td>
                         </tr>
                         <tr>
@@ -1266,6 +1277,23 @@
                                 face (C a point of that face, Q of the
                                 neighboring face), then likewise for each
                                 following face
+                            </td>
+                        </tr>
+                        <tr>
+                            <td rowspan="1"><strong>Surface</strong></td>
+                            <td class="syntax">
+                                <code
+                                    >Surface(((2 + cos(v)) cos(u), (2 + cos(v))
+                                    sin(u), sin(v)), u, 0, 2π, v, 0, 2π)</code
+                                >
+                            </td>
+                            <td>
+                                <span class="badge d3">3D</span> parametric
+                                surface: the point of these coordinates as u and
+                                v run over their intervals, here a torus; the
+                                variables may have other names, the bounds may
+                                be formulas. A point can be placed on it, a line
+                                cuts it
                             </td>
                         </tr>
                     </tbody>

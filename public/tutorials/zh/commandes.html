@@ -56,7 +56,7 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td rowspan="4">
+                            <td rowspan="5">
                                 <i data-t="Point"></i> <strong>点</strong
                                 ><br /><small>Point</small>
                             </td>
@@ -77,6 +77,15 @@
                             <td class="syntax"><code>点(s, x, y, z)</code></td>
                             <td>
                                 球、圆柱、圆锥或立体图形的部分上的点，其位置由三个数给出；在部分上，这三个数给出点相对于部分中心的方向，点可在其整个表面上移动，包括平面
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="syntax">
+                                <code>点(s, u, v)</code>
+                            </td>
+                            <td>
+                                <span class="badge d3">3D</span> 参数曲面 s
+                                上参数为 u 和 v 的点
                             </td>
                         </tr>
                         <tr>
@@ -178,8 +187,9 @@
                         <tr>
                             <td class="syntax"><code>交点(d, g, n)</code></td>
                             <td>
-                                <span class="badge d3">3D</span> 直线 d 与曲面 g
-                                的第 n 个交点（n = 1 或 2）
+                                <span class="badge d3">3D</span> 直线 d 与曲面
+                                g（n = 1 或 2）或参数曲面 g（n 不限）的第 n
+                                个交点，沿直线依次排列
                             </td>
                         </tr>
                         <tr>
@@ -1190,6 +1200,24 @@
                                 的展开图相同：绕其所在面的棱 [OE] 旋转（C
                                 为该面上一点，Q
                                 为相邻面上一点），之后各面依此类推
+                            </td>
+                        </tr>
+                        <tr>
+                            <td rowspan="1">
+                                <strong>曲面</strong><br /><small
+                                    >Surface</small
+                                >
+                            </td>
+                            <td class="syntax">
+                                <code
+                                    >曲面(((2 + cos(v)) cos(u), (2 + cos(v))
+                                    sin(u), sin(v)), u, 0, 2π, v, 0, 2π)</code
+                                >
+                            </td>
+                            <td>
+                                <span class="badge d3">3D</span> 参数曲面：u 和
+                                v
+                                取遍各自区间时具有这些坐标的点，此处为圆环面；变量可以用别的名称，边界可以是公式。可以在其上放置点，直线可以与它相交
                             </td>
                         </tr>
                     </tbody>

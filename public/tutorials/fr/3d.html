@@ -254,9 +254,11 @@
                 </li>
                 <li>
                     L’outil <strong>Intersection</strong> prend une droite et
-                    une sphère, un cylindre ou un cône, dans n’importe quel
-                    ordre : il crée les deux points où la droite perce la
-                    surface. Un clic près de l’un d’eux ne crée que celui-là.
+                    une sphère, un cylindre, un cône ou une surface, dans
+                    n’importe quel ordre : il crée les points où la droite perce
+                    la surface (deux au plus, quatre pour une surface
+                    paramétrée). Un clic près de l’un d’eux ne crée que
+                    celui-là.
                 </li>
                 <li>
                     L’outil <strong>Partie</strong> coupe un solide par un plan
@@ -277,7 +279,8 @@
                     la surface z = g(x, y) (<a href="saisie.html#surfaces"
                         >saisie</a
                     >), que <code>Intersection(d, g, n)</code> coupe par une
-                    droite.
+                    droite ; <code>Surface(…)</code> donne une surface
+                    paramétrée, sur laquelle un point se pose.
                 </li>
             </ul>
         </main>

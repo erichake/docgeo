@@ -329,6 +329,18 @@ M = PontoMédio(A, B)</code></pre>
                 x e y. As superfícies das figuras do GeoGebra (função de duas
                 variáveis, quádrica <code>z = …</code>) abrem-se da mesma forma.
             </p>
+            <p>
+                Uma superfície paramétrica descreve-se com o comando
+                <code>Superfície</code>, o ponto em função de dois parâmetros
+                seguido dos seus intervalos:
+                <code
+                    >s = Superfície((cos(u) cos(v), sin(u) cos(v), sin(v)), u,
+                    0, 2π, v, -π/2, π/2)</code
+                >
+                (uma esfera, em radianos). <code>Ponto(s, u, v)</code> coloca
+                nela um ponto e <code>Interseção(d, s, n)</code> dá os seus
+                pontos sobre uma reta, tantos quantos houver.
+            </p>
 
             <h2>Interseções e pontos sobre objeto</h2>
             <ul>

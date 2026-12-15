@@ -60,7 +60,7 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td rowspan="4">
+                            <td rowspan="5">
                                 <i data-t="Point"></i> <strong>Point</strong>
                             </td>
                             <td class="syntax"><code>Point(c, t)</code></td>
@@ -93,6 +93,15 @@
                                 direction du point depuis le centre de la
                                 partie, et le point parcourt toute sa surface,
                                 faces planes comprises
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="syntax">
+                                <code>Point(s, u, v)</code>
+                            </td>
+                            <td>
+                                <span class="badge d3">3D</span> point de la
+                                surface paramétrée s aux paramètres u et v
                             </td>
                         </tr>
                         <tr>
@@ -207,8 +216,10 @@
                                 <code>Intersection(d, g, n)</code>
                             </td>
                             <td>
-                                <span class="badge d3">3D</span> n-ième point (n
-                                = 1 ou 2) où la droite d rencontre la surface g
+                                <span class="badge d3">3D</span> n-ième point où
+                                la droite d rencontre la surface g (n = 1 ou 2)
+                                ou la surface paramétrée g (n sans limite), dans
+                                l’ordre le long de la droite
                             </td>
                         </tr>
                         <tr>
@@ -1388,6 +1399,23 @@
                                 GeoGebra : tourné autour de l’arête [OE] de sa
                                 face (C un point de cette face, Q de la face
                                 voisine), puis de même pour chaque face suivante
+                            </td>
+                        </tr>
+                        <tr>
+                            <td rowspan="1"><strong>Surface</strong></td>
+                            <td class="syntax">
+                                <code
+                                    >Surface(((2 + cos(v)) cos(u), (2 + cos(v))
+                                    sin(u), sin(v)), u, 0, 2π, v, 0, 2π)</code
+                                >
+                            </td>
+                            <td>
+                                <span class="badge d3">3D</span> surface
+                                paramétrée : le point de ces coordonnées quand u
+                                et v parcourent leurs intervalles, ici un tore ;
+                                les variables peuvent porter d’autres noms, les
+                                bornes être des formules. Un point s’y pose, une
+                                droite la coupe
                             </td>
                         </tr>
                     </tbody>

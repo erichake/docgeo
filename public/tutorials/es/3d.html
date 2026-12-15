@@ -253,9 +253,10 @@
                 </li>
                 <li>
                     La herramienta <strong>Intersección</strong> toma una recta
-                    y una esfera, un cilindro o un cono, en cualquier orden:
-                    crea los dos puntos en que la recta atraviesa la superficie.
-                    Un clic cerca de uno de ellos solo crea ese.
+                    y una esfera, un cilindro, un cono o una superficie, en
+                    cualquier orden: crea los puntos en que la recta atraviesa
+                    la superficie (dos como máximo, cuatro para una superficie
+                    paramétrica). Un clic cerca de uno de ellos solo crea ese.
                 </li>
                 <li>
                     La herramienta <strong>Parte</strong> corta un sólido por un
@@ -277,7 +278,8 @@
                     superficie z = g(x, y) (<a href="saisie.html#surfaces"
                         >entrada</a
                     >), que <code>Intersección(d, g, n)</code> corta con una
-                    recta.
+                    recta; <code>Superficie(…)</code> da una superficie
+                    paramétrica, en la que se puede poner un punto.
                 </li>
             </ul>
         </main>

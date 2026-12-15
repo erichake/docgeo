@@ -250,9 +250,10 @@
                 </li>
                 <li>
                     The <strong>Intersection</strong> tool takes a line and a
-                    sphere, a cylinder or a cone, in any order: it creates the
-                    two points where the line pierces the surface. A click near
-                    one of them creates only that one.
+                    sphere, a cylinder, a cone or a surface, in any order: it
+                    creates the points where the line pierces the surface (two
+                    at most, four for a parametric surface). A click near one of
+                    them creates only that one.
                 </li>
                 <li>
                     The <strong>Part</strong> tool cuts a solid by a plane and
@@ -272,7 +273,8 @@
                     the surface z = g(x, y) (<a href="saisie.html#surfaces"
                         >input</a
                     >), which <code>Intersection(d, g, n)</code> cuts with a
-                    line.
+                    line; <code>Surface(…)</code> gives a parametric surface, on
+                    which a point can be placed.
                 </li>
             </ul>
         </main>

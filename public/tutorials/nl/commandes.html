@@ -62,7 +62,7 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td rowspan="4">
+                            <td rowspan="5">
                                 <i data-t="Point"></i> <strong>Punt</strong
                                 ><br /><small>Point</small>
                             </td>
@@ -96,6 +96,15 @@
                                 richting van het punt vanuit het midden van het
                                 deel, en het punt loopt over het hele oppervlak,
                                 vlakke zijvlakken inbegrepen
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="syntax">
+                                <code>Punt(s, u, v)</code>
+                            </td>
+                            <td>
+                                <span class="badge d3">3D</span> punt van het
+                                parameteroppervlak s bij de parameters u en v
                             </td>
                         </tr>
                         <tr>
@@ -219,8 +228,10 @@
                                 <code>Snijpunt(d, g, n)</code>
                             </td>
                             <td>
-                                <span class="badge d3">3D</span> n-de punt (n =
-                                1 of 2) waar de rechte d het oppervlak g snijdt
+                                <span class="badge d3">3D</span> n-de punt waar
+                                de rechte d het oppervlak g (n = 1 of 2) of het
+                                parameteroppervlak g (n zonder grens) snijdt, in
+                                volgorde langs de rechte
                             </td>
                         </tr>
                         <tr>
@@ -1440,6 +1451,29 @@
                                 om de ribbe [OE] van zijn zijvlak (C een punt
                                 van dat zijvlak, Q van het buurvlak), en zo
                                 verder voor elk volgend zijvlak
+                            </td>
+                        </tr>
+                        <tr>
+                            <td rowspan="1">
+                                <strong>Oppervlak</strong><br /><small
+                                    >Surface</small
+                                >
+                            </td>
+                            <td class="syntax">
+                                <code
+                                    >Oppervlak(((2 + cos(v)) cos(u), (2 +
+                                    cos(v)) sin(u), sin(v)), u, 0, 2π, v, 0,
+                                    2π)</code
+                                >
+                            </td>
+                            <td>
+                                <span class="badge d3">3D</span>
+                                parameteroppervlak: het punt met deze
+                                coördinaten wanneer u en v hun intervallen
+                                doorlopen, hier een torus; de variabelen mogen
+                                andere namen hebben, de grenzen formules zijn.
+                                Er kan een punt op worden gezet, een rechte
+                                snijdt het
                             </td>
                         </tr>
                     </tbody>

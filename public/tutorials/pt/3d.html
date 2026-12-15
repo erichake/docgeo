@@ -251,9 +251,10 @@
                 </li>
                 <li>
                     A ferramenta <strong>Interseção</strong> aceita uma reta e
-                    uma esfera, um cilindro ou um cone, em qualquer ordem: cria
-                    os dois pontos em que a reta atravessa a superfície. Um
-                    clique perto de um deles cria só esse.
+                    uma esfera, um cilindro, um cone ou uma superfície, em
+                    qualquer ordem: cria os pontos em que a reta atravessa a
+                    superfície (dois no máximo, quatro para uma superfície
+                    paramétrica). Um clique perto de um deles cria só esse.
                 </li>
                 <li>
                     A ferramenta <strong>Parte</strong> corta um sólido por um
@@ -274,7 +275,9 @@
                     <strong>Superfícies</strong>: <code>g(x, y) = …</code> dá a
                     superfície z = g(x, y) (<a href="saisie.html#surfaces"
                         >entrada</a
-                    >), que <code>Interseção(d, g, n)</code> corta com uma reta.
+                    >), que <code>Interseção(d, g, n)</code> corta com uma reta;
+                    <code>Superfície(…)</code> dá uma superfície paramétrica, na
+                    qual se pode colocar um ponto.
                 </li>
             </ul>
         </main>

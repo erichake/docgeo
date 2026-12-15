@@ -62,7 +62,7 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td rowspan="4">
+                            <td rowspan="5">
                                 <i data-t="Point"></i> <strong>Punto</strong
                                 ><br /><small>Point</small>
                             </td>
@@ -96,6 +96,15 @@
                                 punto dal centro della parte, e il punto
                                 percorre tutta la sua superficie, facce piane
                                 comprese
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="syntax">
+                                <code>Punto(s, u, v)</code>
+                            </td>
+                            <td>
+                                <span class="badge d3">3D</span> punto della
+                                superficie parametrica s ai parametri u e v
                             </td>
                         </tr>
                         <tr>
@@ -218,8 +227,9 @@
                             </td>
                             <td>
                                 <span class="badge d3">3D</span> n-esimo punto
-                                (n = 1 o 2) in cui la retta d incontra la
-                                superficie g
+                                in cui la retta d incontra la superficie g (n =
+                                1 o 2) o la superficie parametrica g (n senza
+                                limite), in ordine lungo la retta
                             </td>
                         </tr>
                         <tr>
@@ -1428,6 +1438,28 @@
                                 [OE] della sua faccia (C un punto di questa
                                 faccia, Q della faccia vicina), poi allo stesso
                                 modo per ogni faccia successiva
+                            </td>
+                        </tr>
+                        <tr>
+                            <td rowspan="1">
+                                <strong>Superficie</strong><br /><small
+                                    >Surface</small
+                                >
+                            </td>
+                            <td class="syntax">
+                                <code
+                                    >Superficie(((2 + cos(v)) cos(u), (2 +
+                                    cos(v)) sin(u), sin(v)), u, 0, 2π, v, 0,
+                                    2π)</code
+                                >
+                            </td>
+                            <td>
+                                <span class="badge d3">3D</span> superficie
+                                parametrica: il punto di queste coordinate
+                                quando u e v percorrono i loro intervalli, qui
+                                un toro; le variabili possono avere altri nomi,
+                                gli estremi essere formule. Vi si può porre un
+                                punto, una retta la taglia
                             </td>
                         </tr>
                     </tbody>

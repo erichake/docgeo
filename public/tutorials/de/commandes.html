@@ -62,7 +62,7 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td rowspan="4">
+                            <td rowspan="5">
                                 <i data-t="Point"></i> <strong>Punkt</strong
                                 ><br /><small>Point</small>
                             </td>
@@ -97,6 +97,15 @@
                                 sie die Richtung des Punktes vom Mittelpunkt des
                                 Teils aus an, und der Punkt läuft über seine
                                 ganze Oberfläche, ebene Flächen eingeschlossen
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="syntax">
+                                <code>Punkt(s, u, v)</code>
+                            </td>
+                            <td>
+                                <span class="badge d3">3D</span> Punkt der
+                                Parameterfläche s zu den Parametern u und v
                             </td>
                         </tr>
                         <tr>
@@ -229,9 +238,10 @@
                                 <code>Schnittpunkt(d, g, n)</code>
                             </td>
                             <td>
-                                <span class="badge d3">3D</span> n-ter Punkt (n
-                                = 1 oder 2), in dem die Gerade d die Fläche g
-                                trifft
+                                <span class="badge d3">3D</span> n-ter Punkt, in
+                                dem die Gerade d die Fläche g (n = 1 oder 2)
+                                oder die Parameterfläche g (n ohne Grenze)
+                                trifft, der Reihe nach entlang der Geraden
                             </td>
                         </tr>
                         <tr>
@@ -1432,6 +1442,28 @@
                                 (C ein Punkt dieser Fläche, Q der
                                 Nachbarfläche), dann ebenso für jede folgende
                                 Fläche
+                            </td>
+                        </tr>
+                        <tr>
+                            <td rowspan="1">
+                                <strong>Fläche</strong><br /><small
+                                    >Surface</small
+                                >
+                            </td>
+                            <td class="syntax">
+                                <code
+                                    >Fläche(((2 + cos(v)) cos(u), (2 + cos(v))
+                                    sin(u), sin(v)), u, 0, 2π, v, 0, 2π)</code
+                                >
+                            </td>
+                            <td>
+                                <span class="badge d3">3D</span>
+                                Parameterfläche: der Punkt mit diesen
+                                Koordinaten, wenn u und v ihre Intervalle
+                                durchlaufen, hier ein Torus; die Variablen
+                                können andere Namen tragen, die Grenzen Formeln
+                                sein. Ein Punkt lässt sich darauf setzen, eine
+                                Gerade schneidet sie
                             </td>
                         </tr>
                     </tbody>

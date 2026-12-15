@@ -61,7 +61,7 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td rowspan="4">
+                            <td rowspan="5">
                                 <i data-t="Point"></i> <strong>Ponto</strong
                                 ><br /><small>Point</small>
                             </td>
@@ -95,6 +95,15 @@
                                 ponto a partir do centro da parte, e o ponto
                                 percorre toda a sua superfície, faces planas
                                 incluídas
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="syntax">
+                                <code>Ponto(s, u, v)</code>
+                            </td>
+                            <td>
+                                <span class="badge d3">3D</span> ponto da
+                                superfície paramétrica s nos parâmetros u e v
                             </td>
                         </tr>
                         <tr>
@@ -216,8 +225,9 @@
                             </td>
                             <td>
                                 <span class="badge d3">3D</span> n-ésimo ponto
-                                (n = 1 ou 2) onde a reta d encontra a superfície
-                                g
+                                onde a reta d encontra a superfície g (n = 1 ou
+                                2) ou a superfície paramétrica g (n sem limite),
+                                por ordem ao longo da reta
                             </td>
                         </tr>
                         <tr>
@@ -1395,6 +1405,28 @@
                                 da sua face (C um ponto dessa face, Q da face
                                 vizinha), e da mesma forma para cada face
                                 seguinte
+                            </td>
+                        </tr>
+                        <tr>
+                            <td rowspan="1">
+                                <strong>Superfície</strong><br /><small
+                                    >Surface</small
+                                >
+                            </td>
+                            <td class="syntax">
+                                <code
+                                    >Superfície(((2 + cos(v)) cos(u), (2 +
+                                    cos(v)) sin(u), sin(v)), u, 0, 2π, v, 0,
+                                    2π)</code
+                                >
+                            </td>
+                            <td>
+                                <span class="badge d3">3D</span> superfície
+                                paramétrica: o ponto destas coordenadas quando u
+                                e v percorrem os seus intervalos, aqui um toro;
+                                as variáveis podem ter outros nomes e os limites
+                                ser fórmulas. Pode-se colocar nela um ponto, uma
+                                reta corta-a
                             </td>
                         </tr>
                     </tbody>
