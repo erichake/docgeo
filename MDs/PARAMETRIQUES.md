@@ -373,8 +373,9 @@ ce qu'elles cachent.
   ligne cachée d'une droite derrière une surface maillée (non convexe)
   est cherchée sur 64 échantillons. Moteur 491 648 → 492 895 (+1 247).
 - Reste : intersection avec une courbe ou un plan, appel `s(u, v)`.
-- **Manuel** (après feu vert de l'auteur) : la commande `Surface` dans
-  `commandes.html`, 12 langues.
+- **Manuel** (2026-12-15, a83c43fc) : la commande `Surface`, `Point(s, u, v)`
+  et `Intersection(d, g, n)` dans `commandes.html`, un paragraphe dans
+  `saisie.html#surfaces`, l'outil Intersection dans `3d.html`, 12 langues.
 
 Poids : moteur 486 559 → **490 117** (+3 558, sous les 4 Ko), éditeur
 `main-*` 379 915 → 380 752, `ggb_importer-*` 108 352 → 108 854,
