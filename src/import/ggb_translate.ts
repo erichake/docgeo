@@ -3182,12 +3182,14 @@ export function translateGgb(
         element: Element,
     ): true => {
         surfaces.add(label);
+        // Its mesh as wide as its thickness, half its lines.
+        const thickness = attribute(element, "lineStyle", "thickness");
         return define(
             label,
             "sphere",
             "Surface",
             [literal(body), literal(clippingSize)],
-            `${objectStyle(element, "sphere")};s:0`,
+            `${objectStyle(element, "sphere")}${thickness ? `;s:${Number(thickness) * 2}` : ""}`,
         );
     };
 

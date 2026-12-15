@@ -1179,13 +1179,16 @@ alignement]]` police, `[30, url, l, h, zoom, opacité, u]` image (largeur
     petit que la grille peut manquer.
 34. Ajoutés le 2026-11-17, comme la surface z = f(x, y) de GeoGebra (une
     fonction de x et y, ou une quadrique donnée par une équation résolue
-    en z) et son `Locus(P, curseur)`. La surface se dessine dans la boîte
-    de coupe de GeoGebra, qui la borne même quand elle n'est pas utilisée :
-    celle de la fenêtre, aussi profonde que large, réduite selon sa taille
-    (0 petite, 1 moyenne, 2 grande : côté 1/√3, √(2/3) ou 1 fois celui de
-    la fenêtre), tournée avec la vue, puis la boîte en x, y et z qui la
-    contient. Maillée, ses faces éclairées comme celles des polygones
-    (`fc`, `o`), elle cache ce qui est derrière
+    en z) et son `Locus(P, curseur)`. La surface se dessine au-dessus du
+    sol (`floorExtent`, en x et y, depuis le 2026-12-15) et, en z, dans la
+    boîte de coupe de GeoGebra : celle de la fenêtre, aussi profonde que
+    large, réduite selon sa taille (0 petite, 1 moyenne, 2 grande : côté
+    1/√3, √(2/3) ou 1 fois celui de la fenêtre), tournée avec la vue.
+    Maillée, ses faces éclairées comme celles des polygones (`fc`, `o`),
+    avec les lignes de maillage de GeoGebra, larges de la moitié de `s`
+    (épaisseur GeoGebra t importée en `s` = 2t) ; sa partie derrière le
+    sol, vue à travers lui, prend sa couleur, lignes en pointillés, comme
+    dans GeoGebra. Elle cache ce qui est derrière
     elle, pas ce qui est posé sur elle. Son intersection avec une droite
     (`CyI`) est exacte quand f est au plus du second degré le long de la
     droite, cherchée sinon par échantillonnage. Le lieu d'un curseur prend

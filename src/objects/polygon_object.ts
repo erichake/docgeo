@@ -36,15 +36,20 @@ export const AMBIENT = 0.7;
 
 // `color` (#rgb, #rrggbb or rgb(r,g,b)) with each channel scaled by
 // `factor`.
-export function shade(color: string, factor: number): string {
+export function channels(color: string): number[] {
     const hex = color.startsWith("#") ? color.slice(1) : null;
-    const channels = hex
+    return hex
         ? (hex.length === 3
               ? [...hex].map((h) => h + h)
               : hex.match(/../g)!
           ).map((h) => parseInt(h, 16))
         : color.match(/\d+/g)!.map(Number);
-    return `rgb(${channels.map((channel) => Math.round(channel * factor)).join(",")})`;
+}
+
+export function shade(color: string, factor: number): string {
+    return `rgb(${channels(color)
+        .map((channel) => Math.round(channel * factor))
+        .join(",")})`;
 }
 
 // The shade of a surface of unit normal `normal`, lit like GeoGebra's,

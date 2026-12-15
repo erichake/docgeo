@@ -381,6 +381,16 @@ export class grid_object extends construction_object {
         this.renderFloor();
     }
 
+    // The camera looks down at the top (z>0 side) when moving toward it
+    // decreases depth-along-DIR there, i.e. when DIR's z component is
+    // negative; otherwise it's looking up at the underside.
+    get floorShade(): string {
+        return (
+            this.floorColor ??
+            (this.DIR[2] < 0 ? FLOOR_TOP_COLOR : FLOOR_BOTTOM_COLOR)
+        );
+    }
+
     private renderFloor(): void {
         const show = this.SHOWFLOOR;
         this.floorFill.stl("display", show ? "block" : "none");
@@ -388,12 +398,7 @@ export class grid_object extends construction_object {
         this.renderUnderlay();
         if (!show) return;
 
-        // The camera looks down at the top (z>0 side) when moving toward it
-        // decreases depth-along-DIR there, i.e. when DIR's z component is
-        // negative; otherwise it's looking up at the underside.
-        const color =
-            this.floorColor ??
-            (this.DIR[2] < 0 ? FLOOR_TOP_COLOR : FLOOR_BOTTOM_COLOR);
+        const color = this.floorShade;
         this.floorFill
             .stl("fill", color)
             .stl("fill-opacity", String(this.floorOpacity));

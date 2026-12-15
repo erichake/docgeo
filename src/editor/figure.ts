@@ -2429,7 +2429,7 @@ function surface(
     target?: construction_object,
 ): { overload: Overload; args: Arg[] } {
     const { source, refs } = formulaArg(c, text, ["x", "y"]);
-    const size = target instanceof surface_object ? target.size : 1;
+    const size = target instanceof surface_object ? target.box : 1;
     return {
         overload: {
             params: [],
@@ -2878,6 +2878,8 @@ function createdStyle(tag: string): Record<string, unknown> | undefined {
             f: 26,
         };
     if (tag === "Sph" || tag === "Sph1") return { o: 0.5 };
+    // As GeoGebra's, its mesh seen through it.
+    if (tag === "Surf") return { c: "#975FA8", fc: "#975FA8", o: 0.75 };
     if (
         [
             "Poly",
