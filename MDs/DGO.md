@@ -763,8 +763,9 @@ pour une seule valeur (2026-11-17).
 2. Droite (AB), segment, demi-droite : `t` tel que M = A + t·AB. Autre
    droite, définie par un point P et une direction : distance signée à P, en
    unités, le long de son vecteur directeur. Cercle : angle. Polygone,
-   conique : couple. Sphère, cylindre, cône : triplet. Lieu, liste, courbe :
-   leur paramètre. Le couple d'une conique : coordonnées, dans le repère
+   conique : couple. Surface paramétrée (`PSurf`) : couple (u, v), le point
+   indéfini hors de ses bornes. Sphère, cylindre, cône : triplet. Lieu,
+   liste, courbe : leur paramètre. Le couple d'une conique : coordonnées, dans le repère
    affine de trois points, du point ensuite projeté sur elle. Ces points sont ses trois premiers pour `Quad` ;
    le centre et les extrémités des deux demi-axes pour une ellipse ou une
    hyperbole ; pour une parabole, le sommet et les points à la distance p du
@@ -1312,8 +1313,11 @@ n)` et `UpperSum(f, a, b, n)` de GeoGebra : a, b et n sont des nombres
     `Surf` (34) : par WebGL, dans le même canvas que les autres surfaces de
     sa vue, sinon en SVG, faces de la plus lointaine à la plus proche ; sa
     partie derrière le sol prend sa couleur. Elle cache ce qui est derrière
-    elle. Ni point sur elle, ni intersection, ni appel `s(u, v)` dans une
-    formule pour l'instant. Style par défaut celui de `Surf`.
+    elle, à deux cases de profondeur près (un point posé sur elle n'est pas
+    caché par son maillage). Un point `On` a pour paramètre (u, v) (2) ;
+    glissé, il reste sur la nappe où il est, et longe son bord quand le
+    pointeur en sort. Ni intersection, ni appel `s(u, v)` dans une formule
+    pour l'instant. Style par défaut celui de `Surf`.
 
 ### Macro-constructions
 

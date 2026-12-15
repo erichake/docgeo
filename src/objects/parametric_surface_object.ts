@@ -6,7 +6,9 @@ import {
     vCross,
     vDot,
     vIsFinite,
+    vNorm,
     vNormalize,
+    vSub,
     type Vec2,
     type Vec3,
 } from "../vec";
@@ -86,6 +88,93 @@ export class parametric_surface_object extends meshed_surface {
         const point: Vec3 =
             value.length === 3 ? value : [value[0], value[1], 0];
         return vIsFinite(point) ? point : null;
+    }
+
+    // Its point of parameters (u, v), null outside its bounds.
+    pointAt([u, v]: readonly [number, number]): Vec3 | null {
+        return this.clamp([u, v]).every((t, k) => t === [u, v][k])
+            ? this.at(u, v)
+            : null;
+    }
+
+    private clamp(uv: readonly number[]): [number, number] {
+        const [a, b, c, d] = this.range;
+        return [
+            [a, b],
+            [c, d],
+        ].map(([p, q], k) =>
+            Math.min(Math.max(uv[k], Math.min(p, q)), Math.max(p, q)),
+        ) as [number, number];
+    }
+
+    // The parameters of its point nearest to `target`: the nearest of a
+    // grid's, then closer.
+    alphaOf(target: Vec3): [number, number] | null {
+        const [a, b, c, d] = this.range;
+        let best: [number, number] | null = null;
+        let gap = Infinity;
+        for (let i = 0; i <= 40; i++)
+            for (let j = 0; j <= 40; j++) {
+                const uv: [number, number] = [
+                    a + ((b - a) * i) / 40,
+                    c + ((d - c) * j) / 40,
+                ];
+                const point = this.at(...uv);
+                const g = point ? vNorm(vSub(point, target)) : Infinity;
+                if (g < gap) [best, gap] = [uv, g];
+            }
+        return best && this.refine(best, (p) => vSub(p, target));
+    }
+
+    // From (u, v), the parameters of its point seen nearest to `screen`:
+    // dragged, the point stays on the sheet it is on, and along its edges.
+    alphaAtScreen(
+        screen: Vec2,
+        from: readonly [number, number],
+    ): [number, number] {
+        return this.refine(from, (p) => vSub(this.C.pt3D(p), screen));
+    }
+
+    // Closer to where `residual` vanishes, within its bounds
+    // (Levenberg–Marquardt).
+    private refine(
+        start: readonly [number, number],
+        residual: (point: Vec3) => readonly number[],
+    ): [number, number] {
+        const [a, b, c, d] = this.range;
+        const cost = (uv: number[]) => {
+            const point = this.at(uv[0], uv[1]);
+            return point && residual(point);
+        };
+        const dot = (p: readonly number[], q: readonly number[]) =>
+            p.reduce((sum, x, k) => sum + x * q[k], 0);
+        let uv = this.clamp(start);
+        let r = cost(uv);
+        const h = [(b - a) * 1e-6, (d - c) * 1e-6];
+        for (let n = 0; r && n < 30; n++) {
+            const [ju, jv] = [0, 1].map((k) => {
+                const moved = cost(uv.map((t, q) => (q === k ? t + h[k] : t)));
+                return moved && moved.map((x, i) => (x - r![i]) / h[k]);
+            });
+            if (!ju || !jv) break;
+            const [A, B, C] = [dot(ju, ju), dot(ju, jv), dot(jv, jv)];
+            const [gu, gv] = [dot(ju, r), dot(jv, r)];
+            const [p, q] = [A + 1e-9 * (A + C), C + 1e-9 * (A + C)];
+            const det = p * q - B * B;
+            if (!(det > 0)) break;
+            const step = [(B * gv - q * gu) / det, (B * gu - p * gv) / det];
+            let t = 1;
+            for (; t > 1e-3; t /= 2) {
+                const next = this.clamp(uv.map((x, k) => x + t * step[k]));
+                const rn = cost(next);
+                if (rn && dot(rn, rn) < dot(r, r)) {
+                    [uv, r] = [next, rn];
+                    break;
+                }
+            }
+            if (t <= 1e-3) break;
+        }
+        return uv;
     }
 
     // Its cells, n by n, between grid lines every `every`: each face's
@@ -184,7 +273,12 @@ export class parametric_surface_object extends meshed_surface {
             above: above ? 1 : -1,
             grid: [(b - a) / LINES, (d - c) / LINES],
         };
-        this.slack = 0;
+        // As deep as a point on it may lie behind its mesh: two cells.
+        const edges = faces.flatMap(({ ring }) =>
+            ring.length ? [vNorm(vSub(points[ring[0]], points[ring[2]]))] : [],
+        );
+        this.slack =
+            (2 * edges.reduce((sum, e) => sum + e, 0)) / (edges.length || 1);
         const screen = (k: number) => faces[k].ring.map((q) => screens[q]);
         this.hiding = () =>
             shown.map((k) => ({

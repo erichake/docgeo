@@ -61,7 +61,10 @@ import {
     type CurveBound,
 } from "./objects/curve_object";
 import { createParametricCurve } from "./objects/parametric_curve_object";
-import { createParametricSurface } from "./objects/parametric_surface_object";
+import {
+    createParametricSurface,
+    parametric_surface_object,
+} from "./objects/parametric_surface_object";
 import { createRegion } from "./objects/region_object";
 import { createBoxPlot } from "./objects/box_plot_object";
 import { createIntegral } from "./objects/integral_object";
@@ -1879,7 +1882,8 @@ function onParameter(
     }
     if (
         !(support instanceof polygon_object) &&
-        !(support instanceof primitive_quadric_object)
+        !(support instanceof primitive_quadric_object) &&
+        !(support instanceof parametric_surface_object)
     )
         return real(alpha);
     const [a, b] = list(alpha, 2).map(real);
@@ -2471,6 +2475,7 @@ const BUILDERS: Record<string, Builder> = {
             sphere_object,
             revolution_object,
             solid_part_object,
+            parametric_surface_object,
         );
         return createPointOn(c, name, support, onParameter(support, alpha));
     },

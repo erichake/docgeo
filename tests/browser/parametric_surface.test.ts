@@ -11,10 +11,17 @@ import {
     resolve,
 } from "../../src/editor/figure";
 import { parseLine, TextError } from "../../src/editor/text";
+import { pick } from "../../src/editor/pick";
 import type { parametric_surface_object } from "../../src/objects/parametric_surface_object";
-import { createConstruction, disposeFigures } from "./figures";
+import type { point_on_object } from "../../src/objects/point_on_object";
+import { viewDirection } from "../../src/projection";
+import { vNormalize, vScale, type Vec3 } from "../../src/vec";
+import { createConstruction, disposeFigures, expectClose } from "./figures";
 
 disposeFigures();
+
+const expectNear = (actual: readonly number[], expected: readonly number[]) =>
+    actual.forEach((x, k) => expect(x).toBeCloseTo(expected[k], 3));
 
 const write = (c: construction, text: string) => {
     const object = add(c, resolve(c, parseLine(text, isCommand)));
@@ -89,6 +96,63 @@ describe("Parametric surfaces", () => {
         expect(sphere.at(0, 0)).toEqual([2, 0, 0]);
         // It hides what lies behind it.
         expect(sphere.entryDepth(copy.pt3D([0, 0, 0]))).not.toBeNull();
+    });
+
+    it("carry points, set by (u, v), designated and dragged", async () => {
+        const c = scene();
+        write(
+            c,
+            "s = Surface((2cos(u) cos(v), 2sin(u) cos(v), 2sin(v)), u, 0, 2π, v, -π/2, π/2)",
+        );
+        const s = c.getObj("s") as parametric_surface_object;
+        const P = write(c, "P = Point(s, 1, 0.5)") as point_on_object;
+        expectClose(P.coords, s.at(1, 0.5)!);
+        expect(lines(c)[1]).toBe("P = Point(s, 1, 0.5)");
+        const copy = scene();
+        readDgo(copy, await describeDgo(c));
+        copy.flush();
+        expect(lines(copy)).toEqual(lines(c));
+        // Seen from the camera, on the near side, it isn't hidden; its
+        // opposite is.
+        const front = vScale(vNormalize(viewDirection(c.projectionFrame))!, -1);
+        const near = vScale(
+            vNormalize([front[0] + 0.3, front[1], front[2] + 0.2])!,
+            2,
+        );
+        const hit = pick(c, c.pt3D(near)).find(({ object }) => object === s)!;
+        const Q = add(c, {
+            name: "Q",
+            overload: resolve(c, parseLine("Q = Point(s, 0, 0)", isCommand))
+                .overload,
+            args: [s, 0, 0],
+        }) as point_on_object;
+        Q.alpha = Q.alphaFor(hit.at)!;
+        c.invalidateGeometry(Q);
+        c.flush();
+        expectNear(Q.coords, near);
+        expect(s.hides(Q.coords)).toBe(false);
+        expect(s.hides(vScale(near, -1) as Vec3)).toBe(true);
+        // Dragged, it follows the pointer on its sheet.
+        const target = vScale(
+            vNormalize([front[0], front[1] + 0.4, front[2]])!,
+            2,
+        );
+        const [x, y] = c.pt3D(target);
+        Q.mousedrag(
+            new PointerEvent("pointermove", { clientX: x, clientY: y }),
+        );
+        c.flush();
+        expectNear(Q.coords, target);
+        // Beyond its edge, along it.
+        const h = write(c, "h = Surface((u, v, 0), u, 0, 1, v, 0, 1)");
+        const R = write(c, "R = Point(h, 0.5, 0.5)") as point_on_object;
+        const [ex, ey] = c.pt3D([3, 0.5, 0]);
+        R.mousedrag(
+            new PointerEvent("pointermove", { clientX: ex, clientY: ey }),
+        );
+        c.flush();
+        expectNear(R.coords, [1, 0.5, 0]);
+        expect(h.defined).toBe(true);
     });
 
     it("are refused in the plane", () => {

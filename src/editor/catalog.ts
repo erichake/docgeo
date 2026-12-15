@@ -6,6 +6,7 @@ import { curve_object, plotted_object } from "../objects/curve_object";
 import { expression_object } from "../objects/expression_object";
 import { box_plot_object } from "../objects/box_plot_object";
 import { integral_object } from "../objects/integral_object";
+import { parametric_surface_object } from "../objects/parametric_surface_object";
 import { surface_object } from "../objects/surface_object";
 import { list_object } from "../objects/list_object";
 import { isListed } from "../objects/repeating_list_object";
@@ -313,12 +314,14 @@ export function accepts(arg: Arg, param: Param): boolean {
                 kind === "polygon" ||
                 kind === "plane" ||
                 kind === "curve" ||
-                accepts(arg, "shell")
+                accepts(arg, "shell") ||
+                arg instanceof parametric_surface_object
             );
         case "path":
             return kind === "line" || kind === "circle" || kind === "curve";
         case "outline":
             return (
+                arg instanceof parametric_surface_object ||
                 arg instanceof polygon_object ||
                 arg instanceof primitive_quadric_object
             );

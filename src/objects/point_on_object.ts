@@ -24,6 +24,7 @@ import type { plotted_object } from "./curve_object";
 import type { DgoContext } from "./construction_object";
 import { fixed_angle_object } from "./fixed_angle_object";
 import { list_object } from "./list_object";
+import { parametric_surface_object } from "./parametric_surface_object";
 import type { locus_object } from "./locus_object";
 import { polygon_object } from "./polygon_object";
 import { primitive_circle_object } from "./primitive_circle_object";
@@ -46,7 +47,8 @@ export type point_support_object =
     | list_object
     | plotted_object
     | surface_object
-    | solid_part_object;
+    | solid_part_object
+    | parametric_surface_object;
 
 // A sphere, or the side of a cylinder or of a cone.
 export type surface_object = sphere_object | revolution_object;
@@ -171,6 +173,15 @@ export class point_on_object extends point_object {
             this.coords = this.support.pointAt(
                 this.alpha as readonly [number, number],
             );
+        } else if (this.support instanceof parametric_surface_object) {
+            const coords = this.support.pointAt(
+                this.alpha as readonly [number, number],
+            );
+            if (!coords) {
+                this.defined = false;
+                return;
+            }
+            this.coords = coords;
         } else if (
             isSurface(this.support) ||
             this.support instanceof solid_part_object
@@ -216,6 +227,11 @@ export class point_on_object extends point_object {
             return this.support.alphaAtScreen(screen);
         if (this.support.familytype === "curve")
             return (this.support as plotted_object).alphaAtScreen(screen);
+        if (this.support instanceof parametric_surface_object)
+            return this.support.alphaAtScreen(
+                screen,
+                this.alpha as readonly [number, number],
+            );
         const target = this.dragTarget(screen);
         return target && this.alphaFor(this.snapToIncrement(target));
     }
@@ -642,6 +658,14 @@ export class point_on_object extends point_object {
     }
 
     alphaFor(target: Vec3): Alpha | null {
+        // Its point nearest to the target, then seen where it is.
+        if (this.support instanceof parametric_surface_object) {
+            const nearest = this.support.alphaOf(target);
+            return (
+                nearest &&
+                this.support.alphaAtScreen(this.C.pt3D(target), nearest)
+            );
+        }
         if (this.support.familytype === "curve")
             return (this.support as plotted_object).alphaOf(target);
         if (this.support.familytype === "locus")

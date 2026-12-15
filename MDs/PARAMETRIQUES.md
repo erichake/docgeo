@@ -357,7 +357,15 @@ ce qu'elles cachent.
 - Import GeoGebra : `Surface(x, y, z, u, a, b, v, c, d)` et sa forme de
   point, commande DGP `ParametricSurface` (`GGB_IMPORT.md`, item 100).
   La surface de révolution `Surface(f, angle, axe)` reste non importée.
-- Reste : point sur la surface, intersections, appel `s(u, v)`.
+- Point sur la surface (même jour, à la demande de l'auteur) :
+  `P = Point(s, u, v)`, posé par l'outil Point (point de la grille 41 × 41
+  le plus proche, puis affiné pour tomber sous le pointeur), glissé par
+  Levenberg–Marquardt à l'écran depuis ses paramètres. Il ne mène pas de
+  lieu. Tests dans `tests/browser/parametric_surface.test.ts`. Moteur
+  490 117 → 491 648 (+1 531) : les surfaces paramétrées font en tout
+  **+5 089**, au-delà des 4 Ko, dépassement accepté par l'auteur le
+  2026-12-15.
+- Reste : intersections, appel `s(u, v)`.
 - **Manuel** (après feu vert de l'auteur) : la commande `Surface` dans
   `commandes.html`, 12 langues.
 

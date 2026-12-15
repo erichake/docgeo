@@ -1,6 +1,7 @@
 import type { Gesture } from "../construction";
 import type { construction_object } from "../objects/construction_object";
 import { expression_object } from "../objects/expression_object";
+import { parametric_surface_object } from "../objects/parametric_surface_object";
 import { point_on_object } from "../objects/point_on_object";
 import { point_object } from "../objects/point_object";
 import { button_object } from "../objects/button_object";
@@ -650,6 +651,7 @@ export function driverOf(object: construction_object): point_on_object | null {
         if (
             point instanceof point_on_object &&
             !accepts(point.support, "surface") &&
+            !(point.support instanceof parametric_surface_object) &&
             (!driver || point.sequence > driver.sequence)
         )
             driver = point;
