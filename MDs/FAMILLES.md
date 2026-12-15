@@ -41,7 +41,7 @@ générales (`intersection_object`, `point_on_object`, `point_object`,
 
 | Famille | Modules | Poids |
 |---|---|---|
-| 3D | `surface_object` 10,4, `hidden_line` 7,6, `grid_object` (sol) 6,8, `revolution_object` 5,5, `polyhedron_object` 5,3, `parametric_surface_object` 5,2, `surface_gl` 4,7, `sphere_object` 3,2, `polygon_part` 3,1, `cylinder_section_object` 2,9, `solid_curve_object` 2,8, `solid_part_object` 2,8, `net_object` 2,3, `plane_object` 2,3, `floor_occlusion` 2,1, `axes_3d` 1,9, et une quinzaine de petits (`plane_section`, `disk`, `net_vertex`, `vertex`, `cube_vertex`, `sphere_section`, `plane_line`, `plane_intersection`, `cylinder_intersection`…) | ≈ 72 Ko |
+| 3D | `surface_object` 10,4, `hidden_line` 7,6, `grid_object` (sol) 6,8, `revolution_object` 5,5, `polyhedron_object` 5,3, `parametric_surface_object` 5,2, `surface_gl` 4,7, `sphere_object` 3,2, `polygon_part` 3,1, `cylinder_section_object` 2,9, `solid_curve_object` 2,8, `solid_part_object` 2,8, `net_object` 2,3, `plane_object` 2,3, `floor_occlusion` 2,1, `axes_3d` 1,9, et une quinzaine de petits (`plane_section`, `disk`, `net_vertex`, `cube_vertex`, `sphere_section`, `plane_line`, `plane_intersection`, `cylinder_intersection`…) | ≈ 72 Ko |
 | Calcul formel | `cas_formula` 8,9, `algebraic_object` 3,7, `compileCas` 2,0, `cas` 1,5, `cas_cache` 1,4, `cas_exact`, `locus_equation` | ≈ 17 Ko |
 | Tableur | `sheet` 5,0, lecture des références de cellules | ≈ 6 Ko |
 | Calculs rares | tortue (`turtleCall` 1,9, palette et cap dans `expression_list_object`), équations différentielles (`compileODE` 2,0), statistiques, `zeros` | ≈ 6 à 8 Ko |
@@ -148,8 +148,9 @@ l'étape en cours ou est notée « hors chantier ».
 
 5. [ ] **La famille 3D entière** (≈ 72 Ko avec l'étape 3). Solides,
    surfaces, plans, sol (`grid_object`), axes 3D, occultation par le sol,
-   parties de polyèdres (`polygon_part`, à scinder si `Vertex(poly, n)`
-   plan en dépend), et les branches 3D sorties à l'étape 4. Détection : la
+   parties de polyèdres (`polygon_part`), et les branches 3D sorties à
+   l'étape 4. `vertex_object` reste dans le moteur : le sommet d'un
+   polygone plan (`Vtx`) en dépend ; seule sa branche des polyèdres part. Détection : la
    vue de la figure est 3D. Vérifier ce que `projection.ts` garde pour le
    plan. Dans l'éditeur, passer une figure en 3D n'attend rien (familles
    importées statiquement).
@@ -177,7 +178,9 @@ l'étape en cours ou est notée « hors chantier ».
    (« onchange », « ondrag »…), console, instructions de l'interpréteur et
    leur traduction en JavaScript. Ne le faire que si les étapes 1 à 8
    n'atteignent pas 90 Ko, ou si la mesure montre que les figures de
-   DocEval n'ont presque jamais de programme. Mettre à jour
+   DocEval n'ont presque jamais de programme. Une figure à clics sur les
+   objets (événement `Evt` « click » qui change une expression, comme
+   `symA_et_symC.dgo`) chargerait alors cette famille. Mettre à jour
    `BLOCS_BLOCKLY.md` s'il y a lieu.
 
 10. [ ] **Bilan et règles durables.** Mesure finale (figure plane, chaque
