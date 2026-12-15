@@ -22,6 +22,7 @@ import { evaluateFunction, type ExpressionFormula } from "./expression_object";
 import { clipHalfSpace, veiled } from "./hidden_line";
 import { channels, lighting, pathData, shade } from "./polygon_object";
 import { solid_object } from "./solid_object";
+import { surfaceGL, type SurfaceGL, type SurfaceLook } from "./surface_gl";
 import { convexHull } from "./sphere_object";
 
 // Its mesh: squares along x and y at first, the times one may be halved
@@ -31,6 +32,8 @@ import { convexHull } from "./sphere_object";
 const BASE = 16;
 const DEPTH = 4;
 const BUDGET = 4000;
+// Drawn by the graphics card.
+const GL_BUDGET = 12000;
 const TOLERANCE = 0.001;
 const CELL = 32;
 // The side of GeoGebra's clipping box, small, medium or large, to the
@@ -64,7 +67,6 @@ interface Mesh {
 // Its grid lines drawn after it, those behind the floor dashed.
 interface Face {
     screen: Vec2[];
-    depths: number[];
     color: string;
     lines: string;
     dashed: string;
@@ -103,6 +105,23 @@ function throughFloor(color: number[], floor: number[], veil: number): string {
     return `rgb(${color.map((c, k) => Math.round(c * (1 - veil) + floor[k] * veil))})`;
 }
 
+// Its triangles for the graphics card, from its faces' first corners: their
+// corners' positions and normals, the mean of their faces'.
+function triangles({ points, faces }: Mesh): Float32Array {
+    const normals = points.map((): Vec3 => [0, 0, 0]);
+    for (const { ring, normal } of faces)
+        if (normal) for (const k of ring) normals[k] = vAdd(normals[k], normal);
+    const data: number[] = [];
+    for (const { ring } of faces)
+        for (let q = 1; q + 1 < ring.length; q++)
+            for (const k of [ring[0], ring[q], ring[q + 1]])
+                data.push(
+                    ...points[k],
+                    ...(vNormalize(normals[k]) ?? [0, 0, 1]),
+                );
+    return new Float32Array(data);
+}
+
 // The part of the segment pq where every side is positive.
 function clipSegment(
     p: Vec3,
@@ -139,6 +158,19 @@ export class surface_object extends solid_object {
     // The depth a curve on it may lie behind its mesh.
     private slack = 0;
     private paths: DOMElement[] = [];
+    // Its faces in SVG, computed when needed: to draw them without WebGL,
+    // or to hide what lies behind them.
+    private pending: (() => void) | null = null;
+    // Its faces on the screen, with their corners' depths, cut by the box.
+    private hiding: (() => { screen: Vec2[]; depths: number[] }[]) | null =
+        null;
+    // Undefined until tried, null without WebGL; the mesh it has.
+    private gl: SurfaceGL | null | undefined;
+    private loaded: Mesh | null = null;
+    private glLook: Omit<
+        SurfaceLook,
+        "color" | "mesh" | "tint" | "width" | "opacity" | "alpha"
+    > | null = null;
     // Their looks, and how many are drawn.
     private looks: string[] = [];
     private drawn = 0;
@@ -242,6 +274,7 @@ export class surface_object extends solid_object {
         zlo: number,
         zhi: number,
         tol: number,
+        budget: number,
     ): Mesh {
         const D = 1 << DEPTH;
         const h = s / D;
@@ -318,7 +351,7 @@ export class surface_object extends solid_object {
                 .map((q) => [q.n > 1 ? error(q) : 0, q] as const)
                 .sort((p, q) => q[0] - p[0]);
             for (const [e, square] of scored)
-                if (e > tol && count + 3 <= BUDGET) {
+                if (e > tol && count + 3 <= budget) {
                     count += 3;
                     const { i, j, n } = square;
                     const m = n / 2;
@@ -432,9 +465,15 @@ export class surface_object extends solid_object {
         this.projectionDefined = false;
         this.faces = [];
         this.cells = null;
+        this.pending = null;
+        this.hiding = null;
         // Hidden, it is only called.
         if (!this.isVisible) return;
         const { C } = this;
+        if (this.gl === undefined) {
+            this.gl = C.vector ? null : surfaceGL(this.svg);
+            if (this.gl) this.dom.add(this.gl.dom);
+        }
         const frame = C.projectionFrame;
         const dir = vNormalize(viewDirection(frame))!;
         const { width, height } = C;
@@ -459,8 +498,10 @@ export class surface_object extends solid_object {
         const s = 2 ** Math.ceil(Math.log2((2 * n) / BASE));
         const box = [-n, n, -n, n, cz - rz, cz + rz];
         const mesh = this.mesh;
+        const budget = this.gl ? GL_BUDGET : BUDGET;
         if (
             !mesh ||
+            mesh.faces.length > budget ||
             mesh.h !== s / (1 << DEPTH) ||
             box.some((b, k) =>
                 k % 2 ? b > mesh.bounds[k] : b < mesh.bounds[k],
@@ -476,6 +517,7 @@ export class surface_object extends solid_object {
                 Math.floor((box[4] - rz) / s) * s,
                 Math.ceil((box[5] + rz) / s) * s,
                 2 * n * TOLERANCE,
+                budget,
             );
         }
         this.slack = s / 8;
@@ -491,7 +533,7 @@ export class surface_object extends solid_object {
             // In perspective, only what lies in front of the camera.
             (p) => vDot(p, dir) - near,
         ];
-        const { x0, y0, h: step, tree, points, faces } = this.mesh!;
+        const { points } = this.mesh!;
         // The sides of the box each point is out of, by bit.
         const out = points.map((p) =>
             sides.reduce((bits, side, k) => bits | (+(side(p) < 0) << k), 0),
@@ -499,14 +541,68 @@ export class surface_object extends solid_object {
         const screens = points.map((p, k) =>
             out[k] ? ([NaN, NaN] as Vec2) : C.pt3D(p),
         );
-        const depths = points.map((p) => vDot(p, dir));
+        this.outline = convexHull(screens.filter((_, k) => !out[k]));
+        this.projectionDefined = this.outline.length > 0;
+        const eye =
+            frame.focal === undefined ? null : vScale(frame.dir!, -frame.focal);
+        // What lies behind the floor, z = 0, is seen through it.
+        const above = eye ? eye[2] > 0 : dir[2] < 0;
+        const behind = veiled(this, C.GRID.floorOccluder)
+            ? (p: Vec3) => (above ? -p[2] : p[2])
+            : null;
+        this.glLook = {
+            frame,
+            size: [width, height],
+            lo: [-n, -n, cz - rz],
+            hi: [n, n, cz + rz],
+            veil: behind ? C.GRID.floorOpacity : 0,
+            above: above ? 1 : -1,
+            grid: s,
+        };
+        this.pending = () =>
+            this.svgFaces(out, screens, sides, behind, (axis, at) =>
+                eye ? eye[axis] < at : dir[axis] > 0,
+            );
+        this.hiding = () => {
+            const depths = points.map((p) => vDot(p, dir));
+            return this.mesh!.faces.flatMap(({ ring }) => {
+                if (ring.reduce((bits, k) => bits & out[k], 127)) return [];
+                if (ring.every((k) => !out[k]))
+                    return [
+                        {
+                            screen: ring.map((k) => screens[k]),
+                            depths: ring.map((k) => depths[k]),
+                        },
+                    ];
+                const polygon = sides.reduce(
+                    (polygon, side) => clip(polygon, side),
+                    ring.map((k) => points[k]),
+                );
+                return polygon.length < 3
+                    ? []
+                    : [
+                          {
+                              screen: polygon.map((p) => C.pt3D(p)),
+                              depths: polygon.map((p) => vDot(p, dir)),
+                          },
+                      ];
+            });
+        };
+    }
+
+    // Its faces from the farthest, cut by the box and the floor.
+    private svgFaces(
+        out: number[],
+        screens: Vec2[],
+        sides: ((p: Vec3) => number)[],
+        behind: ((p: Vec3) => number) | null,
+        far: (axis: number, at: number) => boolean,
+    ): void {
+        const { C } = this;
+        const { x0, y0, h: step, tree, points, faces } = this.mesh!;
         // Its faces from the farthest: of a surface z = f(x, y), a view ray
         // meets the half of a square farther from the camera, along x or y,
         // after the nearer.
-        const eye =
-            frame.focal === undefined ? null : vScale(frame.dir!, -frame.focal);
-        const far = (axis: number, at: number) =>
-            eye ? eye[axis] < at : dir[axis] > 0;
         const order: number[] = [];
         const visit = (square: Square | null | undefined) => {
             if (!square) return;
@@ -527,11 +623,6 @@ export class surface_object extends solid_object {
             if (n === 1 << DEPTH) order.push(-1);
         };
         visit(tree);
-        // What lies behind the floor, z = 0, is seen through it.
-        const above = eye ? eye[2] > 0 : dir[2] < 0;
-        const behind = veiled(this, C.GRID.floorOccluder)
-            ? (p: Vec3) => (above ? -p[2] : p[2])
-            : null;
         const under = points.map((p) => !!behind && behind(p) > 0);
         const tint = channels(C.GRID.floorShade);
         const fill = channels(this.fill_color);
@@ -567,11 +658,8 @@ export class surface_object extends solid_object {
                   ] as const)
                 : ([[null, low > 0]] as const)) {
                 let screen: Vec2[];
-                let depth: number[];
-                if (!piece && inside) {
-                    screen = ring.map((k) => screens[k]);
-                    depth = ring.map((k) => depths[k]);
-                } else {
+                if (!piece && inside) screen = ring.map((k) => screens[k]);
+                else {
                     const clipped = inside
                         ? piece!
                         : sides.reduce(
@@ -580,7 +668,6 @@ export class surface_object extends solid_object {
                           );
                     if (clipped.length < 3) continue;
                     screen = clipped.map((p) => C.pt3D(p));
-                    depth = clipped.map((p) => vDot(p, dir));
                 }
                 if (!screen.every(vIsFinite)) continue;
                 const key = below ? -light - 1 : light;
@@ -597,7 +684,6 @@ export class surface_object extends solid_object {
                 }
                 this.faces.push({
                     screen,
-                    depths: depth,
                     color,
                     lines: "",
                     dashed: "",
@@ -628,17 +714,20 @@ export class surface_object extends solid_object {
                     );
             }
         }
-        this.outline = convexHull([
-            ...screens.filter((_, k) => !out[k]),
-            ...corners,
-        ]);
-        this.projectionDefined = this.faces.length > 0;
+        if (corners.length)
+            this.outline = convexHull([...this.outline, ...corners]);
+    }
+
+    private shown(): Face[] {
+        this.pending?.();
+        this.pending = null;
+        return this.faces;
     }
 
     private indexed(): Map<string, Triangle[]> {
         const cells = new Map<string, Triangle[]>();
         const { width, height } = this.C;
-        for (const { screen, depths } of this.faces)
+        for (const { screen, depths } of this.hiding?.() ?? [])
             for (let k = 1; k + 1 < screen.length; k++) {
                 const triangle: Triangle = [
                     screen[0],
@@ -709,8 +798,26 @@ export class surface_object extends solid_object {
             this.isVisible && this.projectionDefined ? "block" : "none",
         );
         if (!this.defined || !this.projectionDefined) return;
-        this.dom.stl("opacity", this.opacity ?? 0);
+        // In WebGL, WebKit wouldn't apply it to the foreignObject.
+        this.dom.stl("opacity", this.gl ? 1 : (this.opacity ?? 0));
         const mesh = shade(this.fill_color, 0.45);
+        if (this.gl) {
+            if (this.loaded !== this.mesh) {
+                this.gl.load(triangles(this.mesh!));
+                this.loaded = this.mesh;
+            }
+            const unit = (color: string) => channels(color).map((c) => c / 255);
+            this.gl.draw({
+                ...this.glLook!,
+                color: unit(this.fill_color),
+                mesh: unit(mesh),
+                tint: unit(this.C.GRID.floorShade),
+                width: this.size ? this.size / 2 : -1,
+                opacity: this.strokeOpacity,
+                alpha: this.opacity ?? 0,
+            });
+            return;
+        }
         const meshUnder = throughFloor(
             channels(mesh),
             channels(this.C.GRID.floorShade),
@@ -721,7 +828,7 @@ export class surface_object extends solid_object {
         // Faces in a row of the same color in one path: within the group,
         // drawn as a whole, they hide nothing of each other.
         const draws: [string, string][] = [];
-        for (const { screen, color, lines, dashed: under } of this.faces) {
+        for (const { screen, color, lines, dashed: under } of this.shown()) {
             const last = draws[draws.length - 1];
             if (last?.[1] === color) last[0] += fanPath(screen);
             else draws.push([fanPath(screen), color]);
@@ -765,7 +872,13 @@ export class surface_object extends solid_object {
     }
 
     static createSVG(_this: construction_object): DOMElement {
-        Object.assign(_this, { paths: [], looks: [], drawn: 0 });
+        Object.assign(_this, {
+            paths: [],
+            looks: [],
+            drawn: 0,
+            gl: undefined,
+            loaded: null,
+        });
         return _this.svg.shape("g").stl("pointer-events", "none");
     }
 }

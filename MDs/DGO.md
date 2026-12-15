@@ -1188,7 +1188,9 @@ alignement]]` police, `[30, url, l, h, zoom, opacité, u]` image (largeur
     avec les lignes de maillage de GeoGebra, larges de la moitié de `s`
     (épaisseur GeoGebra t importée en `s` = 2t) ; sa partie derrière le
     sol, vue à travers lui, prend sa couleur, lignes en pointillés, comme
-    dans GeoGebra. Elle cache ce qui est derrière
+    dans GeoGebra. Dessinée par WebGL (`surface_gl.ts`), éclairée pixel
+    par pixel, sinon en SVG (impression, export, navigateur sans WebGL).
+    Elle cache ce qui est derrière
     elle, pas ce qui est posé sur elle. Son intersection avec une droite
     (`CyI`) est exacte quand f est au plus du second degré le long de la
     droite, cherchée sinon par échantillonnage. Le lieu d'un curseur prend

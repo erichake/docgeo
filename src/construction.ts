@@ -140,6 +140,8 @@ export class construction {
     // In a web page (index.html?fit, see fit.ts), the size of the region
     // shown, which the SVG scales to its window. Null: the window's.
     fixedSize: Vec2 | null = null;
+    // Drawn in SVG alone, to be copied (print, export): no WebGL.
+    vector = false;
     // The figure's macro-constructions, applied or not (see DGO.md).
     macros: Macro[] = [];
     // The DocCells archive of its sheet view's workbook, as read.

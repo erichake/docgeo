@@ -57,6 +57,7 @@ export function build(
 ): construction {
     const c = construction.create({ prefs: new preferences() });
     c.fixedSize = [width, height];
+    c.vector = true;
     readDgo(c, figure, true);
     c.flush();
     return c;
