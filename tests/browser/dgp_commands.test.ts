@@ -101,6 +101,23 @@ BLK(A,{"onlogo":{"xml":"<xml/>","sync":"var blockly_var_t;\\nTURTLE_PRINT(TURTLE
         expect(c.getObj("blk_turtle_list_B")).toBeFalsy();
     });
 
+    it("gives a pen colour set after a fill the segment from the filled point", () => {
+        const c = createConstruction();
+        importDgp(
+            c,
+            `A=Point("A",0,0);
+blk_turtle_exp_A=Expression("blk_turtle_exp_A","","","","var bl_a=function(){\\nTURTLE_INIT(\\"A\\",A);\\nTURTLE_COLOUR(53);\\nTURTLE_MV(1,false);\\nTURTLE_TURN(90);\\nTURTLE_MV(1,false);\\nTURTLE_FILL(20);\\nTURTLE_TURN(90);\\nTURTLE_COLOUR(18);\\nTURTLE_MV(1,false);\\nreturn TURTLE_RESULT()\\n};\\nbl_a()","0","0");
+blk_turtle_list_A=List("blk_turtle_list_A",blk_turtle_exp_A);`,
+        );
+        c.OBJS.update();
+        const styles = (c.getObj("blk_turtle_list_A") as expression_list_object)[
+            "styles"
+        ];
+        expect(styles[2].rgb).toEqual(styles[3].rgb);
+        expect(styles[2].rgb).not.toEqual(styles[1].rgb);
+        expect(styles[2].fill).toEqual([styles[1].rgb, 0.2]);
+    });
+
     it("makes the point a point's oncompute sets the point of the turtle it says", () => {
         const c = createConstruction();
         const unsupported = importDgp(

@@ -39,12 +39,13 @@ interface Image {
 
 // How a point of the list is drawn: its color, the size of the segment it
 // starts and its own radius, and what the drawing instructions that follow
-// it add (a fill of the region it closes, a text, an image).
+// it add (a fill of the region it closes, in its color and opacity, a text,
+// an image).
 interface PointStyle {
     rgb: number[];
     width: number;
     radius: number;
-    fill?: number;
+    fill?: [number[], number];
     text?: [string, readonly number[], readonly ScriptValue[]];
     image?: Image;
 }
@@ -128,6 +129,7 @@ export class expression_list_object extends list_object {
         let font: readonly ScriptValue[] = ["Arial", 30, "normal", "center"];
         let color = 54;
         let gradientStart = 0;
+        let filled = false;
         if (Array.isArray(value))
             for (let item of value) {
                 // Unlike DGPad, which empties the whole list, a malformed item
@@ -166,7 +168,8 @@ export class expression_list_object extends list_object {
                             rgb = hexChannels(PALETTE[color] ?? "000000");
                             break;
                         case 4:
-                            if (last) last.fill = n / 100;
+                            if (last) last.fill = [last.rgb, n / 100];
+                            filled = true;
                             break;
                         case 10:
                         case 11:
@@ -198,6 +201,10 @@ export class expression_list_object extends list_object {
                                     direction: item[6] as number[],
                                 };
                     }
+                    // The styles set after a filled point's own, that DGPad
+                    // left to the next point, give its outgoing segment.
+                    if (filled && last)
+                        Object.assign(last, { rgb, width, radius });
                     continue;
                 }
                 const [x, y] = [coordinate(item[0]), coordinate(item[1])];
@@ -211,6 +218,7 @@ export class expression_list_object extends list_object {
                           : [x, y],
                 ]);
                 styles.push({ rgb, width, radius });
+                filled = false;
             }
         this.items = items;
         this.styles = styles;
@@ -284,7 +292,7 @@ export class expression_list_object extends list_object {
                 if (style.fill !== undefined) {
                     fills.push([
                         region,
-                        `rgb(${style.rgb});fill-opacity:${style.fill}`,
+                        `rgb(${style.fill[0]});fill-opacity:${style.fill[1]}`,
                     ]);
                     region = `M${at}`;
                 }
