@@ -16,6 +16,7 @@ import type { point_object } from "./point_object";
 import { normalizeAngle, primitive_arc_object } from "./primitive_arc_object";
 import { primitive_circle_object } from "./primitive_circle_object";
 import { primitive_quadric_object } from "./primitive_quadric_object";
+import { hugeArcData, isHuge } from "./screen_clip";
 
 // The arc of an ellipse from P to Q, counterclockwise in its plane, each
 // point taken where it projects onto it, or its sector.
@@ -146,12 +147,19 @@ export class conic_arc_object extends primitive_quadric_object {
             this.isVisible && this.projectionDefined ? "block" : "none",
         );
         if (!this.defined || !this.projectionDefined) return;
-        const transform = `matrix(${this.screenU[0]} ${this.screenU[1]} ${this.screenV[0]} ${this.screenV[1]} ${this.centerScreen[0]} ${this.centerScreen[1]})`;
+        const huge = isHuge(this.screenU, this.screenV);
+        const transform = huge
+            ? ""
+            : `matrix(${this.screenU[0]} ${this.screenU[1]} ${this.screenV[0]} ${this.screenV[1]} ${this.centerScreen[0]} ${this.centerScreen[1]})`;
         const point = (alpha: number) =>
             `${Math.cos(alpha)} ${Math.sin(alpha)}`;
         const start = point(this.start);
         const arc = `A1 1 0 ${this.span > Math.PI ? 1 : 0} 1 ${point(this.start + this.span)}`;
-        const d = this.sector ? `M0 0 L${start} ${arc} Z` : `M${start} ${arc}`;
+        const d = huge
+            ? hugeArcData(this, this.start, this.span, this.sector)
+            : this.sector
+              ? `M0 0 L${start} ${arc} Z`
+              : `M${start} ${arc}`;
         this.path.att("d", d).att("transform", transform);
         this.hitArea.att("d", d).att("transform", transform);
     }

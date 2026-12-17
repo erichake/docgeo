@@ -30,6 +30,7 @@ import { primitive_quadric_object } from "./primitive_quadric_object";
 import { ray_line_object } from "./ray_line_object";
 import { segment_object } from "./segment_object";
 import { two_points_line_object } from "./two_points_line_object";
+import { isFar, lineData } from "./screen_clip";
 
 export type magnet_target =
     | primitive_line_object
@@ -526,13 +527,17 @@ export class point_object extends construction_object {
             this.traceData += `M${this.sx} ${this.sy}h0`;
             this.tracePath.att("d", this.traceData);
         } else if (this.tracePath && from && !this.traceBreak) {
-            const [x, y] = this.C.pt3D(from);
+            const start = this.C.pt3D(from);
+            const end: Vec2 = [this.sx, this.sy];
             if (this.traceOpen) {
                 this.traceSegs[this.traceSegs.length - 1].push(this.coords);
-                this.traceData += ` L${this.sx} ${this.sy}`;
-            } else if (x !== this.sx || y !== this.sy) {
+                this.traceData +=
+                    isFar(start) || isFar(end)
+                        ? lineData([start, end])
+                        : ` L${this.sx} ${this.sy}`;
+            } else if (start[0] !== this.sx || start[1] !== this.sy) {
                 this.traceSegs.push([from, this.coords]);
-                this.traceData += `M${x} ${y} L${this.sx} ${this.sy}`;
+                this.traceData += lineData([start, end]);
                 this.traceOpen = true;
             }
             this.tracePath.att("d", this.traceData);
@@ -545,15 +550,15 @@ export class point_object extends construction_object {
     private traceD(segs: Vec3[][]): string {
         let d = "";
         for (const seg of segs) {
-            let open = false;
-            for (const p of seg) {
-                const [x, y] = this.C.pt3D(p);
-                if (!vIsFinite([x, y])) open = false;
-                else {
-                    d += this.traceDots
-                        ? `M${x} ${y}h0`
-                        : `${open ? " L" : "M"}${x} ${y}`;
-                    open = true;
+            let run: Vec2[] = [];
+            for (const p of [...seg, null]) {
+                const point = p && this.C.pt3D(p);
+                if (point && vIsFinite(point)) {
+                    if (this.traceDots) d += `M${point[0]} ${point[1]}h0`;
+                    else run.push(point);
+                } else {
+                    d += lineData(run);
+                    run = [];
                 }
             }
         }

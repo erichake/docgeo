@@ -27,6 +27,7 @@ import {
     type Interval,
 } from "./hidden_line";
 import { pointsDrag } from "./drag_points";
+import { pathData } from "./screen_clip";
 import { point_object } from "./point_object";
 
 // Light direction in eye coordinates (right, down, into the screen): from
@@ -69,14 +70,7 @@ export function lighting(c: construction, normal: Vec3): number {
     return AMBIENT + (1 - AMBIENT) * Math.max(0, vDot(facing, LIGHT));
 }
 
-export function pathData(points: readonly Vec2[]): string {
-    return points.length === 0
-        ? ""
-        : points.reduce(
-              (path, [x, y], i) => path + (i === 0 ? "M" : " L") + x + " " + y,
-              "",
-          ) + " Z";
-}
+export { pathData };
 
 export class polygon_object extends construction_object {
     points: point_object[];

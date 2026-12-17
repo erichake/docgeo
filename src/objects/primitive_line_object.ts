@@ -23,6 +23,7 @@ import {
 import type { point_object } from "./point_object";
 import type { polygon_object } from "./polygon_object";
 import { pointsDrag } from "./drag_points";
+import { lineData } from "./screen_clip";
 
 // In 3D, an infinite line isn't run to the edge of the canvas, which has
 // no relation to the scene: it is drawn Cabri-style, as long as the
@@ -459,10 +460,7 @@ export class primitive_line_object extends construction_object {
         const [hitP1, hitP2] = this.partialDrawing
             ? [this.tipP1, this.tipP2]
             : [this.sP1, this.sP2];
-        this.hitArea.att(
-            "d",
-            `M${hitP1[0]} ${hitP1[1]} L${hitP2[0]} ${hitP2[1]}`,
-        );
+        this.hitArea.att("d", lineData([hitP1, hitP2]));
         this.path.att(
             "d",
             intervalsToPath(this.sP1, this.sP2, this.visibleIntervals),

@@ -19,6 +19,13 @@ import {
 } from "./construction_object";
 import { callFunction, formatValue, functionOf } from "./expression_object";
 import { MAX_SCREEN } from "./point_object";
+import {
+    bezierPoints,
+    ellipsePoints,
+    isHuge,
+    lineData,
+    pathData,
+} from "./screen_clip";
 import { axisBasis } from "./circle1_object";
 import { fitConic } from "./quadric5pts_object";
 import { conicShape, screenBranches } from "./primitive_quadric_object";
@@ -251,9 +258,7 @@ export class list_object extends construction_object {
                             value[1],
                             value[2] ?? 0,
                         ]);
-                        return screen.every((v) => Math.abs(v) < MAX_SCREEN)
-                            ? screen
-                            : null;
+                        return vIsFinite(screen) ? screen : null;
                     });
         });
     }
@@ -288,8 +293,7 @@ export class list_object extends construction_object {
         const screen = [c, vAdd(c, x), vAdd(c, y)].map((point) =>
             this.C.pt3D(point),
         );
-        if (!screen.flat().every((v) => Math.abs(v) < MAX_SCREEN))
-            return [null];
+        if (!screen.every(vIsFinite)) return [null];
         const [o, u, v] = screen;
         return [o, vSub(u, o), vSub(v, o)];
     }
@@ -400,9 +404,7 @@ export class list_object extends construction_object {
             const points = this.screenItems.map(([point]) => point);
             this.path.att(
                 "d",
-                points.every(Boolean)
-                    ? `M${points.map((point) => point!.join(" ")).join("L")}Z`
-                    : "",
+                points.every(Boolean) ? pathData(points as Vec2[]) : "",
             );
             return;
         }
@@ -464,16 +466,17 @@ export class list_object extends construction_object {
     private elementPath([from, to]: [number, number]): string {
         const r = this.size;
         if (this.natureOf(from) === "polygons") {
-            const run = this.screenItems
-                .slice(from, to)
-                .flatMap(([point]) => (point ? [point.join(" ")] : []));
-            return run.length ? `M${run.join("L")}Z` : "";
+            return pathData(
+                this.screenItems
+                    .slice(from, to)
+                    .flatMap(([point]) => (point ? [point] : [])),
+            );
         }
         const points = this.screenItems[from];
         const nature = this.natureOf(from);
         if (nature === "point") {
             const p = points[0];
-            if (!p) return "";
+            if (!p || Math.max(...p.map(Math.abs)) >= MAX_SCREEN) return "";
             const [x, y] = p;
             switch (this.shape) {
                 case "cross":
@@ -485,24 +488,45 @@ export class list_object extends construction_object {
             }
             return `M${x - r} ${y} a${r},${r} 0 1,0 ${2 * r},0 a${r},${r} 0 1,0 ${-2 * r},0`;
         }
-        if (nature === "circle") return ellipsePath(points);
+        const ellipse = ([o, u, v]: (Vec2 | null)[]) =>
+            !o
+                ? ""
+                : isHuge(u!, v!)
+                  ? pathData(
+                        ellipsePoints(o, u!, v!, 0, 2 * Math.PI, [
+                            this.C.width,
+                            this.C.height,
+                        ]),
+                    )
+                  : ellipsePath([o, u, v]);
+        if (nature === "circle") return ellipse(points);
         if (nature === "conic")
-            return points[0] ? ellipsePath(points) : polyline(points);
+            return points[0] ? ellipse(points) : polyline(points);
         if (nature === "curve") return polyline(points);
         if (nature === "arc") {
             const [start, ...curve] = points;
             if (!points.length || !points.every(Boolean)) return "";
             const center = curve.length % 3 ? curve.pop() : null;
+            if (curve.some((point) => isHuge(point!, [0, 0]))) {
+                const size: Vec2 = [this.C.width, this.C.height];
+                const flat = [start!];
+                for (let k = 0; k < curve.length; k += 3)
+                    flat.push(
+                        ...bezierPoints(
+                            [flat.at(-1)!, ...curve.slice(k, k + 3)] as Vec2[],
+                            size,
+                        ),
+                    );
+                return center ? pathData([...flat, center]) : lineData(flat);
+            }
             return `M${start!.join(" ")}C${curve.join(" ")}${center ? `L${center.join(" ")}Z` : ""}`;
         }
         const [p1, p2] = points;
         if (!p1 || !p2) return "";
-        if (nature === "segment")
-            return `M${p1[0]} ${p1[1]} L${p2[0]} ${p2[1]}`;
+        if (nature === "segment") return lineData([p1, p2]);
         const extended = this.extendLine(p1, p2);
         if (!extended) return "";
-        const [e1, e2] = nature === "ray" ? [p1, extended[1]] : extended;
-        return `M${e1[0]} ${e1[1]} L${e2[0]} ${e2[1]}`;
+        return lineData(nature === "ray" ? [p1, extended[1]] : extended);
     }
 
     // Same "draw far enough past the viewport to read as infinite" overscan
@@ -577,12 +601,15 @@ export class list_object extends construction_object {
 }
 
 // Through its points, broken where one is undefined.
-const polyline = (points: (Vec2 | null)[]): string =>
-    points
-        .map((point, i) =>
-            point ? (points[i - 1] ? "L" : "M") + point.join(" ") : "",
-        )
-        .join("");
+const polyline = (points: (Vec2 | null)[]): string => {
+    const runs: Vec2[][] = [];
+    points.forEach((point, i) => {
+        if (!point) return;
+        if (points[i - 1]) runs.at(-1)!.push(point);
+        else runs.push([point]);
+    });
+    return runs.map(lineData).join(" ");
+};
 
 // Four Bézier arcs, exact images of those approximating a circle within
 // 0.03 %: an affine map keeps them on the ellipse's conjugate diameters.

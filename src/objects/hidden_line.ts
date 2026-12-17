@@ -24,6 +24,7 @@ import type { point_object } from "./point_object";
 import type { polygon_object } from "./polygon_object";
 import type { solid_object } from "./solid_object";
 import { segment_object } from "./segment_object";
+import { lineData } from "./screen_clip";
 
 // A sub-range of a segment's parameter (0 at p1, 1 at p2).
 export type Interval = [number, number];
@@ -816,7 +817,7 @@ export function intervalsToPath(
             const [dx, dy] = vSub(p1, p0);
             if (Math.abs(dx) < Math.abs(dy) ? dy < 0 : dx < 0)
                 [p0, p1] = [p1, p0];
-            return `M${p0[0]} ${p0[1]} L${p1[0]} ${p1[1]}`;
+            return lineData([p0, p1]);
         })
         .join(" ");
 }

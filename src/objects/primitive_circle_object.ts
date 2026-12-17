@@ -18,6 +18,7 @@ import {
 import { construction_object } from "./construction_object";
 import { clipHalfSpace, polylineSplit, veiled } from "./hidden_line";
 import { pointsDrag } from "./drag_points";
+import { ellipsePoints, isHuge, lineData, pathData } from "./screen_clip";
 
 // GeoGebra's DrawConic: up left of an ellipse's center, by its frame, for
 // the ellipse center + cos·u + sin·v on the screen.
@@ -77,6 +78,7 @@ export class primitive_circle_object extends construction_object {
     behindFloor: Vec2[] = [];
     private nearPart: Vec2[] = [];
     private nearFill!: DOMElement;
+    private hugeHit: DOMElement | null = null;
     // An arc, a sector, draws itself.
     protected readonly veilable: boolean = true;
 
@@ -278,12 +280,46 @@ export class primitive_circle_object extends construction_object {
         this.hiddenEdge.att("d", hidden);
     }
 
+    // In the plane, a huge circle (see screen_clip.ts) is drawn by its
+    // points instead of its path and hit area.
+    private drawHuge(huge: boolean): void {
+        if (!huge && !this.hugeHit) return;
+        if (!this.hugeHit) {
+            this.hugeHit = this.svg
+                .shape("path")
+                .stl(
+                    "fill:none;stroke:transparent;pointer-events:stroke;cursor:pointer",
+                )
+                .stl("stroke-width", this.prefs.circle.touchsize);
+            this.dom.add(this.hugeHit);
+        }
+        this.hitArea.stl("display", huge ? "none" : "block");
+        if (!huge) return void this.hugeHit.att("d", "");
+        const points = ellipsePoints(
+            this.centerScreen,
+            this.screenU,
+            this.screenV,
+            0,
+            2 * Math.PI,
+            [this.C.width, this.C.height],
+        );
+        const line = lineData(points);
+        this.hugeHit.att("d", line);
+        this.path.stl("display", "none");
+        this.edge.att("d", line);
+        this.hiddenEdge.att("d", "");
+        this.nearFill.att("d", pathData(points));
+    }
+
     render(): void {
         this.dom.stl(
             "display",
             this.isVisible && this.projectionDefined ? "block" : "none",
         );
         if (!this.defined || !this.projectionDefined) return;
+        const huge = !this.C.space && isHuge(this.screenU, this.screenV);
+        this.drawHuge(huge);
+        if (huge) return;
         const transform = `matrix(${this.screenU[0]} ${this.screenU[1]} ${this.screenV[0]} ${this.screenV[1]} ${this.centerScreen[0]} ${this.centerScreen[1]})`;
         this.path.att("transform", transform);
         this.hitArea.att("transform", transform);

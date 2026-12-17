@@ -22,6 +22,7 @@ import {
     ellipseNameAt,
 } from "./primitive_circle_object";
 import { pointsDrag } from "./drag_points";
+import { ellipsePoints, isHuge, lineData, pathData } from "./screen_clip";
 
 export type QuadricKind = "ellipse" | "hyperbola" | "parabola";
 
@@ -443,7 +444,9 @@ export abstract class primitive_quadric_object extends construction_object {
             this.isVisible && this.projectionDefined ? "block" : "none",
         );
         if (!this.defined || !this.projectionDefined) return;
-        const isEllipse = this.KIND === "ellipse";
+        const huge =
+            this.KIND === "ellipse" && isHuge(this.screenU, this.screenV);
+        const isEllipse = this.KIND === "ellipse" && !huge;
         this.ellipseHitArea.stl("display", isEllipse ? "block" : "none");
         this.ellipsePath.stl("display", isEllipse ? "block" : "none");
         this.curveHitArea.stl("display", isEllipse ? "none" : "block");
@@ -457,32 +460,40 @@ export abstract class primitive_quadric_object extends construction_object {
             const transform = `matrix(${this.screenU[0]} ${this.screenU[1]} ${this.screenV[0]} ${this.screenV[1]} ${this.centerScreen[0]} ${this.centerScreen[1]})`;
             this.ellipseHitArea.att("transform", transform);
             this.ellipsePath.att("transform", transform);
-        } else {
-            const d = this.branchScreenPoints
-                .map((points) =>
-                    points.reduce(
-                        (path, [x, y], i) =>
-                            path + (i === 0 ? "M" : " L") + x + " " + y,
-                        "",
-                    ),
-                )
-                .join(" ");
-            this.curveHitArea.att("d", d);
-            this.curvePath.att("d", d);
-            this.curveFill.stl("fill-opacity", this.opacity ?? 0).att(
-                "d",
-                this.opacity
-                    ? this.branchScreenPoints
-                          .map((points, i) => {
-                              const [ox, oy] = this.branchFillOffsets[i];
-                              const [ax, ay] = points[0];
-                              const [bx, by] = points[points.length - 1];
-                              return `M${points.join("L")}L${bx + ox} ${by + oy}L${ax + ox} ${ay + oy}Z`;
-                          })
-                          .join("")
-                    : "",
-            );
+            return;
         }
+        const branches = huge
+            ? [
+                  ellipsePoints(
+                      this.centerScreen,
+                      this.screenU,
+                      this.screenV,
+                      0,
+                      2 * Math.PI,
+                      [this.C.width, this.C.height],
+                  ),
+              ]
+            : this.branchScreenPoints;
+        const d = branches.map(lineData).join(" ");
+        this.curveHitArea.att("d", d);
+        this.curvePath.att("d", d);
+        this.curveFill.stl("fill-opacity", this.opacity ?? 0).att(
+            "d",
+            !this.opacity
+                ? ""
+                : huge
+                  ? pathData(branches[0])
+                  : branches
+                        .map((points, i) => {
+                            const offset = this.branchFillOffsets[i];
+                            return pathData([
+                                ...points,
+                                vAdd(points[points.length - 1], offset),
+                                vAdd(points[0], offset),
+                            ]);
+                        })
+                        .join(""),
+        );
     }
 
     static override pressedOn = "hits" as const;

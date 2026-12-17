@@ -11,6 +11,7 @@ import {
 import type { construction_object } from "./construction_object";
 import { primitive_circle_object } from "./primitive_circle_object";
 import { pointsDrag } from "./drag_points";
+import { hugeArcData, isHuge } from "./screen_clip";
 
 const TWO_PI = 2 * Math.PI;
 
@@ -108,21 +109,30 @@ export abstract class primitive_arc_object extends primitive_circle_object {
         return [x + 6, y - 6];
     }
 
+    private arcData(): string {
+        const start = `${Math.cos(this.startAlpha)} ${Math.sin(this.startAlpha)}`;
+        const end = `${Math.cos(this.endAlpha)} ${Math.sin(this.endAlpha)}`;
+        const arc = `A1 1 0 ${this.largeArcFlag} ${this.sweepFlag} ${end}`;
+        return this.sector ? `M0 0 L${start} ${arc} Z` : `M${start} ${arc}`;
+    }
+
     render(): void {
         this.dom.stl(
             "display",
             this.isVisible && this.projectionDefined ? "block" : "none",
         );
         if (!this.defined || !this.projectionDefined) return;
-        const transform = `matrix(${this.screenU[0]} ${this.screenU[1]} ${this.screenV[0]} ${this.screenV[1]} ${this.centerScreen[0]} ${this.centerScreen[1]})`;
-        const start = `${Math.cos(this.startAlpha)} ${Math.sin(this.startAlpha)}`;
-        const end = `${Math.cos(this.endAlpha)} ${Math.sin(this.endAlpha)}`;
-        const arc = `A1 1 0 ${this.largeArcFlag} ${this.sweepFlag} ${end}`;
-        const d = this.sector ? `M0 0 L${start} ${arc} Z` : `M${start} ${arc}`;
-        this.path.att("d", d).att("transform", transform);
-        this.hitArea.att("d", d).att("transform", transform);
         const from = this.sweepFlag ? this.startAlpha : this.endAlpha;
         const to = this.sweepFlag ? this.endAlpha : this.startAlpha;
+        const huge = !this.C.space && isHuge(this.screenU, this.screenV);
+        const transform = huge
+            ? ""
+            : `matrix(${this.screenU[0]} ${this.screenU[1]} ${this.screenV[0]} ${this.screenV[1]} ${this.centerScreen[0]} ${this.centerScreen[1]})`;
+        const d = huge
+            ? hugeArcData(this, from, normalizeAngle(to - from), this.sector)
+            : this.arcData();
+        this.path.att("d", d).att("transform", transform);
+        this.hitArea.att("d", d).att("transform", transform);
         this.drawStroke(() => {
             const points = this.strokePoints(from, normalizeAngle(to - from));
             return this.sector ? [this.CENTER, ...points, this.CENTER] : points;
